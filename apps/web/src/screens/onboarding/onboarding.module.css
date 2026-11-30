@@ -1,0 +1,84 @@
+.center {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background: radial-gradient(ellipse at 50% 0%, rgb(245 165 36 / 8%), transparent 60%), var(--bg);
+}
+
+.card {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 32px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.step {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  line-height: 1.1;
+  margin-top: -10px;
+}
+
+.lead {
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  font-size: var(--text-sm);
+}
+
+.intro[data-reached] {
+  background: var(--success-soft);
+}
+
+.pips {
+  display: flex;
+  gap: 5px;
+}
+
+.pips span {
+  width: 26px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--panel-hover);
+  transition: background var(--duration) var(--ease);
+}
+
+.pips span[data-on] {
+  background: var(--accent);
+}
+
+.intro[data-reached] .pips span[data-on] {
+  background: var(--success);
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
