@@ -36,6 +36,8 @@ export interface PositionReporterDeps {
   readonly evaluator: Evaluator;
   readonly openings: OpeningBook;
   readonly networkBudgetMs?: number | undefined;
+  /** Probability of reaching `epd` within the repertoire (coverage analysis), when known. */
+  readonly incidence?: ((repertoire: Repertoire, epd: Epd) => Promise<number | undefined>) | undefined;
 }
 
 export interface PositionReporter {
@@ -81,7 +83,7 @@ export function createPositionReporter(deps: PositionReporterDeps): PositionRepo
           myTurn: side === repertoire.side,
           openingName: opening?.name,
           eco: opening?.eco,
-          incidence: undefined,
+          incidence: await deps.incidence?.(repertoire, walked.epd),
           results: sources.lichess?.results ?? EMPTY_RESULTS,
           masterResults: sources.masters?.results ?? EMPTY_RESULTS,
           evaluation: sources.evaluation,

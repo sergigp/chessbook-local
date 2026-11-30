@@ -305,6 +305,24 @@ describe('positions routes', () => {
     ]);
   });
 
+  it('should report the incidence of the position within the repertoire', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, { side: 'black' });
+    const incidences: Record<string, number> = { [START_EPD]: 1 };
+    const app = createRouter({
+      db,
+      explorer: fakeExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+      incidence: async (_repertoire, position) => incidences[position],
+    });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=`);
+
+    const body = (await response.json()) as PositionReport;
+    expect({ status: response.status, incidence: body.incidence }).toEqual({ status: 200, incidence: 1 });
+  });
+
   it('should fail to report an unknown repertoire', async () => {
     const db = await testDatabase();
     const app = createRouter({
@@ -590,7 +608,13 @@ describe('positions routes', () => {
 });
 
 /** Builds every positions service over the given ports (each test observes the ones it passes). */
-function createRouter(deps: { db: Database; explorer: ExplorerClient; evaluator: Evaluator; openings: OpeningBook }) {
+function createRouter(deps: {
+  db: Database;
+  explorer: ExplorerClient;
+  evaluator: Evaluator;
+  openings: OpeningBook;
+  incidence?: (repertoire: Repertoire, epd: Epd) => Promise<number | undefined>;
+}) {
   return positionsRouter({
     reporter: createPositionReporter({
       repertoires: createSqliteRepertoireRepository(deps.db),
@@ -601,6 +625,7 @@ function createRouter(deps: { db: Database; explorer: ExplorerClient; evaluator:
       evaluator: deps.evaluator,
       openings: deps.openings,
       networkBudgetMs: 50,
+      incidence: deps.incidence,
     }),
     evaluations: createEvaluationFinder(deps.evaluator),
     evaluationRecorder: createEvaluationRecorder(deps.evaluator),

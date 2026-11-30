@@ -231,6 +231,8 @@ const positions: PositionsRouterDeps = {
     explorer,
     evaluator,
     openings: openingBook,
+    incidence: async (repertoire, epd) =>
+      (await coverageCalculator.analyse(repertoire)).analysis.positions[epd]?.incidence,
   }),
   evaluations: createEvaluationFinder(evaluator),
   evaluationRecorder: createEvaluationRecorder(evaluator),
