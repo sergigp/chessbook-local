@@ -1,0 +1,106 @@
+import type { GameSource, ImportedGame, PlayerRatings } from './game-source';
+
+export interface LichessGameSourceOptions {
+  /** personal API token (higher rate limits); never logged */
+  readonly token?: string | undefined;
+  readonly baseUrl?: string | undefined;
+  readonly fetch?: typeof fetch | undefined;
+}
+
+interface LichessPlayer {
+  readonly user?: { readonly name: string };
+  readonly rating?: number;
+}
+
+interface LichessGame {
+  readonly id: string;
+  readonly variant: string;
+  readonly speed: string;
+  readonly status: string;
+  readonly createdAt: number;
+  readonly lastMoveAt?: number;
+  readonly initialFen?: string;
+  readonly winner?: 'white' | 'black';
+  readonly players: { readonly white: LichessPlayer; readonly black: LichessPlayer };
+  readonly pgn?: string;
+}
+
+interface LichessUser {
+  readonly perfs?: Record<string, { readonly rating?: number } | undefined>;
+}
+
+const UNFINISHED = new Set(['created', 'started']);
+
+/** Lichess games export (ndjson, PGN in JSON) and public user profile. */
+export function createLichessGameSource(options: LichessGameSourceOptions = {}): GameSource {
+  const baseUrl = options.baseUrl ?? 'https://lichess.org';
+  const fetcher = options.fetch ?? fetch;
+  const headers = (accept: string): Record<string, string> => ({
+    Accept: accept,
+    ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+  });
+  return {
+    name: 'lichess',
+    recentGames: async (username, { since, max }) => {
+      const query = new URLSearchParams({
+        max: String(max),
+        pgnInJson: 'true',
+        opening: 'false',
+        clocks: 'false',
+        evals: 'false',
+        ...(since ? { since: String(since.getTime()) } : {}),
+      });
+      const response = await fetcher(`${baseUrl}/api/games/user/${encodeURIComponent(username)}?${query}`, {
+        headers: headers('application/x-ndjson'),
+      });
+      if (response.status === 404) throw new Error(`Lichess player ${username} not found`);
+      if (!response.ok) throw new Error(`Lichess responded ${response.status}`);
+      return parseNdjson<LichessGame>(await response.text())
+        .flatMap((game) => toImportedGame(game) ?? [])
+        .filter((game) => !since || new Date(game.playedAt) > since);
+    },
+    ratings: async (username) => {
+      const response = await fetcher(`${baseUrl}/api/user/${encodeURIComponent(username)}`, {
+        headers: headers('application/json'),
+      });
+      if (response.status === 404) return undefined;
+      if (!response.ok) throw new Error(`Lichess responded ${response.status}`);
+      return toRatings((await response.json()) as LichessUser);
+    },
+  };
+}
+
+function parseNdjson<T>(text: string): T[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+    .map((line) => JSON.parse(line) as T);
+}
+
+function toImportedGame(game: LichessGame): ImportedGame | undefined {
+  const standard = game.variant === 'standard' && !game.initialFen;
+  if (!standard || !game.pgn || UNFINISHED.has(game.status)) return undefined;
+  return {
+    id: `lichess:${game.id}`,
+    source: 'lichess',
+    url: `https://lichess.org/${game.id}`,
+    playedAt: new Date(game.lastMoveAt ?? game.createdAt).toISOString(),
+    white: game.players.white.user?.name ?? 'Anonymous',
+    black: game.players.black.user?.name ?? 'Anonymous',
+    whiteRating: game.players.white.rating,
+    blackRating: game.players.black.rating,
+    result: game.winner === 'white' ? '1-0' : game.winner === 'black' ? '0-1' : '1/2-1/2',
+    timeClass: game.speed,
+    pgn: game.pgn,
+  };
+}
+
+function toRatings(user: LichessUser): PlayerRatings {
+  return {
+    bullet: user.perfs?.bullet?.rating,
+    blitz: user.perfs?.blitz?.rating,
+    rapid: user.perfs?.rapid?.rating,
+    classical: user.perfs?.classical?.rating,
+  };
+}

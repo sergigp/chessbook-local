@@ -1,14 +1,25 @@
 import { serve } from '@hono/node-server';
 import { resolve } from 'node:path';
 import { createApp } from './application/http/app';
+import { createGamePerformanceReporter } from './domain/services/game-performance-reporter';
+import { createGameRatingsDetector } from './domain/services/game-ratings-detector';
+import { createGameRepertoireImporter } from './domain/services/game-repertoire-importer';
+import { createGameReviewer } from './domain/services/game-reviewer';
+import { createGameSynchronizer } from './domain/services/game-synchronizer';
 import { createPgnExporter } from './domain/services/pgn-exporter';
 import { createPgnImporter } from './domain/services/pgn-importer';
 import { createSettingsManager } from './domain/services/settings-manager';
+import { createChesscomGameSource } from './infrastructure/client/chesscom-game-source';
+import { createLichessGameSource } from './infrastructure/client/lichess-game-source';
 import { createLichessStudyClient } from './infrastructure/client/lichess-study-client';
+import type { ExplorerClient } from './infrastructure/repositories/lichess-explorer-client';
+import { createSqliteGameRepository } from './infrastructure/repositories/sqlite-game-repository';
 import { createSqliteNoteRepository } from './infrastructure/repositories/sqlite-note-repository';
 import { createSqliteRepertoireMoveRepository } from './infrastructure/repositories/sqlite-repertoire-move-repository';
 import { createSqliteRepertoireRepository } from './infrastructure/repositories/sqlite-repertoire-repository';
 import { createSqliteSettingsRepository } from './infrastructure/repositories/sqlite-settings-repository';
+import { createSqliteSrsCardRepository } from './infrastructure/repositories/sqlite-srs-card-repository';
+import type { OpeningBook } from './infrastructure/repositories/tsv-opening-book';
 import { systemClock } from './infrastructure/shared/clock';
 import { openDatabase } from './infrastructure/shared/database';
 import { randomIds } from './infrastructure/shared/id-generator';
@@ -23,15 +34,54 @@ const settingsRepository = createSqliteSettingsRepository(db);
 const repertoireRepository = createSqliteRepertoireRepository(db);
 const repertoireMoveRepository = createSqliteRepertoireMoveRepository(db);
 const noteRepository = createSqliteNoteRepository(db);
+const srsCardRepository = createSqliteSrsCardRepository(db);
+const gameRepository = createSqliteGameRepository(db);
 
-// --- infrastructure clients (A2, A6) ----------------------------------------------------------------------------
+// --- infrastructure clients -------------------------------------------------------------------------------------
 const studyClient = createLichessStudyClient({ token: process.env.LICHESS_TOKEN });
+const gameSources = [createLichessGameSource({ token: process.env.LICHESS_TOKEN }), createChesscomGameSource()];
+// TODO(C): replace with the A2 explorer client and opening book once merged.
+const explorer: ExplorerClient = {
+  lichess: async () => undefined,
+  masters: async () => undefined,
+  prefetch: () => {},
+  pendingCount: () => 0,
+};
+const openingBook: OpeningBook = { lookup: () => undefined, nameAlong: () => undefined };
 
 // --- domain services --------------------------------------------------------------------------------------------
 const settings = createSettingsManager(settingsRepository);
 const pgnRepositories = { repertoires: repertoireRepository, moves: repertoireMoveRepository, notes: noteRepository };
 const pgnImporter = createPgnImporter({ ...pgnRepositories, studies: studyClient, clock: systemClock, ids: randomIds });
 const pgnExporter = createPgnExporter(pgnRepositories);
+const gameReviewer = createGameReviewer({
+  games: gameRepository,
+  repertoires: repertoireRepository,
+  repertoireMoves: repertoireMoveRepository,
+  srsCards: srsCardRepository,
+  settings: settingsRepository,
+  explorer,
+  openingBook,
+  clock: systemClock,
+});
+const games = {
+  synchronizer: createGameSynchronizer({
+    sources: gameSources,
+    games: gameRepository,
+    settings: settingsRepository,
+    reviewer: gameReviewer,
+  }),
+  reviewer: gameReviewer,
+  performance: createGamePerformanceReporter(gameRepository, openingBook),
+  ratings: createGameRatingsDetector(gameSources, settingsRepository),
+  importer: createGameRepertoireImporter({
+    games: gameRepository,
+    repertoires: repertoireRepository,
+    repertoireMoves: repertoireMoveRepository,
+    clock: systemClock,
+    ids: randomIds,
+  }),
+};
 await seedUsernames();
 
 // --- http -------------------------------------------------------------------------------------------------------
@@ -41,7 +91,7 @@ const app = createApp({
   positions: {},
   practice: {},
   imports: { importer: pgnImporter, exporter: pgnExporter },
-  games: {},
+  games,
 });
 
 serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, () => {
