@@ -10,6 +10,7 @@ import { OnboardingScreen } from '../screens/onboarding/onboarding-screen';
 import { PracticeScreen } from '../screens/practice/practice-screen';
 import { RepertoireScreen } from '../screens/repertoire/repertoire-screen';
 import { SettingsScreen } from '../screens/settings/settings-screen';
+import { ToastProvider } from '../ui/toast';
 import { AppLayout } from './app-layout';
 import { queryClient } from './query-client';
 
@@ -35,7 +36,9 @@ const router = createBrowserRouter([
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

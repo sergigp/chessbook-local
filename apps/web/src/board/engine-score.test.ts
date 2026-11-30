@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { formatScore, whiteShare } from './engine-score';
+
+describe('formatScore', () => {
+  it('should format centipawns as signed pawns', () => {
+    expect([34, -120, 0, 1234, -3].map((cp) => formatScore({ cp }))).toEqual([
+      '+0.34',
+      '-1.20',
+      '0.00',
+      '+12.3',
+      '-0.03',
+    ]);
+  });
+
+  it('should format mates', () => {
+    expect([formatScore({ mate: 3 }), formatScore({ mate: -2 })]).toEqual(['M3', '-M2']);
+  });
+
+  it('should show a dash if the score is unknown', () => {
+    expect(formatScore({})).toEqual('–');
+  });
+});
+
+describe('whiteShare', () => {
+  it('should be even for an equal or unknown position', () => {
+    expect([whiteShare({ cp: 0 }), whiteShare({})]).toEqual([0.5, 0.5]);
+  });
+
+  it('should grow with White advantage and stay inside the bar', () => {
+    const shares = [-2000, -300, 0, 300, 2000].map((cp) => whiteShare({ cp }));
+    expect(shares.every((share, index) => index === 0 || share > (shares[index - 1] ?? 0))).toEqual(true);
+    expect(shares.every((share) => share > 0 && share < 1)).toEqual(true);
+  });
+
+  it('should fill the bar for the mating side', () => {
+    expect([
+      whiteShare({ mate: 2 }),
+      whiteShare({ mate: -2 }),
+      whiteShare({ mate: -0 }),
+      whiteShare({ mate: 0 }),
+    ]).toEqual([1, 0, 1, 0]);
+  });
+});
