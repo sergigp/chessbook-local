@@ -23,6 +23,16 @@ import type { OpeningBook } from './infrastructure/repositories/tsv-opening-book
 import { systemClock } from './infrastructure/shared/clock';
 import { openDatabase } from './infrastructure/shared/database';
 import { randomIds } from './infrastructure/shared/id-generator';
+import { createPracticeAnswerer } from './domain/services/practice-answerer';
+import { createPracticeHinter } from './domain/services/practice-hinter';
+import { createPracticeOverviewReader } from './domain/services/practice-overview-reader';
+import { createPracticeResetter } from './domain/services/practice-resetter';
+import { createPracticeScopeLoader } from './domain/services/practice-scope-loader';
+import { createPracticeSessionReader } from './domain/services/practice-session-reader';
+import { createPracticeSessionStarter } from './domain/services/practice-session-starter';
+import { createSqliteDailyActivityRepository } from './infrastructure/repositories/sqlite-daily-activity-repository';
+import { createSqlitePracticeSessionRepository } from './infrastructure/repositories/sqlite-practice-session-repository';
+import { createSqliteReviewLogRepository } from './infrastructure/repositories/sqlite-review-log-repository';
 
 const port = Number(process.env.PORT ?? 4317);
 const databasePath = process.env.DATABASE_PATH ?? resolve(import.meta.dirname, '../../../data/chessbook.sqlite');
@@ -84,12 +94,62 @@ const games = {
 };
 await seedUsernames();
 
+// --- practice (A4) ----------------------------------------------------------------------------------------------
+const practiceSessions = createSqlitePracticeSessionRepository(db);
+const practiceCards = srsCardRepository;
+const practiceLogs = createSqliteReviewLogRepository(db);
+const practiceActivity = createSqliteDailyActivityRepository(db);
+const practiceScopes = createPracticeScopeLoader({
+  repertoires: createSqliteRepertoireRepository(db),
+  moves: createSqliteRepertoireMoveRepository(db),
+  cards: practiceCards,
+  settings: settingsRepository,
+  explorer: explorer,
+});
+const practice = {
+  starter: createPracticeSessionStarter({
+    scopes: practiceScopes,
+    sessions: practiceSessions,
+    activity: practiceActivity,
+    settings: settingsRepository,
+    openingBook: openingBook,
+    clock: systemClock,
+    ids: randomIds,
+    random: Math.random,
+  }),
+  answerer: createPracticeAnswerer({
+    scopes: practiceScopes,
+    sessions: practiceSessions,
+    cards: practiceCards,
+    logs: practiceLogs,
+    activity: practiceActivity,
+    openingBook: openingBook,
+    clock: systemClock,
+    random: Math.random,
+  }),
+  hinter: createPracticeHinter({
+    scopes: practiceScopes,
+    sessions: practiceSessions,
+    notes: noteRepository,
+    openingBook: openingBook,
+  }),
+  reader: createPracticeSessionReader({ sessions: practiceSessions, openingBook: openingBook }),
+  overview: createPracticeOverviewReader({
+    scopes: practiceScopes,
+    activity: practiceActivity,
+    settings: settingsRepository,
+    clock: systemClock,
+  }),
+  resetter: createPracticeResetter({ cards: practiceCards, logs: practiceLogs, sessions: practiceSessions }),
+};
+// --- end practice (A4) ------------------------------------------------------------------------------------------
+
 // --- http -------------------------------------------------------------------------------------------------------
 const app = createApp({
   settings,
   repertoires: {},
   positions: {},
-  practice: {},
+  practice,
   imports: { importer: pgnImporter, exporter: pgnExporter },
   games,
 });
