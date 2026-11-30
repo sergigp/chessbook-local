@@ -1,0 +1,65 @@
+.bar {
+  position: relative;
+  width: 22px;
+  height: 100%;
+  flex: none;
+  background: var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 35%);
+}
+
+.white {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--white-bar);
+  transition: height 600ms var(--ease);
+}
+
+.bar[data-orientation='black'] .white {
+  top: 0;
+  bottom: auto;
+}
+
+.midline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgb(245 165 36 / 55%);
+}
+
+.label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  transition: opacity var(--duration) var(--ease);
+}
+
+.label[data-thinking] {
+  opacity: 0.65;
+}
+
+.top {
+  top: 4px;
+}
+
+.bottom {
+  bottom: 4px;
+}
+
+.onWhite {
+  color: var(--panel);
+}
+
+.onBlack {
+  color: var(--white-bar);
+}
