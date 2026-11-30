@@ -33,6 +33,15 @@ import { createPracticeSessionStarter } from './domain/services/practice-session
 import { createSqliteDailyActivityRepository } from './infrastructure/repositories/sqlite-daily-activity-repository';
 import { createSqlitePracticeSessionRepository } from './infrastructure/repositories/sqlite-practice-session-repository';
 import { createSqliteReviewLogRepository } from './infrastructure/repositories/sqlite-review-log-repository';
+import { createAutofiller } from './domain/services/autofiller';
+import { createCoverageCalculator } from './domain/services/coverage-calculator';
+import { createMoveEditor } from './domain/services/move-editor';
+import { createRepertoireManager } from './domain/services/repertoire-manager';
+import { createRepertoireOverviewer } from './domain/services/repertoire-overviewer';
+import { createTreeBuilder } from './domain/services/tree-builder';
+import { createTrimmer } from './domain/services/trimmer';
+import type { Evaluator } from './infrastructure/repositories/cloud-eval-evaluator';
+import { createSqliteCoverageCacheRepository } from './infrastructure/repositories/sqlite-coverage-cache-repository';
 
 const port = Number(process.env.PORT ?? 4317);
 const databasePath = process.env.DATABASE_PATH ?? resolve(import.meta.dirname, '../../../data/chessbook.sqlite');
@@ -45,18 +54,20 @@ const repertoireRepository = createSqliteRepertoireRepository(db);
 const repertoireMoveRepository = createSqliteRepertoireMoveRepository(db);
 const noteRepository = createSqliteNoteRepository(db);
 const srsCardRepository = createSqliteSrsCardRepository(db);
+const coverageCacheRepository = createSqliteCoverageCacheRepository(db);
 const gameRepository = createSqliteGameRepository(db);
 
 // --- infrastructure clients -------------------------------------------------------------------------------------
 const studyClient = createLichessStudyClient({ token: process.env.LICHESS_TOKEN });
 const gameSources = [createLichessGameSource({ token: process.env.LICHESS_TOKEN }), createChesscomGameSource()];
-// TODO(C): replace with the A2 explorer client and opening book once merged.
+// TODO(C): replace with the A2 explorer client, evaluator and opening book once merged.
 const explorer: ExplorerClient = {
   lichess: async () => undefined,
   masters: async () => undefined,
   prefetch: () => {},
   pendingCount: () => 0,
 };
+const evaluator: Evaluator = { evaluate: async () => undefined, prefetch: () => undefined, pendingCount: () => 0 };
 const openingBook: OpeningBook = { lookup: () => undefined, nameAlong: () => undefined };
 
 // --- domain services --------------------------------------------------------------------------------------------
@@ -93,6 +104,60 @@ const games = {
   }),
 };
 await seedUsernames();
+const repertoireManager = createRepertoireManager({
+  repertoires: repertoireRepository,
+  ids: randomIds,
+  clock: systemClock,
+});
+await repertoireManager.ensureDefaults();
+const coverageCalculator = createCoverageCalculator({
+  repertoires: repertoireRepository,
+  moves: repertoireMoveRepository,
+  settings: settingsRepository,
+  cache: coverageCacheRepository,
+  explorer,
+  openings: openingBook,
+  clock: systemClock,
+});
+const repertoires = {
+  manager: repertoireManager,
+  coverage: coverageCalculator,
+  overviewer: createRepertoireOverviewer({
+    repertoires: repertoireRepository,
+    cards: srsCardRepository,
+    coverage: coverageCalculator,
+    explorer,
+    evaluator,
+    clock: systemClock,
+  }),
+  moveEditor: createMoveEditor({
+    repertoires: repertoireRepository,
+    moves: repertoireMoveRepository,
+    notes: noteRepository,
+    ids: randomIds,
+    clock: systemClock,
+  }),
+  autofiller: createAutofiller({
+    repertoires: repertoireRepository,
+    moves: repertoireMoveRepository,
+    coverage: coverageCalculator,
+    explorer,
+    evaluator,
+    ids: randomIds,
+    clock: systemClock,
+  }),
+  trimmer: createTrimmer({
+    repertoires: repertoireRepository,
+    moves: repertoireMoveRepository,
+    coverage: coverageCalculator,
+  }),
+  treeBuilder: createTreeBuilder({
+    repertoires: repertoireRepository,
+    cards: srsCardRepository,
+    coverage: coverageCalculator,
+    clock: systemClock,
+  }),
+};
 
 // --- practice (A4) ----------------------------------------------------------------------------------------------
 const practiceSessions = createSqlitePracticeSessionRepository(db);
@@ -100,11 +165,11 @@ const practiceCards = srsCardRepository;
 const practiceLogs = createSqliteReviewLogRepository(db);
 const practiceActivity = createSqliteDailyActivityRepository(db);
 const practiceScopes = createPracticeScopeLoader({
-  repertoires: createSqliteRepertoireRepository(db),
-  moves: createSqliteRepertoireMoveRepository(db),
+  repertoires: repertoireRepository,
+  moves: repertoireMoveRepository,
   cards: practiceCards,
   settings: settingsRepository,
-  explorer: explorer,
+  explorer,
 });
 const practice = {
   starter: createPracticeSessionStarter({
@@ -147,7 +212,7 @@ const practice = {
 // --- http -------------------------------------------------------------------------------------------------------
 const app = createApp({
   settings,
-  repertoires: {},
+  repertoires,
   positions: {},
   practice,
   imports: { importer: pgnImporter, exporter: pgnExporter },
