@@ -1,0 +1,87 @@
+import type { Epd } from '@chessbook/domain/chess/epd';
+import type { PlayedMove } from '@chessbook/domain/chess/position';
+import type { Side } from '@chessbook/domain/chess/side';
+import type { GameOutcome } from './game';
+
+/** A game reduced to the repertoire moves it followed. */
+export interface PerformanceEntry {
+  readonly side: Side;
+  readonly start: Epd;
+  /** plies played inside the repertoire */
+  readonly followed: readonly PlayedMove[];
+  readonly outcome: GameOutcome;
+}
+
+/** Games assigned to the deepest repertoire position they share with enough other games. */
+export interface PerformanceGroup {
+  readonly side: Side;
+  readonly epd: Epd;
+  /** moves leading to `epd` (from the newest game) */
+  readonly line: readonly PlayedMove[];
+  readonly games: number;
+  readonly wins: number;
+  readonly draws: number;
+  readonly losses: number;
+}
+
+interface PositionNode {
+  readonly side: Side;
+  readonly epd: Epd;
+  readonly depth: number;
+  readonly line: readonly PlayedMove[];
+  readonly entries: readonly number[];
+}
+
+/**
+ * Deepest positions first, a position takes every game through it not yet taken by a deeper one as soon as it has
+ * at least `minGames` of them. Groups are sorted by games desc.
+ */
+export function groupPerformance(entries: readonly PerformanceEntry[], minGames: number): PerformanceGroup[] {
+  const nodes = [...positionNodes(entries).values()].toSorted((a, b) => b.depth - a.depth);
+  const taken = new Set<number>();
+  const groups: PerformanceGroup[] = [];
+  for (const node of nodes) {
+    const free = node.entries.filter((index) => !taken.has(index));
+    if (free.length < minGames) continue;
+    free.forEach((index) => taken.add(index));
+    groups.push(
+      toGroup(
+        node,
+        free.map((index) => entries[index]).filter((entry) => entry !== undefined),
+      ),
+    );
+  }
+  return groups.toSorted((a, b) => b.games - a.games || b.line.length - a.line.length);
+}
+
+function positionNodes(entries: readonly PerformanceEntry[]): Map<string, PositionNode> {
+  const nodes = new Map<string, PositionNode>();
+  entries.forEach((entry, index) => {
+    const positions = [entry.start, ...entry.followed.map((move) => move.epdAfter)];
+    positions.forEach((epd, depth) => {
+      const key = `${entry.side}|${epd}`;
+      const node = nodes.get(key);
+      if (node?.entries.at(-1) === index) return;
+      nodes.set(
+        key,
+        node
+          ? { ...node, depth: Math.max(node.depth, depth), entries: [...node.entries, index] }
+          : { side: entry.side, epd, depth, line: entry.followed.slice(0, depth), entries: [index] },
+      );
+    });
+  });
+  return nodes;
+}
+
+function toGroup(node: PositionNode, entries: readonly PerformanceEntry[]): PerformanceGroup {
+  const count = (outcome: GameOutcome) => entries.filter((entry) => entry.outcome === outcome).length;
+  return {
+    side: node.side,
+    epd: node.epd,
+    line: node.line,
+    games: entries.length,
+    wins: count('win'),
+    draws: count('draw'),
+    losses: count('loss'),
+  };
+}
