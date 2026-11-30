@@ -1,0 +1,59 @@
+/* Frame for the screens without a board (home, overview, browse, settings). */
+
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 28px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.narrow {
+  max-width: 720px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.headerText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+}
+
+.subtitle {
+  color: var(--text-muted);
+}
+
+.sectionTitle {
+  font-size: var(--text-lg);
+  margin-bottom: 12px;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (width < 640px) {
+  .page {
+    padding: 20px 16px 48px;
+    gap: 22px;
+  }
+
+  .title {
+    font-size: var(--text-xl);
+  }
+}
