@@ -1,4 +1,7 @@
 import { serve } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { Hono } from 'hono';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createApp } from './application/http/app';
 import { createGamePerformanceReporter } from './domain/services/game-performance-reporter';
@@ -250,7 +253,15 @@ const app = createApp({
   games,
 });
 
-serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, () => {
+// Serves the built web app (pnpm build) so `pnpm start` is a single process on one port.
+const webDist = resolve(import.meta.dirname, '../../web/dist');
+const root = new Hono().route('/', app);
+if (existsSync(webDist)) {
+  root.use('*', serveStatic({ root: webDist }));
+  root.get('*', serveStatic({ path: resolve(webDist, 'index.html') }));
+}
+
+serve({ fetch: root.fetch, port, hostname: '127.0.0.1' }, () => {
   console.log(`chessbook server on http://127.0.0.1:${port}`);
 });
 
