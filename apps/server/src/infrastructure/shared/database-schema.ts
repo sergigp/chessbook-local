@@ -26,7 +26,7 @@ export interface DatabaseSchema {
     last_review_at: string | null;
     reps: number;
     lapses: number;
-    elapsed_days: number;
+    learning_steps: number;
     scheduled_days: number;
   };
   review_log: {

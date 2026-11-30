@@ -248,7 +248,7 @@ by incidence, variations in parentheses, notes as comments.
 GET/PATCH  /settings
 GET/POST   /repertoires                 PATCH/DELETE /repertoires/:id
 GET        /repertoires/:id/overview    {coverage, mastery, savedCount, dueCount, nextDueAt, biggestGap, stats, updating}
-GET        /repertoires/:id/position?line=uci,uci      PositionReport (5.1)
+GET        /positions/report?repertoireId=&line=uci,uci  PositionReport (5.1)   [positions.ts, A2]
 POST       /repertoires/:id/moves       {line: uci[]}  → saves walked opponent moves + final move
 DELETE     /repertoires/:id/moves       {epd, uci}     PATCH /repertoires/:id/moves {epd, uci, disabled}
 PUT        /repertoires/:id/notes       {epd, uci, text}
@@ -257,11 +257,15 @@ POST       /repertoires/:id/autofill    {gapEpd?, weights}   DELETE /repertoires
 POST       /repertoires/:id/trim        {dryRun}
 GET        /repertoires/:id/tree        nested nodes {san, uci, epd, mine, incidence, mastery, children}
 POST       /repertoires/:id/import      {pgn} | {studyUrl}     GET /repertoires/:id/export (text/plain PGN)
-GET        /positions/plans?epd=&side=  GET /positions/model-games?epd=
-POST       /practice/sessions           {repertoireId?, mode, all?}  → PracticeStep
+GET        /positions/plans?line=&side= GET /positions/model-games?line=  GET /positions/model-games/:id (PGN)
+GET        /positions/evaluation?line=  (poll target while evals are pending)
+POST       /practice/sessions           {repertoireId?, mode?, all?}  → PracticeStep
 POST       /practice/sessions/:id/answers {uci} → PracticeStep  POST /practice/sessions/:id/hint → Hint
-GET        /practice/sessions/:id       current step   GET /practice/summary (home counters, streak)
+GET        /practice/sessions/:id       current step   GET /practice/overview (home counters, streak)
+POST       /practice/reset              (reset all learning)
 POST       /games/sync                  GET /games/review   GET /games/performance
+GET        /games/ratings?source=chesscom|lichess      (onboarding rating detection)
+POST       /repertoires/:id/import-games {source, minGames}   (build repertoire from own games)
 ```
 `PracticeStep = {sessionId, status:'prompt'|'done', line: uci[] (moves to show), expectedSide, due, correct, wrong,
 lastResult?: 'correct'|'wrong', summary?}` — expected move never sent until hint level 2.

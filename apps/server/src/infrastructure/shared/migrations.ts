@@ -55,7 +55,7 @@ export const migrations: Record<string, Migration> = {
         .addColumn('last_review_at', 'text')
         .addColumn('reps', 'integer', (c) => c.notNull())
         .addColumn('lapses', 'integer', (c) => c.notNull())
-        .addColumn('elapsed_days', 'real', (c) => c.notNull())
+        .addColumn('learning_steps', 'integer', (c) => c.notNull())
         .addColumn('scheduled_days', 'real', (c) => c.notNull())
         .execute();
       await db.schema
