@@ -5,18 +5,22 @@ export interface RateLimiter {
   pending(): number;
 }
 
-export function createRateLimiter(minSpacingMs: number, sleep = defaultSleep): RateLimiter {
+export function createRateLimiter(
+  minSpacingMs: number,
+  sleep = defaultSleep,
+  now: () => number = Date.now,
+): RateLimiter {
   let chain: Promise<unknown> = Promise.resolve();
-  let lastRun = 0;
+  let lastRun = Number.NEGATIVE_INFINITY;
   let pausedUntil = 0;
   let queued = 0;
   return {
     schedule: (task) => {
       queued++;
       const run = chain.then(async () => {
-        const wait = Math.max(lastRun + minSpacingMs, pausedUntil) - Date.now();
+        const wait = Math.max(lastRun + minSpacingMs, pausedUntil) - now();
         if (wait > 0) await sleep(wait);
-        lastRun = Date.now();
+        lastRun = now();
         try {
           return await task();
         } finally {
@@ -27,7 +31,7 @@ export function createRateLimiter(minSpacingMs: number, sleep = defaultSleep): R
       return run;
     },
     pause: (ms) => {
-      pausedUntil = Math.max(pausedUntil, Date.now() + ms);
+      pausedUntil = Math.max(pausedUntil, now() + ms);
     },
     pending: () => queued,
   };

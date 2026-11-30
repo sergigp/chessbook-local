@@ -12,17 +12,26 @@ import { createSettingsManager } from './domain/services/settings-manager';
 import { createChesscomGameSource } from './infrastructure/client/chesscom-game-source';
 import { createLichessGameSource } from './infrastructure/client/lichess-game-source';
 import { createLichessStudyClient } from './infrastructure/client/lichess-study-client';
-import type { ExplorerClient } from './infrastructure/repositories/lichess-explorer-client';
 import { createSqliteGameRepository } from './infrastructure/repositories/sqlite-game-repository';
 import { createSqliteNoteRepository } from './infrastructure/repositories/sqlite-note-repository';
 import { createSqliteRepertoireMoveRepository } from './infrastructure/repositories/sqlite-repertoire-move-repository';
 import { createSqliteRepertoireRepository } from './infrastructure/repositories/sqlite-repertoire-repository';
 import { createSqliteSettingsRepository } from './infrastructure/repositories/sqlite-settings-repository';
 import { createSqliteSrsCardRepository } from './infrastructure/repositories/sqlite-srs-card-repository';
-import type { OpeningBook } from './infrastructure/repositories/tsv-opening-book';
 import { systemClock } from './infrastructure/shared/clock';
 import { openDatabase } from './infrastructure/shared/database';
 import { randomIds } from './infrastructure/shared/id-generator';
+import { createRateLimiter } from './infrastructure/shared/rate-limiter';
+import type { PositionsRouterDeps } from './application/http/positions';
+import { createEvaluationFinder } from './domain/services/evaluation-finder';
+import { createEvaluationRecorder } from './domain/services/evaluation-recorder';
+import { createModelGameFinder } from './domain/services/model-game-finder';
+import { createPlanFinder } from './domain/services/plan-finder';
+import { createPositionReporter } from './domain/services/position-reporter';
+import { createCloudEvalEvaluator } from './infrastructure/repositories/cloud-eval-evaluator';
+import { createLichessExplorerClient } from './infrastructure/repositories/lichess-explorer-client';
+import { loadTsvOpeningBook } from './infrastructure/repositories/tsv-opening-book';
+import { createUciLocalEngine } from './infrastructure/repositories/uci-local-engine';
 import { createPracticeAnswerer } from './domain/services/practice-answerer';
 import { createPracticeHinter } from './domain/services/practice-hinter';
 import { createPracticeOverviewReader } from './domain/services/practice-overview-reader';
@@ -40,7 +49,6 @@ import { createRepertoireManager } from './domain/services/repertoire-manager';
 import { createRepertoireOverviewer } from './domain/services/repertoire-overviewer';
 import { createTreeBuilder } from './domain/services/tree-builder';
 import { createTrimmer } from './domain/services/trimmer';
-import type { Evaluator } from './infrastructure/repositories/cloud-eval-evaluator';
 import { createSqliteCoverageCacheRepository } from './infrastructure/repositories/sqlite-coverage-cache-repository';
 
 const port = Number(process.env.PORT ?? 4317);
@@ -60,15 +68,20 @@ const gameRepository = createSqliteGameRepository(db);
 // --- infrastructure clients -------------------------------------------------------------------------------------
 const studyClient = createLichessStudyClient({ token: process.env.LICHESS_TOKEN });
 const gameSources = [createLichessGameSource({ token: process.env.LICHESS_TOKEN }), createChesscomGameSource()];
-// TODO(C): replace with the A2 explorer client, evaluator and opening book once merged.
-const explorer: ExplorerClient = {
-  lichess: async () => undefined,
-  masters: async () => undefined,
-  prefetch: () => {},
-  pendingCount: () => 0,
-};
-const evaluator: Evaluator = { evaluate: async () => undefined, prefetch: () => undefined, pendingCount: () => 0 };
-const openingBook: OpeningBook = { lookup: () => undefined, nameAlong: () => undefined };
+/** Lichess explorer / cloud eval: one request in flight, at least this far apart. */
+const LICHESS_SPACING_MS = 300;
+const explorer = createLichessExplorerClient({
+  db,
+  rateLimiter: createRateLimiter(LICHESS_SPACING_MS),
+  token: process.env.LICHESS_TOKEN,
+});
+const evaluator = createCloudEvalEvaluator({
+  db,
+  rateLimiter: createRateLimiter(LICHESS_SPACING_MS),
+  token: process.env.LICHESS_TOKEN,
+  localEngine: process.env.STOCKFISH_PATH ? createUciLocalEngine(process.env.STOCKFISH_PATH) : undefined,
+});
+const openingBook = await loadTsvOpeningBook();
 
 // --- domain services --------------------------------------------------------------------------------------------
 const settings = createSettingsManager(settingsRepository);
@@ -209,11 +222,27 @@ const practice = {
 };
 // --- end practice (A4) ------------------------------------------------------------------------------------------
 
+const positions: PositionsRouterDeps = {
+  reporter: createPositionReporter({
+    repertoires: repertoireRepository,
+    moves: repertoireMoveRepository,
+    notes: noteRepository,
+    settings: settingsRepository,
+    explorer,
+    evaluator,
+    openings: openingBook,
+  }),
+  evaluations: createEvaluationFinder(evaluator),
+  evaluationRecorder: createEvaluationRecorder(evaluator),
+  plans: createPlanFinder({ explorer }),
+  modelGames: createModelGameFinder(explorer),
+};
+
 // --- http -------------------------------------------------------------------------------------------------------
 const app = createApp({
   settings,
   repertoires,
-  positions: {},
+  positions,
   practice,
   imports: { importer: pgnImporter, exporter: pgnExporter },
   games,

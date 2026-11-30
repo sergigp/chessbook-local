@@ -188,7 +188,7 @@ describe('repertoire routes', () => {
           openingName: 'Sicilian Defense',
         },
         stats: { effectiveness: 51, soundness: 0, learnability: 32, total: 83 },
-        updating: false,
+        updating: true /* masters and evals were prefetched but are not seeded */,
       },
     });
     const ownPositions = ['', 'e2e4,e7e5', 'e2e4,e7e5,g1f3,b8c6', 'e2e4,e7e5,g1f3,b8c6,f1c4,f8c5'].map(epdOf);

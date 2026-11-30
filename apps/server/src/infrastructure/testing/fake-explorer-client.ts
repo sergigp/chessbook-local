@@ -2,11 +2,15 @@ import type { Epd } from '@chessbook/domain/chess/epd';
 import type { ExplorerPosition } from '../../domain/explorer/explorer-position';
 import type { ExplorerClient, ExplorerRequest } from '../repositories/lichess-explorer-client';
 
-/** In-memory explorer: positions seeded by EPD (band ignored). Records prefetch requests. */
+/**
+ * In-memory explorer: positions seeded by EPD (band ignored). Records prefetch requests; a prefetched position that is
+ * not seeded stays pending.
+ */
 export function fakeExplorerClient(
   seed: {
     lichess?: Record<string, ExplorerPosition>;
     masters?: Record<string, ExplorerPosition>;
+    masterGamePgns?: Record<string, string>;
   } = {},
 ): ExplorerClient & {
   prefetched: ExplorerRequest[];
@@ -15,15 +19,21 @@ export function fakeExplorerClient(
 } {
   const lichess = new Map(Object.entries(seed.lichess ?? {}));
   const masters = new Map(Object.entries(seed.masters ?? {}));
+  const pgns = new Map(Object.entries(seed.masterGamePgns ?? {}));
   const prefetched: ExplorerRequest[] = [];
+  const has = (request: ExplorerRequest) => (request.source === 'lichess' ? lichess : masters).has(request.epd);
+  const isPending = (request: ExplorerRequest) =>
+    !has(request) && prefetched.some((entry) => entry.source === request.source && entry.epd === request.epd);
   return {
     prefetched,
     lichess: async (epd) => lichess.get(epd),
     masters: async (epd) => masters.get(epd),
+    masterGamePgn: async (id) => pgns.get(id),
     prefetch: (requests) => {
       prefetched.push(...requests);
     },
-    pendingCount: () => 0,
+    isPending,
+    pendingCount: () => prefetched.filter(isPending).length,
     setLichess: (epd, position) => {
       lichess.set(epd, position);
     },
