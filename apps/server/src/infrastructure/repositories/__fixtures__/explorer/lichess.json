@@ -1,0 +1,3222 @@
+{
+  "band": {
+    "ratings": [1400, 1600],
+    "speeds": ["blitz", "rapid"],
+    "key": "1400,1600|blitz,rapid"
+  },
+  "positions": {
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -": {
+      "white": 1033013731,
+      "draws": 83584908,
+      "black": 961538897,
+      "moves": [
+        {
+          "uci": "e2e4",
+          "san": "e4",
+          "averageRating": 1603,
+          "white": 653397609,
+          "draws": 52333773,
+          "black": 614161300,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "King's Pawn Game"
+          }
+        },
+        {
+          "uci": "d2d4",
+          "san": "d4",
+          "averageRating": 1611,
+          "white": 253307803,
+          "draws": 20662954,
+          "black": 227442883,
+          "game": null,
+          "opening": {
+            "eco": "A40",
+            "name": "Queen's Pawn Game"
+          }
+        },
+        {
+          "uci": "c2c4",
+          "san": "c4",
+          "averageRating": 1621,
+          "white": 30733040,
+          "draws": 2475197,
+          "black": 27123994,
+          "game": null,
+          "opening": {
+            "eco": "A10",
+            "name": "English Opening"
+          }
+        },
+        {
+          "uci": "g1f3",
+          "san": "Nf3",
+          "averageRating": 1613,
+          "white": 26211159,
+          "draws": 2196349,
+          "black": 23676994,
+          "game": null,
+          "opening": {
+            "eco": "A04",
+            "name": "Zukertort Opening"
+          }
+        },
+        {
+          "uci": "e2e3",
+          "san": "e3",
+          "averageRating": 1580,
+          "white": 15790703,
+          "draws": 1349849,
+          "black": 16906366,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Van't Kruijs Opening"
+          }
+        },
+        {
+          "uci": "g2g3",
+          "san": "g3",
+          "averageRating": 1602,
+          "white": 12402616,
+          "draws": 1122229,
+          "black": 11995047,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Hungarian Opening"
+          }
+        },
+        {
+          "uci": "b2b3",
+          "san": "b3",
+          "averageRating": 1608,
+          "white": 10725689,
+          "draws": 875076,
+          "black": 10096787,
+          "game": null,
+          "opening": {
+            "eco": "A01",
+            "name": "Nimzo-Larsen Attack"
+          }
+        },
+        {
+          "uci": "f2f4",
+          "san": "f4",
+          "averageRating": 1634,
+          "white": 8783182,
+          "draws": 668563,
+          "black": 8035483,
+          "game": null,
+          "opening": {
+            "eco": "A02",
+            "name": "Bird Opening"
+          }
+        },
+        {
+          "uci": "d2d3",
+          "san": "d3",
+          "averageRating": 1594,
+          "white": 4767964,
+          "draws": 448226,
+          "black": 5186133,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Mieses Opening"
+          }
+        },
+        {
+          "uci": "b2b4",
+          "san": "b4",
+          "averageRating": 1622,
+          "white": 5181021,
+          "draws": 377674,
+          "black": 4339548,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Polish Opening"
+          }
+        },
+        {
+          "uci": "b1c3",
+          "san": "Nc3",
+          "averageRating": 1591,
+          "white": 3442212,
+          "draws": 299894,
+          "black": 3479478,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Van Geet Opening"
+          }
+        },
+        {
+          "uci": "g2g4",
+          "san": "g4",
+          "averageRating": 1607,
+          "white": 2924476,
+          "draws": 215699,
+          "black": 2831099,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Grob Opening"
+          }
+        },
+        {
+          "uci": "c2c3",
+          "san": "c3",
+          "averageRating": 1595,
+          "white": 2084071,
+          "draws": 175027,
+          "black": 2171142,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Saragossa Opening"
+          }
+        },
+        {
+          "uci": "a2a3",
+          "san": "a3",
+          "averageRating": 1594,
+          "white": 805385,
+          "draws": 75416,
+          "black": 840211,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Anderssen's Opening"
+          }
+        },
+        {
+          "uci": "h2h4",
+          "san": "h4",
+          "averageRating": 1560,
+          "white": 682044,
+          "draws": 96569,
+          "black": 933289,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Kádas Opening"
+          }
+        },
+        {
+          "uci": "h2h3",
+          "san": "h3",
+          "averageRating": 1560,
+          "white": 567244,
+          "draws": 68607,
+          "black": 704123,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Clemenz Opening"
+          }
+        },
+        {
+          "uci": "f2f3",
+          "san": "f3",
+          "averageRating": 1588,
+          "white": 529635,
+          "draws": 56388,
+          "black": 727254,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Barnes Opening"
+          }
+        },
+        {
+          "uci": "a2a4",
+          "san": "a4",
+          "averageRating": 1565,
+          "white": 512001,
+          "draws": 63744,
+          "black": 648596,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Ware Opening"
+          }
+        },
+        {
+          "uci": "g1h3",
+          "san": "Nh3",
+          "averageRating": 1560,
+          "white": 117894,
+          "draws": 17166,
+          "black": 171891,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Amar Opening"
+          }
+        },
+        {
+          "uci": "b1a3",
+          "san": "Na3",
+          "averageRating": 1558,
+          "white": 47983,
+          "draws": 6508,
+          "black": 67279,
+          "game": null,
+          "opening": {
+            "eco": "A00",
+            "name": "Sodium Attack"
+          }
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": null
+    },
+    "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -": {
+      "white": 653397612,
+      "draws": 52333774,
+      "black": 614161304,
+      "moves": [
+        {
+          "uci": "e7e5",
+          "san": "e5",
+          "averageRating": 1588,
+          "white": 310180285,
+          "draws": 24024925,
+          "black": 273267187,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game"
+          }
+        },
+        {
+          "uci": "c7c5",
+          "san": "c5",
+          "averageRating": 1628,
+          "white": 107322857,
+          "draws": 8691704,
+          "black": 110089449,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense"
+          }
+        },
+        {
+          "uci": "e7e6",
+          "san": "e6",
+          "averageRating": 1616,
+          "white": 60397175,
+          "draws": 5088302,
+          "black": 60889180,
+          "game": null,
+          "opening": {
+            "eco": "C00",
+            "name": "French Defense"
+          }
+        },
+        {
+          "uci": "d7d5",
+          "san": "d5",
+          "averageRating": 1604,
+          "white": 58498266,
+          "draws": 4921581,
+          "black": 56359871,
+          "game": null,
+          "opening": {
+            "eco": "B01",
+            "name": "Scandinavian Defense"
+          }
+        },
+        {
+          "uci": "c7c6",
+          "san": "c6",
+          "averageRating": 1619,
+          "white": 41654033,
+          "draws": 3678782,
+          "black": 43258604,
+          "game": null,
+          "opening": {
+            "eco": "B10",
+            "name": "Caro-Kann Defense"
+          }
+        },
+        {
+          "uci": "d7d6",
+          "san": "d6",
+          "averageRating": 1613,
+          "white": 20245676,
+          "draws": 1649196,
+          "black": 19141127,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Pirc Defense"
+          }
+        },
+        {
+          "uci": "g7g6",
+          "san": "g6",
+          "averageRating": 1614,
+          "white": 18547006,
+          "draws": 1543917,
+          "black": 17837931,
+          "game": null,
+          "opening": {
+            "eco": "B06",
+            "name": "Modern Defense"
+          }
+        },
+        {
+          "uci": "b7b6",
+          "san": "b6",
+          "averageRating": 1607,
+          "white": 13839046,
+          "draws": 1055433,
+          "black": 12845666,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Owen Defense"
+          }
+        },
+        {
+          "uci": "b8c6",
+          "san": "Nc6",
+          "averageRating": 1595,
+          "white": 9094550,
+          "draws": 677959,
+          "black": 8148085,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Nimzowitsch Defense"
+          }
+        },
+        {
+          "uci": "g8f6",
+          "san": "Nf6",
+          "averageRating": 1620,
+          "white": 7195115,
+          "draws": 568566,
+          "black": 7086574,
+          "game": null,
+          "opening": {
+            "eco": "B02",
+            "name": "Alekhine Defense"
+          }
+        },
+        {
+          "uci": "a7a6",
+          "san": "a6",
+          "averageRating": 1592,
+          "white": 1857473,
+          "draws": 135505,
+          "black": 1662705,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "St. George Defense"
+          }
+        },
+        {
+          "uci": "f7f5",
+          "san": "f5",
+          "averageRating": 1608,
+          "white": 1257135,
+          "draws": 77458,
+          "black": 1119816,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Duras Gambit"
+          }
+        },
+        {
+          "uci": "a7a5",
+          "san": "a5",
+          "averageRating": 1568,
+          "white": 701071,
+          "draws": 50843,
+          "black": 495516,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Ware Defense"
+          }
+        },
+        {
+          "uci": "g7g5",
+          "san": "g5",
+          "averageRating": 1580,
+          "white": 650228,
+          "draws": 37977,
+          "black": 552498,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Borg Defense"
+          }
+        },
+        {
+          "uci": "h7h5",
+          "san": "h5",
+          "averageRating": 1577,
+          "white": 534016,
+          "draws": 36252,
+          "black": 405613,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Goldsmith Defense"
+          }
+        },
+        {
+          "uci": "h7h6",
+          "san": "h6",
+          "averageRating": 1583,
+          "white": 496714,
+          "draws": 36920,
+          "black": 410270,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Carr Defense"
+          }
+        },
+        {
+          "uci": "f7f6",
+          "san": "f6",
+          "averageRating": 1580,
+          "white": 494722,
+          "draws": 30769,
+          "black": 325220,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Barnes Defense"
+          }
+        },
+        {
+          "uci": "b7b5",
+          "san": "b5",
+          "averageRating": 1566,
+          "white": 304719,
+          "draws": 19273,
+          "black": 192045,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g8h6",
+          "san": "Nh6",
+          "averageRating": 1558,
+          "white": 65638,
+          "draws": 4074,
+          "black": 42330,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Hippopotamus Defense"
+          }
+        },
+        {
+          "uci": "b8a6",
+          "san": "Na6",
+          "averageRating": 1541,
+          "white": 61887,
+          "draws": 4338,
+          "black": 31617,
+          "game": null,
+          "opening": {
+            "eco": "B00",
+            "name": "Lemming Defense"
+          }
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": {
+        "eco": "B00",
+        "name": "King's Pawn Game"
+      }
+    },
+    "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -": {
+      "white": 310089862,
+      "draws": 23965871,
+      "black": 272640892,
+      "moves": [
+        {
+          "uci": "g1f3",
+          "san": "Nf3",
+          "averageRating": 1595,
+          "white": 194766992,
+          "draws": 15507001,
+          "black": 170807839,
+          "game": null,
+          "opening": {
+            "eco": "C40",
+            "name": "King's Knight Opening"
+          }
+        },
+        {
+          "uci": "f1c4",
+          "san": "Bc4",
+          "averageRating": 1591,
+          "white": 36528193,
+          "draws": 2743579,
+          "black": 32269632,
+          "game": null,
+          "opening": {
+            "eco": "C23",
+            "name": "Bishop's Opening"
+          }
+        },
+        {
+          "uci": "f2f4",
+          "san": "f4",
+          "averageRating": 1629,
+          "white": 22403004,
+          "draws": 1291665,
+          "black": 18037378,
+          "game": null,
+          "opening": {
+            "eco": "C30",
+            "name": "King's Gambit"
+          }
+        },
+        {
+          "uci": "d2d4",
+          "san": "d4",
+          "averageRating": 1594,
+          "white": 18079657,
+          "draws": 1230738,
+          "black": 15208992,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "Center Game"
+          }
+        },
+        {
+          "uci": "b1c3",
+          "san": "Nc3",
+          "averageRating": 1594,
+          "white": 17203488,
+          "draws": 1332607,
+          "black": 15091822,
+          "game": null,
+          "opening": {
+            "eco": "C25",
+            "name": "Vienna Game"
+          }
+        },
+        {
+          "uci": "d2d3",
+          "san": "d3",
+          "averageRating": 1575,
+          "white": 7408611,
+          "draws": 682414,
+          "black": 7454453,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game: Leonardis Variation"
+          }
+        },
+        {
+          "uci": "d1h5",
+          "san": "Qh5",
+          "averageRating": 1543,
+          "white": 4331521,
+          "draws": 373262,
+          "black": 4074694,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game: Wayward Queen Attack"
+          }
+        },
+        {
+          "uci": "d1f3",
+          "san": "Qf3",
+          "averageRating": 1546,
+          "white": 2507154,
+          "draws": 220596,
+          "black": 2470498,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game: Napoleon Attack"
+          }
+        },
+        {
+          "uci": "c2c3",
+          "san": "c3",
+          "averageRating": 1593,
+          "white": 2166726,
+          "draws": 164411,
+          "black": 2048605,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game: MacLeod Attack"
+          }
+        },
+        {
+          "uci": "c2c4",
+          "san": "c4",
+          "averageRating": 1594,
+          "white": 976834,
+          "draws": 89331,
+          "black": 951882,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "English Opening: The Whale"
+          }
+        },
+        {
+          "uci": "g2g3",
+          "san": "g3",
+          "averageRating": 1587,
+          "white": 726517,
+          "draws": 62447,
+          "black": 727476,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b2b3",
+          "san": "b3",
+          "averageRating": 1579,
+          "white": 560190,
+          "draws": 46155,
+          "black": 612984,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Opening"
+          }
+        },
+        {
+          "uci": "f2f3",
+          "san": "f3",
+          "averageRating": 1552,
+          "white": 431915,
+          "draws": 44907,
+          "black": 627120,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game: King's Head Opening"
+          }
+        },
+        {
+          "uci": "a2a3",
+          "san": "a3",
+          "averageRating": 1571,
+          "white": 452987,
+          "draws": 37921,
+          "black": 459036,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game: Mengarini's Opening"
+          }
+        },
+        {
+          "uci": "f1b5",
+          "san": "Bb5",
+          "averageRating": 1564,
+          "white": 347164,
+          "draws": 30374,
+          "black": 394690,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "Portuguese Opening"
+          }
+        },
+        {
+          "uci": "g1e2",
+          "san": "Ne2",
+          "averageRating": 1617,
+          "white": 288643,
+          "draws": 22703,
+          "black": 276653,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game: Alapin Opening"
+          }
+        },
+        {
+          "uci": "h2h3",
+          "san": "h3",
+          "averageRating": 1557,
+          "white": 268074,
+          "draws": 23658,
+          "black": 285785,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f1e2",
+          "san": "Be2",
+          "averageRating": 1572,
+          "white": 167051,
+          "draws": 15091,
+          "black": 180117,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f1d3",
+          "san": "Bd3",
+          "averageRating": 1553,
+          "white": 143647,
+          "draws": 12894,
+          "black": 175185,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game: Tortoise Opening"
+          }
+        },
+        {
+          "uci": "h2h4",
+          "san": "h4",
+          "averageRating": 1544,
+          "white": 82157,
+          "draws": 7808,
+          "black": 101249,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d1e2",
+          "san": "Qe2",
+          "averageRating": 1554,
+          "white": 71451,
+          "draws": 5817,
+          "black": 79804,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a2a4",
+          "san": "a4",
+          "averageRating": 1565,
+          "white": 52325,
+          "draws": 4659,
+          "black": 60716,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g2g4",
+          "san": "g4",
+          "averageRating": 1527,
+          "white": 40203,
+          "draws": 4385,
+          "black": 61316,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g1h3",
+          "san": "Nh3",
+          "averageRating": 1497,
+          "white": 28733,
+          "draws": 3366,
+          "black": 51586,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d1g4",
+          "san": "Qg4",
+          "averageRating": 1502,
+          "white": 18648,
+          "draws": 2965,
+          "black": 52961,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "e1e2",
+          "san": "Ke2",
+          "averageRating": 1578,
+          "white": 22151,
+          "draws": 2938,
+          "black": 39494,
+          "game": null,
+          "opening": {
+            "eco": "C20",
+            "name": "Bongcloud Attack"
+          }
+        },
+        {
+          "uci": "b2b4",
+          "san": "b4",
+          "averageRating": 1539,
+          "white": 11237,
+          "draws": 1314,
+          "black": 19563,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f1a6",
+          "san": "Ba6",
+          "averageRating": 1547,
+          "white": 1371,
+          "draws": 355,
+          "black": 11856,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b1a3",
+          "san": "Na3",
+          "averageRating": 1509,
+          "white": 3218,
+          "draws": 510,
+          "black": 7506,
+          "game": null,
+          "opening": null
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": {
+        "eco": "C20",
+        "name": "King's Pawn Game"
+      }
+    },
+    "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -": {
+      "white": 194656120,
+      "draws": 15491361,
+      "black": 170927373,
+      "moves": [
+        {
+          "uci": "b8c6",
+          "san": "Nc6",
+          "averageRating": 1589,
+          "white": 123814854,
+          "draws": 9965297,
+          "black": 109116053,
+          "game": null,
+          "opening": {
+            "eco": "C44",
+            "name": "King's Knight Opening: Normal Variation"
+          }
+        },
+        {
+          "uci": "d7d6",
+          "san": "d6",
+          "averageRating": 1590,
+          "white": 32545433,
+          "draws": 2754635,
+          "black": 28289990,
+          "game": null,
+          "opening": {
+            "eco": "C41",
+            "name": "Philidor Defense"
+          }
+        },
+        {
+          "uci": "g8f6",
+          "san": "Nf6",
+          "averageRating": 1586,
+          "white": 20387085,
+          "draws": 1573113,
+          "black": 18492992,
+          "game": null,
+          "opening": {
+            "eco": "C42",
+            "name": "Petrov's Defense"
+          }
+        },
+        {
+          "uci": "f8c5",
+          "san": "Bc5",
+          "averageRating": 1576,
+          "white": 5491049,
+          "draws": 353821,
+          "black": 4663533,
+          "game": null,
+          "opening": {
+            "eco": "C40",
+            "name": "King's Pawn Game: Busch-Gass Gambit"
+          }
+        },
+        {
+          "uci": "d8f6",
+          "san": "Qf6",
+          "averageRating": 1563,
+          "white": 3924777,
+          "draws": 295911,
+          "black": 3440261,
+          "game": null,
+          "opening": {
+            "eco": "C40",
+            "name": "King's Pawn Game: McConnell Defense"
+          }
+        },
+        {
+          "uci": "d7d5",
+          "san": "d5",
+          "averageRating": 1602,
+          "white": 3191311,
+          "draws": 228977,
+          "black": 3147291,
+          "game": null,
+          "opening": {
+            "eco": "C40",
+            "name": "Elephant Gambit"
+          }
+        },
+        {
+          "uci": "f7f5",
+          "san": "f5",
+          "averageRating": 1616,
+          "white": 1303846,
+          "draws": 81183,
+          "black": 1259389,
+          "game": null,
+          "opening": {
+            "eco": "C40",
+            "name": "Latvian Gambit"
+          }
+        },
+        {
+          "uci": "f7f6",
+          "san": "f6",
+          "averageRating": 1512,
+          "white": 1402182,
+          "draws": 79823,
+          "black": 759023,
+          "game": null,
+          "opening": {
+            "eco": "C40",
+            "name": "King's Pawn Game: Damiano Defense"
+          }
+        },
+        {
+          "uci": "f8d6",
+          "san": "Bd6",
+          "averageRating": 1542,
+          "white": 732970,
+          "draws": 44905,
+          "black": 515268,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c7c6",
+          "san": "c6",
+          "averageRating": 1573,
+          "white": 460024,
+          "draws": 30090,
+          "black": 353351,
+          "game": null,
+          "opening": {
+            "eco": "C40",
+            "name": "King's Pawn Game: Gunderam Gambit"
+          }
+        },
+        {
+          "uci": "d8e7",
+          "san": "Qe7",
+          "averageRating": 1561,
+          "white": 371438,
+          "draws": 25726,
+          "black": 304160,
+          "game": null,
+          "opening": {
+            "eco": "C40",
+            "name": "Gunderam Defense"
+          }
+        },
+        {
+          "uci": "b7b6",
+          "san": "b6",
+          "averageRating": 1554,
+          "white": 162501,
+          "draws": 9347,
+          "black": 105062,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c7c5",
+          "san": "c5",
+          "averageRating": 1559,
+          "white": 152776,
+          "draws": 9600,
+          "black": 101302,
+          "game": null,
+          "opening": {
+            "eco": "B27",
+            "name": "Sicilian Defense: Jalalabad Variation"
+          }
+        },
+        {
+          "uci": "g7g6",
+          "san": "g6",
+          "averageRating": 1551,
+          "white": 135698,
+          "draws": 8706,
+          "black": 89694,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f8b4",
+          "san": "Bb4",
+          "averageRating": 1521,
+          "white": 146563,
+          "draws": 7527,
+          "black": 70949,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h7h6",
+          "san": "h6",
+          "averageRating": 1543,
+          "white": 95661,
+          "draws": 6120,
+          "black": 62701,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a7a6",
+          "san": "a6",
+          "averageRating": 1541,
+          "white": 80824,
+          "draws": 5020,
+          "black": 55237,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f8e7",
+          "san": "Be7",
+          "averageRating": 1544,
+          "white": 53194,
+          "draws": 3256,
+          "black": 32975,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g8e7",
+          "san": "Ne7",
+          "averageRating": 1552,
+          "white": 29257,
+          "draws": 1550,
+          "black": 16591,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g7g5",
+          "san": "g5",
+          "averageRating": 1470,
+          "white": 25985,
+          "draws": 1081,
+          "black": 9754,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g8h6",
+          "san": "Nh6",
+          "averageRating": 1462,
+          "white": 26124,
+          "draws": 1106,
+          "black": 7976,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h7h5",
+          "san": "h5",
+          "averageRating": 1530,
+          "white": 19501,
+          "draws": 998,
+          "black": 10359,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8h4",
+          "san": "Qh4",
+          "averageRating": 1511,
+          "white": 26398,
+          "draws": 715,
+          "black": 3166,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "e8e7",
+          "san": "Ke7",
+          "averageRating": 1563,
+          "white": 18514,
+          "draws": 764,
+          "black": 5880,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a7a5",
+          "san": "a5",
+          "averageRating": 1510,
+          "white": 15241,
+          "draws": 810,
+          "black": 6932,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8g5",
+          "san": "Qg5",
+          "averageRating": 1491,
+          "white": 18464,
+          "draws": 385,
+          "black": 1623,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b8a6",
+          "san": "Na6",
+          "averageRating": 1487,
+          "white": 11078,
+          "draws": 411,
+          "black": 2512,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b7b5",
+          "san": "b5",
+          "averageRating": 1501,
+          "white": 8676,
+          "draws": 348,
+          "black": 2802,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f8a3",
+          "san": "Ba3",
+          "averageRating": 1545,
+          "white": 4696,
+          "draws": 136,
+          "black": 547,
+          "game": null,
+          "opening": null
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": {
+        "eco": "C40",
+        "name": "King's Knight Opening"
+      }
+    },
+    "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -": {
+      "white": 125873436,
+      "draws": 10113154,
+      "black": 110826292,
+      "moves": [
+        {
+          "uci": "f1c4",
+          "san": "Bc4",
+          "averageRating": 1596,
+          "white": 54099570,
+          "draws": 4102758,
+          "black": 48171742,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game"
+          }
+        },
+        {
+          "uci": "f1b5",
+          "san": "Bb5",
+          "averageRating": 1599,
+          "white": 28646857,
+          "draws": 2409089,
+          "black": 24706645,
+          "game": null,
+          "opening": {
+            "eco": "C60",
+            "name": "Ruy Lopez"
+          }
+        },
+        {
+          "uci": "d2d4",
+          "san": "d4",
+          "averageRating": 1603,
+          "white": 23752589,
+          "draws": 1888642,
+          "black": 18895795,
+          "game": null,
+          "opening": {
+            "eco": "C44",
+            "name": "Scotch Game"
+          }
+        },
+        {
+          "uci": "b1c3",
+          "san": "Nc3",
+          "averageRating": 1569,
+          "white": 11071748,
+          "draws": 1023374,
+          "black": 10903529,
+          "game": null,
+          "opening": {
+            "eco": "C46",
+            "name": "Three Knights Opening"
+          }
+        },
+        {
+          "uci": "c2c3",
+          "san": "c3",
+          "averageRating": 1596,
+          "white": 4508175,
+          "draws": 338167,
+          "black": 4096505,
+          "game": null,
+          "opening": {
+            "eco": "C44",
+            "name": "Ponziani Opening"
+          }
+        },
+        {
+          "uci": "d2d3",
+          "san": "d3",
+          "averageRating": 1573,
+          "white": 1251494,
+          "draws": 122158,
+          "black": 1348928,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f1e2",
+          "san": "Be2",
+          "averageRating": 1593,
+          "white": 605573,
+          "draws": 54163,
+          "black": 586555,
+          "game": null,
+          "opening": {
+            "eco": "C44",
+            "name": "King's Pawn Game: Tayler Opening"
+          }
+        },
+        {
+          "uci": "a2a3",
+          "san": "a3",
+          "averageRating": 1575,
+          "white": 526070,
+          "draws": 46944,
+          "black": 521174,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g2g3",
+          "san": "g3",
+          "averageRating": 1569,
+          "white": 397892,
+          "draws": 36398,
+          "black": 428859,
+          "game": null,
+          "opening": {
+            "eco": "C44",
+            "name": "King's Knight Opening: Konstantinopolsky"
+          }
+        },
+        {
+          "uci": "h2h3",
+          "san": "h3",
+          "averageRating": 1585,
+          "white": 319177,
+          "draws": 29537,
+          "black": 319404,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b2b3",
+          "san": "b3",
+          "averageRating": 1576,
+          "white": 301354,
+          "draws": 25700,
+          "black": 335369,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c2c4",
+          "san": "c4",
+          "averageRating": 1583,
+          "white": 229570,
+          "draws": 21304,
+          "black": 240259,
+          "game": null,
+          "opening": {
+            "eco": "C44",
+            "name": "King's Pawn Game: Dresden Opening"
+          }
+        },
+        {
+          "uci": "f1d3",
+          "san": "Bd3",
+          "averageRating": 1542,
+          "white": 76132,
+          "draws": 6565,
+          "black": 102975,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3e5",
+          "san": "Nxe5",
+          "averageRating": 1561,
+          "white": 31097,
+          "draws": 2691,
+          "black": 63382,
+          "game": null,
+          "opening": {
+            "eco": "C44",
+            "name": "Irish Gambit"
+          }
+        },
+        {
+          "uci": "f3g5",
+          "san": "Ng5",
+          "averageRating": 1505,
+          "white": 9946,
+          "draws": 1026,
+          "black": 26816,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a2a4",
+          "san": "a4",
+          "averageRating": 1574,
+          "white": 15001,
+          "draws": 1199,
+          "black": 16376,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h2h4",
+          "san": "h4",
+          "averageRating": 1527,
+          "white": 9222,
+          "draws": 830,
+          "black": 13993,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d1e2",
+          "san": "Qe2",
+          "averageRating": 1488,
+          "white": 5388,
+          "draws": 590,
+          "black": 12117,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b2b4",
+          "san": "b4",
+          "averageRating": 1553,
+          "white": 5296,
+          "draws": 449,
+          "black": 7802,
+          "game": null,
+          "opening": {
+            "eco": "C44",
+            "name": "King's Pawn Game: Pachman Wing Gambit"
+          }
+        },
+        {
+          "uci": "g2g4",
+          "san": "g4",
+          "averageRating": 1508,
+          "white": 2580,
+          "draws": 298,
+          "black": 5997,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3g1",
+          "san": "Ng1",
+          "averageRating": 1556,
+          "white": 2731,
+          "draws": 465,
+          "black": 5016,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f1a6",
+          "san": "Ba6",
+          "averageRating": 1584,
+          "white": 1329,
+          "draws": 194,
+          "black": 4750,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b1a3",
+          "san": "Na3",
+          "averageRating": 1507,
+          "white": 1970,
+          "draws": 225,
+          "black": 4026,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3d4",
+          "san": "Nd4",
+          "averageRating": 1577,
+          "white": 787,
+          "draws": 103,
+          "black": 3029,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "e1e2",
+          "san": "Ke2",
+          "averageRating": 1574,
+          "white": 1096,
+          "draws": 151,
+          "black": 2317,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3h4",
+          "san": "Nh4",
+          "averageRating": 1499,
+          "white": 358,
+          "draws": 83,
+          "black": 2200,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h1g1",
+          "san": "Rg1",
+          "averageRating": 1564,
+          "white": 434,
+          "draws": 51,
+          "black": 732,
+          "game": null,
+          "opening": null
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": {
+        "eco": "C44",
+        "name": "King's Knight Opening: Normal Variation"
+      }
+    },
+    "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -": {
+      "white": 58076723,
+      "draws": 4399067,
+      "black": 52028942,
+      "moves": [
+        {
+          "uci": "f8c5",
+          "san": "Bc5",
+          "averageRating": 1600,
+          "white": 18668579,
+          "draws": 1478599,
+          "black": 17625439,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Giuoco Piano"
+          }
+        },
+        {
+          "uci": "g8f6",
+          "san": "Nf6",
+          "averageRating": 1585,
+          "white": 17042689,
+          "draws": 1189456,
+          "black": 14822422,
+          "game": null,
+          "opening": {
+            "eco": "C55",
+            "name": "Italian Game: Two Knights Defense"
+          }
+        },
+        {
+          "uci": "h7h6",
+          "san": "h6",
+          "averageRating": 1570,
+          "white": 9917956,
+          "draws": 791088,
+          "black": 8201752,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Anti-Fried Liver Defense"
+          }
+        },
+        {
+          "uci": "d7d6",
+          "san": "d6",
+          "averageRating": 1589,
+          "white": 4160180,
+          "draws": 339047,
+          "black": 3604813,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Paris Defense"
+          }
+        },
+        {
+          "uci": "c6d4",
+          "san": "Nd4",
+          "averageRating": 1586,
+          "white": 2800713,
+          "draws": 217021,
+          "black": 2931469,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Blackburne-Kostić Gambit"
+          }
+        },
+        {
+          "uci": "f8e7",
+          "san": "Be7",
+          "averageRating": 1630,
+          "white": 1867681,
+          "draws": 165074,
+          "black": 1880461,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Hungarian Defense"
+          }
+        },
+        {
+          "uci": "f7f5",
+          "san": "f5",
+          "averageRating": 1609,
+          "white": 1125418,
+          "draws": 70648,
+          "black": 1262977,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Rousseau Gambit"
+          }
+        },
+        {
+          "uci": "f7f6",
+          "san": "f6",
+          "averageRating": 1520,
+          "white": 545205,
+          "draws": 31037,
+          "black": 309355,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a7a6",
+          "san": "a6",
+          "averageRating": 1544,
+          "white": 394135,
+          "draws": 23697,
+          "black": 282987,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8f6",
+          "san": "Qf6",
+          "averageRating": 1568,
+          "white": 327158,
+          "draws": 23234,
+          "black": 281879,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g7g6",
+          "san": "g6",
+          "averageRating": 1578,
+          "white": 185445,
+          "draws": 13148,
+          "black": 155993,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f8b4",
+          "san": "Bb4",
+          "averageRating": 1555,
+          "white": 181387,
+          "draws": 10977,
+          "black": 136474,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g8h6",
+          "san": "Nh6",
+          "averageRating": 1495,
+          "white": 159875,
+          "draws": 7781,
+          "black": 79912,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c6a5",
+          "san": "Na5",
+          "averageRating": 1528,
+          "white": 133796,
+          "draws": 7868,
+          "black": 88521,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f8d6",
+          "san": "Bd6",
+          "averageRating": 1568,
+          "white": 111498,
+          "draws": 7247,
+          "black": 87693,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d7d5",
+          "san": "d5",
+          "averageRating": 1529,
+          "white": 121805,
+          "draws": 5681,
+          "black": 67255,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b7b6",
+          "san": "b6",
+          "averageRating": 1561,
+          "white": 96892,
+          "draws": 5186,
+          "black": 70186,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g8e7",
+          "san": "Nge7",
+          "averageRating": 1565,
+          "white": 81230,
+          "draws": 4786,
+          "black": 57659,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8e7",
+          "san": "Qe7",
+          "averageRating": 1523,
+          "white": 81034,
+          "draws": 4175,
+          "black": 43709,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h7h5",
+          "san": "h5",
+          "averageRating": 1551,
+          "white": 19472,
+          "draws": 1138,
+          "black": 12224,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g7g5",
+          "san": "g5",
+          "averageRating": 1580,
+          "white": 11916,
+          "draws": 597,
+          "black": 10826,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b7b5",
+          "san": "b5",
+          "averageRating": 1502,
+          "white": 14590,
+          "draws": 483,
+          "black": 4704,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a7a5",
+          "san": "a5",
+          "averageRating": 1530,
+          "white": 7748,
+          "draws": 382,
+          "black": 4500,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c6b4",
+          "san": "Nb4",
+          "averageRating": 1449,
+          "white": 5961,
+          "draws": 179,
+          "black": 1542,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "e8e7",
+          "san": "Ke7",
+          "averageRating": 1594,
+          "white": 3647,
+          "draws": 164,
+          "black": 1494,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c6e7",
+          "san": "Nce7",
+          "averageRating": 1532,
+          "white": 3265,
+          "draws": 142,
+          "black": 1273,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8g5",
+          "san": "Qg5",
+          "averageRating": 1523,
+          "white": 3397,
+          "draws": 90,
+          "black": 495,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8h4",
+          "san": "Qh4",
+          "averageRating": 1486,
+          "white": 1606,
+          "draws": 46,
+          "black": 165,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c6b8",
+          "san": "Nb8",
+          "averageRating": 1550,
+          "white": 1104,
+          "draws": 45,
+          "black": 375,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a8b8",
+          "san": "Rb8",
+          "averageRating": 1489,
+          "white": 773,
+          "draws": 30,
+          "black": 263,
+          "game": null,
+          "opening": null
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": {
+        "eco": "C50",
+        "name": "Italian Game"
+      }
+    },
+    "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -": {
+      "white": 19439649,
+      "draws": 1533968,
+      "black": 18346807,
+      "moves": [
+        {
+          "uci": "c2c3",
+          "san": "c3",
+          "averageRating": 1616,
+          "white": 5619607,
+          "draws": 409393,
+          "black": 4745474,
+          "game": null,
+          "opening": {
+            "eco": "C53",
+            "name": "Italian Game: Classical Variation"
+          }
+        },
+        {
+          "uci": "d2d3",
+          "san": "d3",
+          "averageRating": 1583,
+          "white": 4042877,
+          "draws": 359329,
+          "black": 4087844,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Giuoco Pianissimo"
+          }
+        },
+        {
+          "uci": "e1h1",
+          "san": "O-O",
+          "averageRating": 1611,
+          "white": 4047340,
+          "draws": 323283,
+          "black": 3889838,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b1c3",
+          "san": "Nc3",
+          "averageRating": 1589,
+          "white": 2455581,
+          "draws": 232268,
+          "black": 2455447,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b2b4",
+          "san": "b4",
+          "averageRating": 1621,
+          "white": 1494252,
+          "draws": 82538,
+          "black": 1236585,
+          "game": null,
+          "opening": {
+            "eco": "C51",
+            "name": "Italian Game: Evans Gambit"
+          }
+        },
+        {
+          "uci": "d2d4",
+          "san": "d4",
+          "averageRating": 1600,
+          "white": 919040,
+          "draws": 56014,
+          "black": 801694,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Rosentreter Gambit"
+          }
+        },
+        {
+          "uci": "a2a3",
+          "san": "a3",
+          "averageRating": 1598,
+          "white": 247916,
+          "draws": 20670,
+          "black": 252291,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3g5",
+          "san": "Ng5",
+          "averageRating": 1522,
+          "white": 125597,
+          "draws": 10190,
+          "black": 317358,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4f7",
+          "san": "Bxf7+",
+          "averageRating": 1581,
+          "white": 164562,
+          "draws": 11709,
+          "black": 184674,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Jerome Gambit"
+          }
+        },
+        {
+          "uci": "h2h3",
+          "san": "h3",
+          "averageRating": 1591,
+          "white": 125929,
+          "draws": 12261,
+          "black": 125138,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3e5",
+          "san": "Nxe5",
+          "averageRating": 1573,
+          "white": 61252,
+          "draws": 5418,
+          "black": 98339,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a2a4",
+          "san": "a4",
+          "averageRating": 1609,
+          "white": 33646,
+          "draws": 2388,
+          "black": 29748,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4b3",
+          "san": "Bb3",
+          "averageRating": 1594,
+          "white": 27813,
+          "draws": 2080,
+          "black": 27047,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d1e2",
+          "san": "Qe2",
+          "averageRating": 1600,
+          "white": 25815,
+          "draws": 1836,
+          "black": 25348,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b2b3",
+          "san": "b3",
+          "averageRating": 1562,
+          "white": 20697,
+          "draws": 1820,
+          "black": 27498,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4d5",
+          "san": "Bd5",
+          "averageRating": 1582,
+          "white": 10159,
+          "draws": 927,
+          "black": 12428,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4b5",
+          "san": "Bb5",
+          "averageRating": 1546,
+          "white": 5983,
+          "draws": 652,
+          "black": 8034,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h2h4",
+          "san": "h4",
+          "averageRating": 1531,
+          "white": 4428,
+          "draws": 379,
+          "black": 7324,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "e1f1",
+          "san": "Kf1",
+          "averageRating": 1602,
+          "white": 3770,
+          "draws": 426,
+          "black": 7064,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g2g3",
+          "san": "g3",
+          "averageRating": 1530,
+          "white": 660,
+          "draws": 65,
+          "black": 1342,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3g1",
+          "san": "Ng1",
+          "averageRating": 1492,
+          "white": 381,
+          "draws": 61,
+          "black": 1014,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b1a3",
+          "san": "Na3",
+          "averageRating": 1519,
+          "white": 426,
+          "draws": 48,
+          "black": 838,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4e2",
+          "san": "Be2",
+          "averageRating": 1575,
+          "white": 562,
+          "draws": 46,
+          "black": 679,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3h4",
+          "san": "Nh4",
+          "averageRating": 1448,
+          "white": 116,
+          "draws": 19,
+          "black": 840,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h1f1",
+          "san": "Rf1",
+          "averageRating": 1490,
+          "white": 155,
+          "draws": 26,
+          "black": 533,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "e1e2",
+          "san": "Ke2",
+          "averageRating": 1582,
+          "white": 222,
+          "draws": 23,
+          "black": 448,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3d4",
+          "san": "Nd4",
+          "averageRating": 1554,
+          "white": 136,
+          "draws": 10,
+          "black": 545,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4d3",
+          "san": "Bd3",
+          "averageRating": 1568,
+          "white": 257,
+          "draws": 24,
+          "black": 368,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g2g4",
+          "san": "g4",
+          "averageRating": 1520,
+          "white": 172,
+          "draws": 17,
+          "black": 389,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4f1",
+          "san": "Bf1",
+          "averageRating": 1556,
+          "white": 170,
+          "draws": 26,
+          "black": 300,
+          "game": null,
+          "opening": null
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": {
+        "eco": "C50",
+        "name": "Italian Game: Giuoco Piano"
+      }
+    },
+    "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -": {
+      "white": 4245321,
+      "draws": 376117,
+      "black": 4292411,
+      "moves": [
+        {
+          "uci": "g8f6",
+          "san": "Nf6",
+          "averageRating": 1585,
+          "white": 1758696,
+          "draws": 152446,
+          "black": 1740072,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Giuoco Pianissimo, Normal"
+          }
+        },
+        {
+          "uci": "h7h6",
+          "san": "h6",
+          "averageRating": 1589,
+          "white": 1130300,
+          "draws": 112401,
+          "black": 1180366,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d7d6",
+          "san": "d6",
+          "averageRating": 1599,
+          "white": 1064186,
+          "draws": 91845,
+          "black": 1128340,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g8e7",
+          "san": "Nge7",
+          "averageRating": 1616,
+          "white": 63381,
+          "draws": 4223,
+          "black": 58971,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a7a6",
+          "san": "a6",
+          "averageRating": 1576,
+          "white": 46083,
+          "draws": 3381,
+          "black": 42465,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8f6",
+          "san": "Qf6",
+          "averageRating": 1568,
+          "white": 39644,
+          "draws": 2896,
+          "black": 37698,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c6d4",
+          "san": "Nd4",
+          "averageRating": 1529,
+          "white": 36138,
+          "draws": 2288,
+          "black": 24713,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f7f6",
+          "san": "f6",
+          "averageRating": 1530,
+          "white": 24148,
+          "draws": 1679,
+          "black": 16265,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f7f5",
+          "san": "f5",
+          "averageRating": 1589,
+          "white": 19910,
+          "draws": 1093,
+          "black": 20389,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Giuoco Pianissimo, Lucchini Gambit"
+          }
+        },
+        {
+          "uci": "c6a5",
+          "san": "Na5",
+          "averageRating": 1562,
+          "white": 15436,
+          "draws": 1208,
+          "black": 12998,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g8h6",
+          "san": "Nh6",
+          "averageRating": 1526,
+          "white": 10408,
+          "draws": 629,
+          "black": 7437,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c5f2",
+          "san": "Bxf2+",
+          "averageRating": 1515,
+          "white": 9689,
+          "draws": 438,
+          "black": 4551,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d7d5",
+          "san": "d5",
+          "averageRating": 1545,
+          "white": 6304,
+          "draws": 345,
+          "black": 4127,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8e7",
+          "san": "Qe7",
+          "averageRating": 1578,
+          "white": 4124,
+          "draws": 251,
+          "black": 2992,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b7b6",
+          "san": "b6",
+          "averageRating": 1525,
+          "white": 3381,
+          "draws": 192,
+          "black": 2105,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a7a5",
+          "san": "a5",
+          "averageRating": 1586,
+          "white": 2202,
+          "draws": 184,
+          "black": 2236,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h7h5",
+          "san": "h5",
+          "averageRating": 1565,
+          "white": 2481,
+          "draws": 136,
+          "black": 1733,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c5b6",
+          "san": "Bb6",
+          "averageRating": 1575,
+          "white": 2057,
+          "draws": 135,
+          "black": 1709,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c5b4",
+          "san": "Bb4+",
+          "averageRating": 1469,
+          "white": 1354,
+          "draws": 71,
+          "black": 561,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c5e7",
+          "san": "Be7",
+          "averageRating": 1528,
+          "white": 797,
+          "draws": 60,
+          "black": 594,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c5d4",
+          "san": "Bd4",
+          "averageRating": 1511,
+          "white": 856,
+          "draws": 59,
+          "black": 483,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b7b5",
+          "san": "b5",
+          "averageRating": 1530,
+          "white": 743,
+          "draws": 47,
+          "black": 436,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g7g6",
+          "san": "g6",
+          "averageRating": 1530,
+          "white": 693,
+          "draws": 38,
+          "black": 371,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g7g5",
+          "san": "g5",
+          "averageRating": 1492,
+          "white": 546,
+          "draws": 19,
+          "black": 219,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c6b4",
+          "san": "Nb4",
+          "averageRating": 1437,
+          "white": 593,
+          "draws": 10,
+          "black": 151,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c6e7",
+          "san": "Nce7",
+          "averageRating": 1554,
+          "white": 311,
+          "draws": 10,
+          "black": 197,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8h4",
+          "san": "Qh4",
+          "averageRating": 1458,
+          "white": 330,
+          "draws": 6,
+          "black": 29,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c5d6",
+          "san": "Bd6",
+          "averageRating": 1559,
+          "white": 109,
+          "draws": 10,
+          "black": 59,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c5f8",
+          "san": "Bf8",
+          "averageRating": 1550,
+          "white": 84,
+          "draws": 4,
+          "black": 45,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d8g5",
+          "san": "Qg5",
+          "averageRating": 1514,
+          "white": 121,
+          "draws": 1,
+          "black": 10,
+          "game": null,
+          "opening": null
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": {
+        "eco": "C50",
+        "name": "Italian Game: Giuoco Pianissimo"
+      }
+    },
+    "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq -": {
+      "white": 4813505,
+      "draws": 383799,
+      "black": 4468928,
+      "moves": [
+        {
+          "uci": "e1h1",
+          "san": "O-O",
+          "averageRating": 1602,
+          "white": 999897,
+          "draws": 81122,
+          "black": 932693,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c1g5",
+          "san": "Bg5",
+          "averageRating": 1590,
+          "white": 817372,
+          "draws": 62812,
+          "black": 727120,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c2c3",
+          "san": "c3",
+          "averageRating": 1616,
+          "white": 801492,
+          "draws": 55965,
+          "black": 673522,
+          "game": null,
+          "opening": {
+            "eco": "C54",
+            "name": "Italian Game: Classical Variation, Giuoco Pianissimo"
+          }
+        },
+        {
+          "uci": "f3g5",
+          "san": "Ng5",
+          "averageRating": 1545,
+          "white": 608976,
+          "draws": 50221,
+          "black": 703095,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b1c3",
+          "san": "Nc3",
+          "averageRating": 1594,
+          "white": 560144,
+          "draws": 45527,
+          "black": 482444,
+          "game": null,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Giuoco Pianissimo, Italian Four Knights Variation"
+          }
+        },
+        {
+          "uci": "h2h3",
+          "san": "h3",
+          "averageRating": 1589,
+          "white": 462365,
+          "draws": 40604,
+          "black": 414787,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c1e3",
+          "san": "Be3",
+          "averageRating": 1601,
+          "white": 288730,
+          "draws": 26245,
+          "black": 257356,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a2a3",
+          "san": "a3",
+          "averageRating": 1603,
+          "white": 139331,
+          "draws": 10926,
+          "black": 126677,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a2a4",
+          "san": "a4",
+          "averageRating": 1616,
+          "white": 30541,
+          "draws": 2042,
+          "black": 24678,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4f7",
+          "san": "Bxf7+",
+          "averageRating": 1554,
+          "white": 18538,
+          "draws": 1383,
+          "black": 27228,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b1d2",
+          "san": "Nbd2",
+          "averageRating": 1585,
+          "white": 21394,
+          "draws": 1623,
+          "black": 20499,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d1e2",
+          "san": "Qe2",
+          "averageRating": 1546,
+          "white": 17117,
+          "draws": 1621,
+          "black": 19260,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b2b4",
+          "san": "b4",
+          "averageRating": 1577,
+          "white": 13946,
+          "draws": 911,
+          "black": 16418,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4b5",
+          "san": "Bb5",
+          "averageRating": 1564,
+          "white": 6309,
+          "draws": 589,
+          "black": 7912,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4b3",
+          "san": "Bb3",
+          "averageRating": 1611,
+          "white": 7678,
+          "draws": 548,
+          "black": 6538,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c1d2",
+          "san": "Bd2",
+          "averageRating": 1552,
+          "white": 4729,
+          "draws": 363,
+          "black": 5584,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3e5",
+          "san": "Nxe5",
+          "averageRating": 1547,
+          "white": 3433,
+          "draws": 333,
+          "black": 6893,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b2b3",
+          "san": "b3",
+          "averageRating": 1543,
+          "white": 3066,
+          "draws": 291,
+          "black": 4076,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d3d4",
+          "san": "d4",
+          "averageRating": 1550,
+          "white": 2081,
+          "draws": 133,
+          "black": 2965,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h2h4",
+          "san": "h4",
+          "averageRating": 1570,
+          "white": 2263,
+          "draws": 148,
+          "black": 2535,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c4d5",
+          "san": "Bd5",
+          "averageRating": 1574,
+          "white": 1454,
+          "draws": 134,
+          "black": 1833,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "e1f1",
+          "san": "Kf1",
+          "averageRating": 1596,
+          "white": 856,
+          "draws": 96,
+          "black": 1509,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3h4",
+          "san": "Nh4",
+          "averageRating": 1539,
+          "white": 464,
+          "draws": 26,
+          "black": 725,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g2g4",
+          "san": "g4",
+          "averageRating": 1549,
+          "white": 265,
+          "draws": 15,
+          "black": 392,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "d1d2",
+          "san": "Qd2",
+          "averageRating": 1494,
+          "white": 194,
+          "draws": 16,
+          "black": 418,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c1f4",
+          "san": "Bf4",
+          "averageRating": 1545,
+          "white": 171,
+          "draws": 21,
+          "black": 431,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b1a3",
+          "san": "Na3",
+          "averageRating": 1513,
+          "white": 175,
+          "draws": 19,
+          "black": 252,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g2g3",
+          "san": "g3",
+          "averageRating": 1517,
+          "white": 123,
+          "draws": 19,
+          "black": 259,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3d2",
+          "san": "Nfd2",
+          "averageRating": 1535,
+          "white": 113,
+          "draws": 12,
+          "black": 178,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f3g1",
+          "san": "Ng1",
+          "averageRating": 1557,
+          "white": 100,
+          "draws": 8,
+          "black": 166,
+          "game": null,
+          "opening": null
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": {
+        "eco": "C50",
+        "name": "Italian Game: Giuoco Pianissimo, Normal"
+      }
+    },
+    "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -": {
+      "white": 107294453,
+      "draws": 8668673,
+      "black": 109823666,
+      "moves": [
+        {
+          "uci": "g1f3",
+          "san": "Nf3",
+          "averageRating": 1621,
+          "white": 56753135,
+          "draws": 4695570,
+          "black": 56635717,
+          "game": null,
+          "opening": {
+            "eco": "B27",
+            "name": "Sicilian Defense"
+          }
+        },
+        {
+          "uci": "f1c4",
+          "san": "Bc4",
+          "averageRating": 1593,
+          "white": 13940052,
+          "draws": 1119739,
+          "black": 15652651,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Bowdler Attack"
+          }
+        },
+        {
+          "uci": "d2d4",
+          "san": "d4",
+          "averageRating": 1608,
+          "white": 8154553,
+          "draws": 602850,
+          "black": 8252228,
+          "game": null,
+          "opening": {
+            "eco": "B21",
+            "name": "Sicilian Defense: Smith-Morra Gambit"
+          }
+        },
+        {
+          "uci": "b1c3",
+          "san": "Nc3",
+          "averageRating": 1617,
+          "white": 7584232,
+          "draws": 610517,
+          "black": 7676482,
+          "game": null,
+          "opening": {
+            "eco": "B23",
+            "name": "Sicilian Defense: Closed"
+          }
+        },
+        {
+          "uci": "c2c3",
+          "san": "c3",
+          "averageRating": 1628,
+          "white": 5904002,
+          "draws": 465244,
+          "black": 5501903,
+          "game": null,
+          "opening": {
+            "eco": "B22",
+            "name": "Sicilian Defense: Alapin Variation"
+          }
+        },
+        {
+          "uci": "f2f4",
+          "san": "f4",
+          "averageRating": 1642,
+          "white": 5759020,
+          "draws": 385493,
+          "black": 5716161,
+          "game": null,
+          "opening": {
+            "eco": "B21",
+            "name": "Sicilian Defense: McDonnell Attack"
+          }
+        },
+        {
+          "uci": "d2d3",
+          "san": "d3",
+          "averageRating": 1597,
+          "white": 2652471,
+          "draws": 241511,
+          "black": 2912792,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "c2c4",
+          "san": "c4",
+          "averageRating": 1592,
+          "white": 1514649,
+          "draws": 146134,
+          "black": 1721302,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Staunton-Cochrane Variation"
+          }
+        },
+        {
+          "uci": "d1f3",
+          "san": "Qf3",
+          "averageRating": 1558,
+          "white": 758433,
+          "draws": 61383,
+          "black": 913284,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "e4e5",
+          "san": "e5",
+          "averageRating": 1560,
+          "white": 646538,
+          "draws": 55152,
+          "black": 796032,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b2b4",
+          "san": "b4",
+          "averageRating": 1654,
+          "white": 676175,
+          "draws": 42557,
+          "black": 658087,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Wing Gambit"
+          }
+        },
+        {
+          "uci": "a2a3",
+          "san": "a3",
+          "averageRating": 1631,
+          "white": 580594,
+          "draws": 42591,
+          "black": 590020,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Mengarini Variation"
+          }
+        },
+        {
+          "uci": "d1h5",
+          "san": "Qh5",
+          "averageRating": 1532,
+          "white": 447873,
+          "draws": 37133,
+          "black": 636979,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "b2b3",
+          "san": "b3",
+          "averageRating": 1619,
+          "white": 512008,
+          "draws": 41508,
+          "black": 541132,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Czerniak Attack"
+          }
+        },
+        {
+          "uci": "g2g3",
+          "san": "g3",
+          "averageRating": 1624,
+          "white": 514433,
+          "draws": 44127,
+          "black": 502859,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Lasker-Dunne Attack"
+          }
+        },
+        {
+          "uci": "f1b5",
+          "san": "Bb5",
+          "averageRating": 1556,
+          "white": 181203,
+          "draws": 15895,
+          "black": 263922,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "g1e2",
+          "san": "Ne2",
+          "averageRating": 1654,
+          "white": 194229,
+          "draws": 15557,
+          "black": 182498,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Keres Variation"
+          }
+        },
+        {
+          "uci": "f2f3",
+          "san": "f3",
+          "averageRating": 1579,
+          "white": 120083,
+          "draws": 11263,
+          "black": 174729,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f1e2",
+          "san": "Be2",
+          "averageRating": 1619,
+          "white": 123107,
+          "draws": 10546,
+          "black": 130607,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h2h3",
+          "san": "h3",
+          "averageRating": 1585,
+          "white": 90830,
+          "draws": 7963,
+          "black": 100917,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "f1d3",
+          "san": "Bd3",
+          "averageRating": 1586,
+          "white": 51476,
+          "draws": 4215,
+          "black": 64074,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "a2a4",
+          "san": "a4",
+          "averageRating": 1599,
+          "white": 39394,
+          "draws": 3316,
+          "black": 47823,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Myers Attack, with a4"
+          }
+        },
+        {
+          "uci": "d1e2",
+          "san": "Qe2",
+          "averageRating": 1576,
+          "white": 25457,
+          "draws": 1931,
+          "black": 31279,
+          "game": null,
+          "opening": null
+        },
+        {
+          "uci": "h2h4",
+          "san": "h4",
+          "averageRating": 1584,
+          "white": 24422,
+          "draws": 2021,
+          "black": 30480,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Myers Attack, with h4"
+          }
+        },
+        {
+          "uci": "g2g4",
+          "san": "g4",
+          "averageRating": 1550,
+          "white": 12704,
+          "draws": 1097,
+          "black": 19086,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Grob Variation"
+          }
+        },
+        {
+          "uci": "b1a3",
+          "san": "Na3",
+          "averageRating": 1570,
+          "white": 10805,
+          "draws": 994,
+          "black": 18604,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Kronberger Variation"
+          }
+        },
+        {
+          "uci": "g1h3",
+          "san": "Nh3",
+          "averageRating": 1508,
+          "white": 8388,
+          "draws": 804,
+          "black": 16132,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Brick Variation"
+          }
+        },
+        {
+          "uci": "d1g4",
+          "san": "Qg4",
+          "averageRating": 1500,
+          "white": 6085,
+          "draws": 708,
+          "black": 17905,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Amazon Attack"
+          }
+        },
+        {
+          "uci": "e1e2",
+          "san": "Ke2",
+          "averageRating": 1596,
+          "white": 7693,
+          "draws": 783,
+          "black": 13802,
+          "game": null,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: King David's Opening"
+          }
+        },
+        {
+          "uci": "f1a6",
+          "san": "Ba6",
+          "averageRating": 1556,
+          "white": 409,
+          "draws": 71,
+          "black": 4179,
+          "game": null,
+          "opening": null
+        }
+      ],
+      "recentGames": [],
+      "topGames": [],
+      "opening": {
+        "eco": "B20",
+        "name": "Sicilian Defense"
+      }
+    }
+  }
+}
