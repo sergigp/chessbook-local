@@ -1,7 +1,7 @@
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
-import { isDue, retrievability, type SrsCard } from '../practice/srs-card';
+import { isDue, cardMastery, type SrsCard } from '../practice/srs-card';
 import { moveKey, type RepertoireAnalysis } from './repertoire-analysis';
 import { movesAt, type RepertoireGraph } from './repertoire-graph';
 
@@ -37,7 +37,7 @@ export function buildRepertoireTree(
       mine: move.mine,
       disabled: move.disabled,
       incidence,
-      mastery: move.mine ? retrievability(card, now) : undefined,
+      mastery: move.mine ? cardMastery(card, now) : undefined,
       due: own && isDue(card, now),
       gap: gaps.has(move.epdAfter),
       children: expand ? childrenOf(move.epdAfter) : [],

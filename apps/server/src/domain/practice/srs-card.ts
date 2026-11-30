@@ -42,6 +42,18 @@ export function retrievability(card: SrsCard | undefined, now: Date): number {
   return scheduler.retrievability(toFsrsCard(card), now);
 }
 
+/** Memory stability (days at 90% retention) at which a move counts as fully mastered. */
+export const MASTERY_STABILITY_DAYS = 30;
+
+/**
+ * Mastery of one move, 0..1: FSRS stability relative to MASTERY_STABILITY_DAYS, capped at 1, 0 when never reviewed.
+ * Unlike `retrievability` (≈1 right after any review) it only grows as the memory consolidates over reviews.
+ */
+export function cardMastery(card: SrsCard | undefined, _now: Date): number {
+  if (card === undefined || card.reps === 0) return 0;
+  return Math.min(1, card.stability / MASTERY_STABILITY_DAYS);
+}
+
 export function toFsrsCard(card: SrsCard): Card {
   return {
     due: new Date(card.dueAt),

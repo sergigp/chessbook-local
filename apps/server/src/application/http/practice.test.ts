@@ -129,7 +129,13 @@ describe('practice routes', () => {
         correct: 6,
         wrong: 1,
         lastResult: 'correct',
-        summary: { practiced: 4, correct: 1, accuracy: 0.25, mastery: 1, nextDueAt: '2026-12-02T18:00:00.000Z' },
+        summary: {
+          practiced: 4,
+          correct: 1,
+          accuracy: 0.25,
+          mastery: expect.closeTo(0.0425, 3),
+          nextDueAt: '2026-12-02T18:00:00.000Z',
+        },
       },
     });
     expect(cards.map(({ moveId, reps, dueAt }) => ({ moveId, reps, dueAt }))).toEqual([
@@ -163,7 +169,13 @@ describe('practice routes', () => {
     const done = {
       ...emptyStep('id-1'),
       status: 'done',
-      summary: { practiced: 0, correct: 0, accuracy: 0, mastery: 1, nextDueAt: '2026-12-01T18:00:00.000Z' },
+      summary: {
+        practiced: 0,
+        correct: 0,
+        accuracy: 0,
+        mastery: expect.closeTo(0.0769, 3),
+        nextDueAt: '2026-12-01T18:00:00.000Z',
+      },
     };
     expect(started).toEqual({ status: 201, body: done });
     expect(reloaded).toEqual({ status: 200, body: done });
@@ -265,7 +277,13 @@ describe('practice routes', () => {
         dueRemaining: 0,
         correct: 3,
         lastResult: 'correct',
-        summary: { practiced: 3, correct: 3, accuracy: 1, mastery: 1, nextDueAt: '2026-12-03T18:00:00.000Z' },
+        summary: {
+          practiced: 3,
+          correct: 3,
+          accuracy: 1,
+          mastery: expect.closeTo(0.0769, 3),
+          nextDueAt: '2026-12-03T18:00:00.000Z',
+        },
       },
     });
     expect(await createSqliteDailyActivityRepository(db).list()).toEqual([{ date: '2026-11-30', movesPracticed: 3 }]);

@@ -9,7 +9,7 @@ import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import type { ExplorerPosition } from '../../domain/explorer/explorer-position';
-import { retrievability, type SrsCard } from '../../domain/practice/srs-card';
+import { cardMastery, type SrsCard } from '../../domain/practice/srs-card';
 import { epdOf, recordedLichess } from '../../domain/repertoire/__fixtures__/explorer-fixtures';
 import { createAutofiller } from '../../domain/services/autofiller';
 import { createCoverageCalculator } from '../../domain/services/coverage-calculator';
@@ -276,8 +276,8 @@ describe('repertoire routes', () => {
     const response = await app.request('/white-1/overview');
 
     const body = (await response.json()) as Record<string, unknown>;
-    const e4Recall = retrievability(reviewed, new Date(NOW));
-    const nf3Recall = retrievability(reviewedCard('white-1-2', '2026-11-29T12:00:00.000Z'), new Date(NOW));
+    const e4Recall = cardMastery(reviewed, new Date(NOW));
+    const nf3Recall = cardMastery(reviewedCard('white-1-2', '2026-11-29T12:00:00.000Z'), new Date(NOW));
     const [e4, nf3, bc4, d3] = [1, E5_INCIDENCE, E5_INCIDENCE * NC6_SHARE, E5_INCIDENCE * NC6_SHARE * BC5_SHARE];
     expect({ mastery: body.mastery, dueCount: body.dueCount, nextDueAt: body.nextDueAt }).toEqual({
       mastery: expect.closeTo((e4 * e4Recall + nf3 * nf3Recall) / (e4 + nf3 + bc4 + d3), 9),

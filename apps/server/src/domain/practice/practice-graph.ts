@@ -3,7 +3,7 @@ import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
-import { retrievability, type SrsCard } from './srs-card';
+import { cardMastery, type SrsCard } from './srs-card';
 
 /** Opponent move probabilities (0..1) by position EPD then UCI. A missing position = unknown (uniform split). */
 export type MoveProbabilities = ReadonlyMap<string, ReadonlyMap<string, number>>;
@@ -77,7 +77,7 @@ export function mastery(graphs: readonly PracticeGraph[], cards: ReadonlyMap<str
   const weighted = graphs.flatMap((graph) =>
     ownMoves(graph).map((move) => ({
       incidence: moveIncidence(graph, move),
-      recall: retrievability(cards.get(move.id), now),
+      recall: cardMastery(cards.get(move.id), now),
     })),
   );
   const total = weighted.reduce((sum, { incidence }) => sum + incidence, 0);

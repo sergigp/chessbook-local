@@ -1,5 +1,5 @@
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
-import { isDue, retrievability, type SrsCard } from '../practice/srs-card';
+import { isDue, cardMastery, type SrsCard } from '../practice/srs-card';
 import { moveKey } from './repertoire-analysis';
 
 export interface RepertoireProgress {
@@ -26,7 +26,7 @@ export function repertoireProgress(
   const own = moves.filter((move) => move.mine && !move.disabled);
   const weighted = own.map((move) => ({
     weight: moveIncidence[moveKey(move.epd, move.uci)] ?? 0,
-    recall: retrievability(cardOf.get(move.id), now),
+    recall: cardMastery(cardOf.get(move.id), now),
   }));
   const futureDue = own
     .map((move) => cardOf.get(move.id)?.dueAt)
