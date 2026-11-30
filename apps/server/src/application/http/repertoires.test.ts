@@ -520,13 +520,14 @@ describe('repertoire routes', () => {
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      body: { added: 3, removed: 0, remaining: false },
+      body: { added: 4, removed: 0, remaining: false },
     });
     expect(await moves.listByRepertoire(white.id)).toEqual([
       ...lineMoves(white, 'e2e4'),
-      autofilled('e2e4,e7e5,f1c4', 'id-1'),
-      autofilled('e2e4,e7e5,f1c4,g8f6', 'id-2'),
-      autofilled('e2e4,e7e5,f1c4,b8c6', 'id-3'),
+      autofilled('e2e4,e7e5', 'id-1'),
+      autofilled('e2e4,e7e5,f1c4', 'id-2'),
+      autofilled('e2e4,e7e5,f1c4,g8f6', 'id-3'),
+      autofilled('e2e4,e7e5,f1c4,b8c6', 'id-4'),
     ]);
   });
 
@@ -549,11 +550,12 @@ describe('repertoire routes', () => {
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      body: { added: 1, removed: 0, remaining: false },
+      body: { added: 2, removed: 0, remaining: false },
     });
     expect(await moves.listByRepertoire(white.id)).toEqual([
       ...lineMoves(white, 'e2e4'),
-      autofilled('e2e4,e7e5,g1f3', 'id-1'),
+      autofilled('e2e4,e7e5', 'id-1'),
+      autofilled('e2e4,e7e5,g1f3', 'id-2'),
     ]);
   });
 
@@ -572,15 +574,15 @@ describe('repertoire routes', () => {
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      body: { added: 1, removed: 0, remaining: true },
+      body: { added: 2, removed: 0, remaining: true },
     });
     expect({ moves: await moves.listByRepertoire(white.id), requests: explorer.networkRequests }).toEqual({
-      moves: [...lineMoves(white, 'e2e4'), autofilled('e2e4,e7e5,f1c4', 'id-1')],
+      moves: [...lineMoves(white, 'e2e4'), autofilled('e2e4,e7e5', 'id-1'), autofilled('e2e4,e7e5,f1c4', 'id-2')],
       requests: [epdOf('e2e4,e7e5')],
     });
   });
 
-  it('should fail to autofill a position that is not a gap', async () => {
+  it('should fail to autofill a position outside the repertoire', async () => {
     const db = await testDatabase();
     await createSqliteRepertoireRepository(db).insert(white);
     await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, 'e2e4'));
@@ -588,10 +590,33 @@ describe('repertoire routes', () => {
 
     const response = await app.request(
       '/white-1/autofill',
-      json('POST', { weights: { effectiveness: 2, soundness: 2, learnability: 2 }, gapEpd: epdOf('') }),
+      json('POST', { weights: { effectiveness: 2, soundness: 2, learnability: 2 }, gapEpd: epdOf('d2d4,d7d5') }),
     );
 
     expect(response.status).toEqual(404);
+  });
+
+  it('should resume autofilling below a gap that is already answered', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: 0.05 });
+    const moves = createSqliteRepertoireMoveRepository(db);
+    await moves.insert(lineMoves(white, 'e2e4,e7e5,f1c4'));
+    const app = repertoiresApp(db, { explorer: fakeExplorerClient({ lichess: autofillPositions() }) });
+
+    const response = await app.request(
+      '/white-1/autofill',
+      json('POST', { weights: { effectiveness: 6, soundness: 0, learnability: 0 }, gapEpd: epdOf('e2e4,e7e5') }),
+    );
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { added: 2, removed: 0, remaining: false },
+    });
+    expect(await moves.listByRepertoire(white.id)).toEqual([
+      ...lineMoves(white, 'e2e4,e7e5,f1c4'),
+      autofilled('e2e4,e7e5,f1c4,g8f6', 'id-1'),
+      autofilled('e2e4,e7e5,f1c4,b8c6', 'id-2'),
+    ]);
   });
 
   it('should fail to autofill with weights not adding up to 6', async () => {

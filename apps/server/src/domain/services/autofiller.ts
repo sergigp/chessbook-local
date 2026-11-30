@@ -1,6 +1,6 @@
 import { Result } from 'better-result';
 import type { Epd } from '@chessbook/domain/chess/epd';
-import { playUci, type PlayedMove } from '@chessbook/domain/chess/position';
+import { playLine, playUci, type PlayedMove } from '@chessbook/domain/chess/position';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { AutofillWeights } from '@chessbook/domain/repertoire/autofill-weights';
 import { GapNotFound, type RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
@@ -114,11 +114,21 @@ async function fillOneGap(
 ): Promise<Result<FillOutcome, GapNotFound>> {
   const analysed = await deps.coverage.analyse(repertoire, budget.lookup);
   const gap = analysed.analysis.gaps.find((candidate) => candidate.epd === gapEpd);
-  if (!gap && budget.exhausted()) return Result.ok({ added: 0, remaining: true });
-  if (!gap) return Result.err(new GapNotFound({ epd: gapEpd, message: `No gap at ${gapEpd}` }));
-  const fill = start(analysed);
-  await fillGap(deps, fill, gap);
-  return Result.ok({ added: fill.added, remaining: budget.exhausted() });
+  if (gap) {
+    const fill = start(analysed);
+    await fillGapFromStart(deps, fill, gap);
+    return Result.ok({ added: fill.added, remaining: budget.exhausted() });
+  }
+  if (budget.exhausted()) return Result.ok({ added: 0, remaining: true });
+  // Resuming a capped fill: the gap is answered now, so keep filling the gaps below it.
+  if (!analysed.analysis.positions[gapEpd]) {
+    return Result.err(new GapNotFound({ epd: gapEpd, message: `No gap at ${gapEpd}` }));
+  }
+  return Result.ok(await fillAllGaps(deps, repertoire, budget, start, (candidate) => passesThrough(candidate, gapEpd)));
+}
+
+function passesThrough(gap: GapCandidate, epd: Epd): boolean {
+  return gap.epd === epd || (playLine(gap.line) ?? []).some((move) => move.epdBefore === epd);
 }
 
 async function fillAllGaps(
@@ -126,16 +136,17 @@ async function fillAllGaps(
   repertoire: Repertoire,
   budget: LookupBudget,
   start: (analysed: AnalysedRepertoire) => Fill,
+  include: (gap: GapCandidate) => boolean = () => true,
 ): Promise<FillOutcome> {
   const attempted = new Set<Epd>();
   let added = 0;
   for (let round = 0; round < MAX_GAPS_PER_REQUEST; round++) {
     const analysed = await deps.coverage.analyse(repertoire, budget.lookup);
-    const gap = analysed.analysis.gaps.find((candidate) => !attempted.has(candidate.epd));
+    const gap = analysed.analysis.gaps.find((candidate) => !attempted.has(candidate.epd) && include(candidate));
     if (!gap || budget.exhausted()) return { added, remaining: budget.exhausted() };
     attempted.add(gap.epd);
     const fill = start(analysed);
-    await fillGap(deps, fill, gap);
+    await fillGapFromStart(deps, fill, gap);
     added += fill.added;
   }
   return { added, remaining: true };
@@ -152,6 +163,12 @@ function startFill(analysed: AnalysedRepertoire, weights: AutofillWeights, budge
     answered: new Set(analysed.moves.filter((move) => move.mine && !move.disabled).map((move) => move.epd)),
     added: 0,
   };
+}
+
+/** Saves the moves leading to the gap (e.g. the opponent reply 1…c5) so the filled lines are reachable, then fills it. */
+async function fillGapFromStart(deps: Deps, fill: Fill, gap: GapCandidate): Promise<void> {
+  for (const move of playLine(gap.line) ?? []) await save(deps, fill, move);
+  await fillGap(deps, fill, gap);
 }
 
 /** Saves the best move at an own-turn gap, then the needed replies, recursing into the positions they reach. */
