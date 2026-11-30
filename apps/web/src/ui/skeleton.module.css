@@ -1,0 +1,27 @@
+.skeleton {
+  display: block;
+  background: linear-gradient(90deg, var(--panel-raised) 0%, var(--panel-hover) 50%, var(--panel-raised) 100%) 0 0 /
+    200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.line {
+  border-radius: var(--radius-sm);
+}
+
+.block {
+  border-radius: var(--radius-lg);
+}
+
+.circle {
+  border-radius: 50%;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
