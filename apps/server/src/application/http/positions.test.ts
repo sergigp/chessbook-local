@@ -1,0 +1,685 @@
+import { describe, expect, it } from 'vitest';
+import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
+import { epdAfterLine } from '@chessbook/domain/chess/position';
+import type { San } from '@chessbook/domain/chess/san';
+import type { Uci } from '@chessbook/domain/chess/uci';
+import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
+import type { Plan } from '@chessbook/domain/explorer/plan';
+import type { PositionReport } from '@chessbook/domain/explorer/position-report';
+import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
+import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
+import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
+import type { ExplorerPosition } from '../../domain/explorer/explorer-position';
+import { createEvaluationFinder } from '../../domain/services/evaluation-finder';
+import { createEvaluationRecorder } from '../../domain/services/evaluation-recorder';
+import { createModelGameFinder } from '../../domain/services/model-game-finder';
+import { createPlanFinder } from '../../domain/services/plan-finder';
+import { createPositionReporter } from '../../domain/services/position-reporter';
+import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
+import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
+import { createSqliteNoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
+import { createSqliteRepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
+import { createSqliteRepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { createSqliteSettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
+import { loadTsvOpeningBook, type OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
+import type { Database } from '../../infrastructure/shared/database';
+import { openDatabaseUnmigrated } from '../../infrastructure/testing/unmigrated-database';
+import { testDatabase } from '../../infrastructure/shared/test-database';
+import { fakeEvaluator } from '../../infrastructure/testing/fake-evaluator';
+import { fakeExplorerClient } from '../../infrastructure/testing/fake-explorer-client';
+import { fakeOpeningBook } from '../../infrastructure/testing/fake-opening-book';
+import {
+  recordedEvaluator,
+  recordedExplorerClient,
+  recordedMasterGamePgns,
+} from '../../infrastructure/testing/recorded-explorer';
+import { positionsRouter } from './positions';
+
+const REPERTOIRE_ID = 'rep-1' as RepertoireId;
+const OPEN_GAME = epd(['e2e4', 'e7e5']);
+const AFTER_NF3 = epd(['e2e4', 'e7e5', 'g1f3']);
+const AFTER_BC4 = epd(['e2e4', 'e7e5', 'f1c4']);
+const AFTER_F4 = epd(['e2e4', 'e7e5', 'f2f4']);
+const AFTER_D4 = epd(['e2e4', 'e7e5', 'd2d4']);
+const AFTER_QH5 = epd(['e2e4', 'e7e5', 'd1h5']);
+const AFTER_NC3 = epd(['e2e4', 'e7e5', 'b1c3']);
+const ITALIAN = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5'];
+
+describe('positions routes', () => {
+  it('should report a position with statistics, evaluations, badges and saved moves', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, { side: 'white' });
+    await createSqliteRepertoireMoveRepository(db).insert([
+      savedMove({ id: 'm-1', uci: 'g1f3', san: 'Nf3', epdAfter: AFTER_NF3 }),
+      savedMove({ id: 'm-2', uci: 'b1c3', san: 'Nc3', epdAfter: AFTER_NC3, source: 'import' }),
+    ]);
+    await createSqliteNoteRepository(db).save({
+      repertoireId: REPERTOIRE_ID,
+      epd: OPEN_GAME,
+      uci: 'g1f3' as Uci,
+      text: 'Main line',
+    });
+    const explorer = fakeExplorerClient({
+      lichess: { [OPEN_GAME]: openGameBand() },
+      masters: { [OPEN_GAME]: openGameMasters() },
+    });
+    const evaluator = fakeEvaluator({
+      [OPEN_GAME]: cloud(35),
+      [AFTER_NF3]: cloud(30),
+      [AFTER_BC4]: cloud(20),
+      [AFTER_F4]: cloud(-45),
+      [AFTER_D4]: cloud(0),
+      [AFTER_QH5]: cloud(-200),
+    });
+    const openings = fakeOpeningBook({
+      [OPEN_GAME]: { eco: 'C20', name: "King's Pawn Game" },
+      [AFTER_NF3]: { eco: 'C40', name: "King's Knight Opening" },
+    });
+    const app = createRouter({ db, explorer, evaluator, openings });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4,e7e5`);
+
+    const candidate = {
+      openingName: undefined,
+      eco: undefined,
+      evaluationPending: false,
+      badges: [],
+      inRepertoire: false,
+    };
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: {
+        epd: OPEN_GAME,
+        line: ['e2e4', 'e7e5'],
+        sanLine: ['e4', 'e5'],
+        sideToMove: 'white',
+        myTurn: true,
+        openingName: "King's Pawn Game",
+        eco: 'C20',
+        results: { white: 50_000, draws: 10_000, black: 42_000 },
+        masterResults: { white: 4_000, draws: 4_000, black: 2_000 },
+        evaluation: cloud(35),
+        savedMoves: [
+          {
+            uci: 'g1f3',
+            san: 'Nf3',
+            epdAfter: AFTER_NF3,
+            mine: true,
+            source: 'manual',
+            disabled: false,
+            note: 'Main line',
+          },
+          { uci: 'b1c3', san: 'Nc3', epdAfter: AFTER_NC3, mine: true, source: 'import', disabled: false },
+        ],
+        candidates: [
+          {
+            ...candidate,
+            uci: 'g1f3',
+            san: 'Nf3',
+            epdAfter: AFTER_NF3,
+            openingName: "King's Knight Opening",
+            eco: 'C40',
+            games: 60_000,
+            moveProbability: 60_000 / 102_000,
+            masterGames: 9_000,
+            masterShare: 0.9,
+            peer: { white: 30_000, draws: 6_000, black: 24_000 },
+            peerScore: 0.55,
+            evaluation: cloud(30),
+            inRepertoire: true,
+          },
+          {
+            ...candidate,
+            uci: 'f1c4',
+            san: 'Bc4',
+            epdAfter: AFTER_BC4,
+            games: 37_000,
+            moveProbability: 37_000 / 102_000,
+            masterGames: 500,
+            masterShare: 0.05,
+            peer: { white: 18_000, draws: 3_000, black: 16_000 },
+            peerScore: 19_500 / 37_000,
+            evaluation: cloud(20),
+          },
+          {
+            ...candidate,
+            uci: 'f2f4',
+            san: 'f4',
+            epdAfter: AFTER_F4,
+            openingName: "King's Gambit",
+            eco: 'C30',
+            games: 2_500,
+            moveProbability: 2_500 / 102_000,
+            masterGames: 400,
+            masterShare: 0.04,
+            peer: { white: 1_500, draws: 100, black: 900 },
+            peerScore: 0.62,
+            evaluation: cloud(-45),
+            badges: ['dubious'],
+          },
+          {
+            ...candidate,
+            uci: 'd2d4',
+            san: 'd4',
+            epdAfter: AFTER_D4,
+            games: 2_000,
+            moveProbability: 2_000 / 102_000,
+            masterGames: 100,
+            masterShare: 0.01,
+            peer: { white: 1_200, draws: 100, black: 700 },
+            peerScore: 0.625,
+            evaluation: cloud(0),
+            badges: ['hidden-gem'],
+          },
+          {
+            ...candidate,
+            uci: 'd1h5',
+            san: 'Qh5',
+            epdAfter: AFTER_QH5,
+            games: 500,
+            moveProbability: 500 / 102_000,
+            masterGames: 0,
+            masterShare: 0,
+            peer: { white: 200, draws: 0, black: 300 },
+            peerScore: 0.4,
+            evaluation: cloud(-200),
+            badges: ['mistake'],
+          },
+          {
+            ...candidate,
+            uci: 'b1c3',
+            san: 'Nc3',
+            epdAfter: AFTER_NC3,
+            games: 0,
+            moveProbability: 0,
+            masterGames: 0,
+            masterShare: 0,
+            peer: { white: 0, draws: 0, black: 0 },
+            evaluationPending: true,
+            inRepertoire: true,
+          },
+        ],
+        pending: false,
+      },
+    });
+    expect({ prefetchedEvaluations: evaluator.prefetched, prefetchedExplorer: explorer.prefetched }).toEqual({
+      prefetchedEvaluations: [AFTER_NC3],
+      prefetchedExplorer: [],
+    });
+  });
+
+  it('should report the onboarding position from recorded explorer data', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, { side: 'white' });
+    const app = createRouter({
+      db,
+      explorer: recordedExplorerClient(),
+      evaluator: recordedEvaluator(),
+      openings: await loadTsvOpeningBook(),
+    });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=${ITALIAN.join(',')}`);
+
+    const body = (await response.json()) as PositionReport;
+    expect({
+      status: response.status,
+      openingName: body.openingName,
+      eco: body.eco,
+      pending: body.pending,
+      evaluation: body.evaluation,
+      top: body.candidates
+        .slice(0, 4)
+        .map((move: { san: string; evaluation?: Evaluation }) => [move.san, move.evaluation?.cp]),
+    }).toEqual({
+      status: 200,
+      openingName: 'Italian Game: Giuoco Piano',
+      eco: 'C50',
+      pending: false,
+      evaluation: { cp: 27, depth: 55, bestUci: 'c2c3', source: 'cloud' },
+      top: [
+        ['c3', 27],
+        ['d3', 20],
+        ['O-O', 20],
+        ['Nc3', 18],
+      ],
+    });
+  });
+
+  it('should report an opponent turn with the opening name of the explorer', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, { side: 'white' });
+    const afterE4 = epd(['e2e4']);
+    const band: ExplorerPosition = { ...emptyPosition(), openingName: "King's Pawn Game", eco: 'B00' };
+    const app = createRouter({
+      db,
+      explorer: fakeExplorerClient({ lichess: { [afterE4]: band }, masters: { [afterE4]: emptyPosition() } }),
+      evaluator: fakeEvaluator({ [afterE4]: cloud(20) }),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4`);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: {
+        epd: afterE4,
+        line: ['e2e4'],
+        sanLine: ['e4'],
+        sideToMove: 'black',
+        myTurn: false,
+        openingName: "King's Pawn Game",
+        eco: 'B00',
+        results: { white: 0, draws: 0, black: 0 },
+        masterResults: { white: 0, draws: 0, black: 0 },
+        evaluation: cloud(20),
+        savedMoves: [],
+        candidates: [],
+        pending: false,
+      },
+    });
+  });
+
+  it('should report pending and fetch in the background if the explorer has no data yet', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, { side: 'black' });
+    const explorer = fakeExplorerClient();
+    const app = createRouter({ db, explorer, evaluator: fakeEvaluator(), openings: fakeOpeningBook() });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=`);
+
+    const body = (await response.json()) as PositionReport;
+    expect({
+      status: response.status,
+      myTurn: body.myTurn,
+      candidates: body.candidates,
+      pending: body.pending,
+    }).toEqual({
+      status: 200,
+      myTurn: false,
+      candidates: [],
+      pending: true,
+    });
+    expect(explorer.prefetched.map((request) => [request.source, request.epd, request.band?.key])).toEqual([
+      ['lichess', START_EPD, '1400,1600|blitz,rapid'],
+      ['masters', START_EPD, undefined],
+    ]);
+  });
+
+  it('should fail to report an unknown repertoire', async () => {
+    const db = await testDatabase();
+    const app = createRouter({
+      db,
+      explorer: fakeExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/report?repertoireId=missing&line=e2e4');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 404,
+      body: { error: 'Repertoire not found' },
+    });
+  });
+
+  it('should fail to report an illegal line', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, { side: 'white' });
+    const app = createRouter({
+      db,
+      explorer: fakeExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4,e2e4`);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Illegal line' },
+    });
+  });
+
+  it('should fail to report a malformed line', async () => {
+    const app = createRouter({
+      db: await openDatabaseUnmigrated(),
+      explorer: fakeExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4,castle`);
+
+    expect(response.status).toEqual(400);
+  });
+
+  it('should return a cached evaluation', async () => {
+    const evaluator = fakeEvaluator({ [epd(['e2e4'])]: cloud(20) });
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient(),
+      evaluator,
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/evaluation?line=e2e4');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { evaluation: cloud(20), pending: false },
+    });
+  });
+
+  it('should queue a missing evaluation', async () => {
+    const evaluator = fakeEvaluator();
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient(),
+      evaluator,
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/evaluation?line=');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { evaluation: null, pending: true },
+    });
+    expect(evaluator.prefetched).toEqual([START_EPD]);
+  });
+
+  it('should record a deeper browser evaluation', async () => {
+    const evaluator = fakeEvaluator({ [START_EPD]: cloud(20) });
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient(),
+      evaluator,
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/evaluation', jsonPost({ epd: START_EPD, cp: 25, depth: 40, bestUci: 'e2e4' }));
+
+    const browser = { cp: 25, depth: 40, bestUci: 'e2e4', source: 'browser' };
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: browser });
+    expect(await evaluator.evaluate(START_EPD)).toEqual(browser);
+  });
+
+  it('should ignore a shallower browser evaluation', async () => {
+    const evaluator = fakeEvaluator({ [START_EPD]: cloud(20) });
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient(),
+      evaluator,
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/evaluation', jsonPost({ epd: START_EPD, cp: 60, depth: 12 }));
+
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: cloud(20) });
+    expect(await evaluator.evaluate(START_EPD)).toEqual(cloud(20));
+  });
+
+  it('should fail to record an evaluation with both centipawns and mate', async () => {
+    const app = createRouter({
+      db: await openDatabaseUnmigrated(),
+      explorer: fakeExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/evaluation', jsonPost({ epd: START_EPD, cp: 60, mate: 2, depth: 12 }));
+
+    expect(response.status).toEqual(400);
+  });
+
+  it('should fail to record an evaluation of an illegal position', async () => {
+    const evaluator = fakeEvaluator();
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient(),
+      evaluator,
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/evaluation', jsonPost({ epd: '8/8/8/8/8/8/8/8 w - -', cp: 0, depth: 20 }));
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Illegal position' },
+    });
+    expect([...evaluator.evaluations.keys()]).toEqual([]);
+  });
+
+  it('should list plans from the masters main line', async () => {
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: recordedExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/plans?line=e2e4,c7c5&side=white');
+
+    const body = (await response.json()) as Plan[];
+    expect({
+      status: response.status,
+      plans: body.map(({ frequency: _, ...plan }: { frequency: number }) => plan),
+    }).toEqual({
+      status: 200,
+      plans: [
+        { from: 'g1', to: 'f3', text: 'The kingside knight usually develops to f3', emphasis: 'develops to f3' },
+        { from: 'b1', to: 'c3', text: 'The queenside knight usually develops to c3', emphasis: 'develops to c3' },
+        { from: 'd2', to: 'd4', text: 'A common pawn move is d4', emphasis: 'd4' },
+        {
+          from: 'f3',
+          to: 'd4',
+          text: 'The knight on f3 generally recaptures the pawn on d4',
+          emphasis: 'recaptures the pawn on d4',
+        },
+        { from: 'c2', to: 'c3', text: 'A common pawn move is c3', emphasis: 'c3' },
+        { from: 'c1', to: 'e3', text: 'The dark-squared bishop typically develops to e3', emphasis: 'develops to e3' },
+      ],
+    });
+  });
+
+  it('should fail to list plans without a side', async () => {
+    const app = createRouter({
+      db: await openDatabaseUnmigrated(),
+      explorer: fakeExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/plans?line=e2e4');
+
+    expect(response.status).toEqual(400);
+  });
+
+  it('should list model games through the position', async () => {
+    const masters: ExplorerPosition = {
+      ...emptyPosition(),
+      topGames: [
+        {
+          id: 'zEaZZlau',
+          uci: 'e2e4' as Uci,
+          white: 'Nakamura, Hi',
+          black: 'Carlsen, M.',
+          whiteRating: 2816,
+          blackRating: 2839,
+          year: 2025,
+          winner: 'black',
+        },
+        { id: 'AbCd1234', uci: 'd2d4' as Uci, white: 'Ding, L.', black: 'Gukesh, D.', year: 2024 },
+      ],
+    };
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient({ masters: { [START_EPD]: masters } }),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/model-games?line=');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: [
+        {
+          id: 'zEaZZlau',
+          white: 'Nakamura, Hi',
+          black: 'Carlsen, M.',
+          whiteRating: 2816,
+          blackRating: 2839,
+          year: 2025,
+          result: '0-1',
+          url: 'https://lichess.org/import/master/zEaZZlau/white',
+        },
+        {
+          id: 'AbCd1234',
+          white: 'Ding, L.',
+          black: 'Gukesh, D.',
+          year: 2024,
+          result: '1/2-1/2',
+          url: 'https://lichess.org/import/master/AbCd1234/white',
+        },
+      ],
+    });
+  });
+
+  it('should return a model game with its pgn', async () => {
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: recordedExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/model-games/zEaZZlau');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: {
+        id: 'zEaZZlau',
+        white: 'Nakamura, Hi',
+        black: 'Carlsen, M.',
+        whiteRating: 2816,
+        blackRating: 2839,
+        year: 2025,
+        result: '0-1',
+        url: 'https://lichess.org/import/master/zEaZZlau/white',
+        pgn: recordedMasterGamePgns().zEaZZlau,
+      },
+    });
+  });
+
+  it('should fail to return an unknown model game', async () => {
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/model-games/Unknown1');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 404,
+      body: { error: 'Model game not found' },
+    });
+  });
+});
+
+/** Builds every positions service over the given ports (each test observes the ones it passes). */
+function createRouter(deps: { db: Database; explorer: ExplorerClient; evaluator: Evaluator; openings: OpeningBook }) {
+  return positionsRouter({
+    reporter: createPositionReporter({
+      repertoires: createSqliteRepertoireRepository(deps.db),
+      moves: createSqliteRepertoireMoveRepository(deps.db),
+      notes: createSqliteNoteRepository(deps.db),
+      settings: createSqliteSettingsRepository(deps.db),
+      explorer: deps.explorer,
+      evaluator: deps.evaluator,
+      openings: deps.openings,
+      networkBudgetMs: 50,
+    }),
+    evaluations: createEvaluationFinder(deps.evaluator),
+    evaluationRecorder: createEvaluationRecorder(deps.evaluator),
+    plans: createPlanFinder({ explorer: deps.explorer, networkBudgetMs: 50 }),
+    modelGames: createModelGameFinder(deps.explorer),
+  });
+}
+
+async function seedRepertoire(db: Database, overrides: Partial<Repertoire>): Promise<void> {
+  await createSqliteRepertoireRepository(db).insert({
+    id: REPERTOIRE_ID,
+    name: 'White openings',
+    side: 'white',
+    createdAt: '2026-11-30T10:00:00.000Z',
+    ...overrides,
+  });
+}
+
+function savedMove(
+  overrides: Omit<Partial<RepertoireMove>, 'uci' | 'san'> & { uci: string; san: string },
+): RepertoireMove {
+  return {
+    id: 'm-1',
+    repertoireId: REPERTOIRE_ID,
+    epd: OPEN_GAME,
+    epdAfter: OPEN_GAME,
+    mine: true,
+    source: 'manual',
+    disabled: false,
+    createdAt: '2026-11-30T10:00:00.000Z',
+    ...overrides,
+    uci: overrides.uci as Uci,
+    san: overrides.san as San,
+  };
+}
+
+function openGameBand(): ExplorerPosition {
+  return {
+    results: { white: 50_000, draws: 10_000, black: 42_000 },
+    moves: [
+      move('g1f3', 'Nf3', [30_000, 6_000, 24_000]),
+      move('f1c4', 'Bc4', [18_000, 3_000, 16_000]),
+      { ...move('f2f4', 'f4', [1_500, 100, 900]), openingName: "King's Gambit", eco: 'C30' },
+      move('d2d4', 'd4', [1_200, 100, 700]),
+      move('d1h5', 'Qh5', [200, 0, 300]),
+    ],
+    topGames: [],
+  };
+}
+
+function openGameMasters(): ExplorerPosition {
+  return {
+    results: { white: 4_000, draws: 4_000, black: 2_000 },
+    moves: [
+      move('g1f3', 'Nf3', [3_600, 3_600, 1_800]),
+      move('f1c4', 'Bc4', [200, 200, 100]),
+      move('f2f4', 'f4', [150, 150, 100]),
+      move('d2d4', 'd4', [50, 50, 0]),
+    ],
+    topGames: [],
+  };
+}
+
+function move(uci: string, san: string, [white, draws, black]: [number, number, number]) {
+  return { uci: uci as Uci, san: san as San, results: { white, draws, black } };
+}
+
+function emptyPosition(): ExplorerPosition {
+  return { results: { white: 0, draws: 0, black: 0 }, moves: [], topGames: [] };
+}
+
+function cloud(cp: number): Evaluation {
+  return { cp, depth: 30, source: 'cloud' };
+}
+
+function epd(line: string[]): Epd {
+  return epdAfterLine(line as Uci[]) as Epd;
+}
+
+function jsonPost(body: unknown): RequestInit {
+  return { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } };
+}
