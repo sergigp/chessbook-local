@@ -1,0 +1,31 @@
+# Chessbook local
+
+Local browser clone of chessbook.com (opening repertoire builder + spaced-repetition trainer). Spec and work
+packages: `PLAN.md` — read the sections for your work package before coding.
+
+## Commands
+- `pnpm install` — first thing in a fresh worktree
+- `pnpm dev` — server :4317 + web :5173 (Vite proxies `/api`)
+- `pnpm check` — typecheck + eslint + vitest; must be green before every commit
+- `npx prettier --write <files>` — format what you touched
+
+## Layout
+- `packages/domain` — Zod schemas/types/errors shared by server and web + pure chess helpers (`chess/position.ts`).
+  Import concrete files: `@chessbook/domain/chess/epd`. No barrels.
+- `apps/server` — Hono + Kysely/better-sqlite3. `src/main.ts` composition root, `application/http/*` routers,
+  `domain/` pure logic + `domain/services/` use cases, `infrastructure/repositories/` ports + implementations,
+  `infrastructure/testing/` hand-written fakes, `infrastructure/shared/` db/clock/ids/rate limiter.
+- `apps/web` — Vite + React 19, react-router, TanStack Query, typed `hono/client` (`src/app/api-client.ts`),
+  CSS modules using tokens from `src/app/theme.css`, URLs only via `src/app/routes.ts`.
+
+## Rules
+- Follow `~/.claude/skills/typescript-architect/SKILL.md` (layers, naming, `Result` for domain errors, real SQLite in
+  tests via `testDatabase()`, hand-written fakes, no `vi.mock`, `it('should …')`). Reference slice: settings
+  (`settings-manager.ts`, `http/settings.ts`, `http/settings.test.ts`).
+- Positions are keyed by normalised EPD; moves stored as standard UCI (castling `e1g1`). Use `chess/position.ts`.
+- Tests never hit the network. Record fixtures (JSON) under the owning module's `__fixtures__/`.
+- The Lichess token is in `.env.local` at the repo root (`LICHESS_TOKEN`, gitignored). Never commit,
+  print or log it.
+- Commits: conventional commits, no Claude/AI attribution or co-author trailers.
+- Stay inside the files your work package owns; if a shared contract (`packages/domain`, `app.ts`, `main.ts`,
+  migrations) must change, make the minimal additive change and call it out in your report.

@@ -1,0 +1,64 @@
+/* Design tokens. Dark theme modelled on chessbook.com. Owned by A5; screens use only these variables. */
+:root {
+  color-scheme: dark;
+  --bg: #161618;
+  --bg-board-column: #1b1b1e;
+  --panel: #232327;
+  --panel-raised: #2c2c31;
+  --panel-hover: #34343a;
+  --border: #36363d;
+  --text: #ececf1;
+  --text-muted: #a0a0ab;
+  --text-faint: #6e6e78;
+  --accent: #f5a524;
+  --accent-strong: #ffb84d;
+  --success: #4fbf6a;
+  --danger: #e5534b;
+  --info: #5b9cf5;
+  --white-bar: #f2f2f2;
+  --draw-bar: #8d8d96;
+  --black-bar: #111113;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --gap: 12px;
+  --font-body: 'Inter Variable', system-ui, sans-serif;
+  --font-heading: 'Jost Variable', 'Inter Variable', system-ui, sans-serif;
+  --shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}

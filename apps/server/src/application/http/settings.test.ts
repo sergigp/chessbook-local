@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '@chessbook/domain/settings/settings';
+import { createSettingsManager } from '../../domain/services/settings-manager';
+import { createSqliteSettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
+import { testDatabase } from '../../infrastructure/shared/test-database';
+import { settingsRouter } from './settings';
+
+describe('settings routes', () => {
+  it('should return defaults', async () => {
+    const db = await testDatabase();
+    const app = settingsRouter(createSettingsManager(createSqliteSettingsRepository(db)));
+
+    const response = await app.request('/');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: DEFAULT_SETTINGS });
+  });
+
+  it('should update settings', async () => {
+    const db = await testDatabase();
+    const repository = createSqliteSettingsRepository(db);
+    const app = settingsRouter(createSettingsManager(repository));
+
+    const response = await app.request(
+      '/',
+      jsonPatch({ rating: 1190, ratingSystem: 'chesscom', chesscomUsername: 'hero' }),
+    );
+
+    const expected = { ...DEFAULT_SETTINGS, rating: 1190, ratingSystem: 'chesscom', chesscomUsername: 'hero' };
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: expected });
+    expect(await repository.get()).toEqual(expected);
+  });
+
+  it('should fail to update with an invalid rating', async () => {
+    const db = await testDatabase();
+    const app = settingsRouter(createSettingsManager(createSqliteSettingsRepository(db)));
+
+    const response = await app.request('/', jsonPatch({ rating: 9000 }));
+
+    expect(response.status).toEqual(400);
+  });
+});
+
+function jsonPatch(body: unknown): RequestInit {
+  return { method: 'PATCH', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } };
+}
