@@ -1,0 +1,23 @@
+{
+  "chess_daily": {
+    "last": {
+      "rating": 1298,
+      "date": 1780216097,
+      "rd": 88
+    }
+  },
+  "chess_rapid": {
+    "last": {
+      "rating": 1190,
+      "date": 1796070479,
+      "rd": 48
+    }
+  },
+  "chess_blitz": {
+    "last": {
+      "rating": 773,
+      "date": 1775507634,
+      "rd": 201
+    }
+  }
+}
