@@ -33,7 +33,11 @@ export const Settings = z.object({
 });
 export type Settings = z.infer<typeof Settings>;
 
-export const SettingsPatch = Settings.partial();
+/** Partial update; `null` clears an optional username. */
+export const SettingsPatch = Settings.partial().extend({
+  lichessUsername: Username.nullable().optional(),
+  chesscomUsername: Username.nullable().optional(),
+});
 export type SettingsPatch = z.infer<typeof SettingsPatch>;
 
 export const DEFAULT_SETTINGS: Settings = {

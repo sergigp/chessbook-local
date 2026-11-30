@@ -30,6 +30,18 @@ describe('settings routes', () => {
     expect(await repository.get()).toEqual(expected);
   });
 
+  it('should clear a username', async () => {
+    const db = await testDatabase();
+    const repository = createSqliteSettingsRepository(db);
+    await repository.save({ ...DEFAULT_SETTINGS, chesscomUsername: 'hero' });
+    const app = settingsRouter(createSettingsManager(repository));
+
+    const response = await app.request('/', jsonPatch({ chesscomUsername: null }));
+
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: DEFAULT_SETTINGS });
+    expect(await repository.get()).toEqual(DEFAULT_SETTINGS);
+  });
+
   it('should fail to update with an invalid rating', async () => {
     const db = await testDatabase();
     const app = settingsRouter(createSettingsManager(createSqliteSettingsRepository(db)));

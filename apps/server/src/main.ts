@@ -267,6 +267,8 @@ serve({ fetch: root.fetch, port, hostname: '127.0.0.1' }, () => {
 
 async function seedUsernames(): Promise<void> {
   const current = await settings.get();
+  // Only before onboarding, so a username the user cleared later is not brought back.
+  if (current.onboarded) return;
   const chesscomUsername = current.chesscomUsername ?? process.env.CHESSCOM_USERNAME;
   const lichessUsername = current.lichessUsername ?? process.env.LICHESS_USERNAME;
   if (chesscomUsername !== current.chesscomUsername || lichessUsername !== current.lichessUsername) {

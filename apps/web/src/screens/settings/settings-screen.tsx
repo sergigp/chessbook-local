@@ -146,7 +146,7 @@ export function SettingsScreen() {
             placeholder="username"
             autoComplete="off"
             validate={validateUsername}
-            onCommit={(value) => save({ chesscomUsername: value.trim() || undefined })}
+            onCommit={(value) => save({ chesscomUsername: value.trim() || null })}
           />
           <TextField
             label="Lichess username"
@@ -154,7 +154,7 @@ export function SettingsScreen() {
             placeholder="username"
             autoComplete="off"
             validate={validateUsername}
-            onCommit={(value) => save({ lichessUsername: value.trim() || undefined })}
+            onCommit={(value) => save({ lichessUsername: value.trim() || null })}
           />
         </div>
       </Card>

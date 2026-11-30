@@ -28,7 +28,7 @@ export function useUpdateSettings() {
     onMutate: async (patch) => {
       await client.cancelQueries({ queryKey: queryKeys.settings() });
       const previous = client.getQueryData<Settings>(queryKeys.settings());
-      if (previous) client.setQueryData<Settings>(queryKeys.settings(), { ...previous, ...patch });
+      if (previous) client.setQueryData<Settings>(queryKeys.settings(), applyPatch(previous, patch));
       return { previous };
     },
     onError: (_error, _patch, context) => {
@@ -36,4 +36,14 @@ export function useUpdateSettings() {
     },
     onSuccess: (settings) => client.setQueryData(queryKeys.settings(), settings),
   });
+}
+
+function applyPatch(settings: Settings, patch: SettingsPatch): Settings {
+  const { lichessUsername, chesscomUsername, ...rest } = patch;
+  return {
+    ...settings,
+    ...rest,
+    lichessUsername: lichessUsername === undefined ? settings.lichessUsername : (lichessUsername ?? undefined),
+    chesscomUsername: chesscomUsername === undefined ? settings.chesscomUsername : (chesscomUsername ?? undefined),
+  };
 }
