@@ -1,0 +1,1807 @@
+{
+  "lichess": {
+    "": {
+      "white": 1033013731,
+      "draws": 83584908,
+      "black": 961538897,
+      "opening": null,
+      "moves": [
+        {
+          "uci": "e2e4",
+          "san": "e4",
+          "white": 653397609,
+          "draws": 52333773,
+          "black": 614161300,
+          "opening": {
+            "eco": "B00",
+            "name": "King's Pawn Game"
+          }
+        },
+        {
+          "uci": "d2d4",
+          "san": "d4",
+          "white": 253307803,
+          "draws": 20662954,
+          "black": 227442883,
+          "opening": {
+            "eco": "A40",
+            "name": "Queen's Pawn Game"
+          }
+        },
+        {
+          "uci": "c2c4",
+          "san": "c4",
+          "white": 30733040,
+          "draws": 2475197,
+          "black": 27123994,
+          "opening": {
+            "eco": "A10",
+            "name": "English Opening"
+          }
+        },
+        {
+          "uci": "g1f3",
+          "san": "Nf3",
+          "white": 26211159,
+          "draws": 2196349,
+          "black": 23676994,
+          "opening": {
+            "eco": "A04",
+            "name": "Zukertort Opening"
+          }
+        },
+        {
+          "uci": "e2e3",
+          "san": "e3",
+          "white": 15790703,
+          "draws": 1349849,
+          "black": 16906366,
+          "opening": {
+            "eco": "A00",
+            "name": "Van't Kruijs Opening"
+          }
+        },
+        {
+          "uci": "g2g3",
+          "san": "g3",
+          "white": 12402616,
+          "draws": 1122229,
+          "black": 11995047,
+          "opening": {
+            "eco": "A00",
+            "name": "Hungarian Opening"
+          }
+        },
+        {
+          "uci": "b2b3",
+          "san": "b3",
+          "white": 10725689,
+          "draws": 875076,
+          "black": 10096787,
+          "opening": {
+            "eco": "A01",
+            "name": "Nimzo-Larsen Attack"
+          }
+        },
+        {
+          "uci": "f2f4",
+          "san": "f4",
+          "white": 8783182,
+          "draws": 668563,
+          "black": 8035483,
+          "opening": {
+            "eco": "A02",
+            "name": "Bird Opening"
+          }
+        },
+        {
+          "uci": "d2d3",
+          "san": "d3",
+          "white": 4767964,
+          "draws": 448226,
+          "black": 5186133,
+          "opening": {
+            "eco": "A00",
+            "name": "Mieses Opening"
+          }
+        },
+        {
+          "uci": "b2b4",
+          "san": "b4",
+          "white": 5181021,
+          "draws": 377674,
+          "black": 4339548,
+          "opening": {
+            "eco": "A00",
+            "name": "Polish Opening"
+          }
+        },
+        {
+          "uci": "b1c3",
+          "san": "Nc3",
+          "white": 3442212,
+          "draws": 299894,
+          "black": 3479478,
+          "opening": {
+            "eco": "A00",
+            "name": "Van Geet Opening"
+          }
+        },
+        {
+          "uci": "g2g4",
+          "san": "g4",
+          "white": 2924476,
+          "draws": 215699,
+          "black": 2831099,
+          "opening": {
+            "eco": "A00",
+            "name": "Grob Opening"
+          }
+        },
+        {
+          "uci": "c2c3",
+          "san": "c3",
+          "white": 2084071,
+          "draws": 175027,
+          "black": 2171142,
+          "opening": {
+            "eco": "A00",
+            "name": "Saragossa Opening"
+          }
+        },
+        {
+          "uci": "a2a3",
+          "san": "a3",
+          "white": 805385,
+          "draws": 75416,
+          "black": 840211,
+          "opening": {
+            "eco": "A00",
+            "name": "Anderssen's Opening"
+          }
+        },
+        {
+          "uci": "h2h4",
+          "san": "h4",
+          "white": 682044,
+          "draws": 96569,
+          "black": 933289,
+          "opening": {
+            "eco": "A00",
+            "name": "Kádas Opening"
+          }
+        },
+        {
+          "uci": "h2h3",
+          "san": "h3",
+          "white": 567244,
+          "draws": 68607,
+          "black": 704123,
+          "opening": {
+            "eco": "A00",
+            "name": "Clemenz Opening"
+          }
+        },
+        {
+          "uci": "f2f3",
+          "san": "f3",
+          "white": 529635,
+          "draws": 56388,
+          "black": 727254,
+          "opening": {
+            "eco": "A00",
+            "name": "Barnes Opening"
+          }
+        },
+        {
+          "uci": "a2a4",
+          "san": "a4",
+          "white": 512001,
+          "draws": 63744,
+          "black": 648596,
+          "opening": {
+            "eco": "A00",
+            "name": "Ware Opening"
+          }
+        },
+        {
+          "uci": "g1h3",
+          "san": "Nh3",
+          "white": 117894,
+          "draws": 17166,
+          "black": 171891,
+          "opening": {
+            "eco": "A00",
+            "name": "Amar Opening"
+          }
+        },
+        {
+          "uci": "b1a3",
+          "san": "Na3",
+          "white": 47983,
+          "draws": 6508,
+          "black": 67279,
+          "opening": {
+            "eco": "A00",
+            "name": "Sodium Attack"
+          }
+        }
+      ]
+    },
+    "e2e4": {
+      "white": 653397612,
+      "draws": 52333774,
+      "black": 614161304,
+      "opening": {
+        "eco": "B00",
+        "name": "King's Pawn Game"
+      },
+      "moves": [
+        {
+          "uci": "e7e5",
+          "san": "e5",
+          "white": 310180285,
+          "draws": 24024925,
+          "black": 273267187,
+          "opening": {
+            "eco": "C20",
+            "name": "King's Pawn Game"
+          }
+        },
+        {
+          "uci": "c7c5",
+          "san": "c5",
+          "white": 107322857,
+          "draws": 8691704,
+          "black": 110089449,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense"
+          }
+        },
+        {
+          "uci": "e7e6",
+          "san": "e6",
+          "white": 60397175,
+          "draws": 5088302,
+          "black": 60889180,
+          "opening": {
+            "eco": "C00",
+            "name": "French Defense"
+          }
+        },
+        {
+          "uci": "d7d5",
+          "san": "d5",
+          "white": 58498266,
+          "draws": 4921581,
+          "black": 56359871,
+          "opening": {
+            "eco": "B01",
+            "name": "Scandinavian Defense"
+          }
+        },
+        {
+          "uci": "c7c6",
+          "san": "c6",
+          "white": 41654033,
+          "draws": 3678782,
+          "black": 43258604,
+          "opening": {
+            "eco": "B10",
+            "name": "Caro-Kann Defense"
+          }
+        },
+        {
+          "uci": "d7d6",
+          "san": "d6",
+          "white": 20245676,
+          "draws": 1649196,
+          "black": 19141127,
+          "opening": {
+            "eco": "B00",
+            "name": "Pirc Defense"
+          }
+        },
+        {
+          "uci": "g7g6",
+          "san": "g6",
+          "white": 18547006,
+          "draws": 1543917,
+          "black": 17837931,
+          "opening": {
+            "eco": "B06",
+            "name": "Modern Defense"
+          }
+        },
+        {
+          "uci": "b7b6",
+          "san": "b6",
+          "white": 13839046,
+          "draws": 1055433,
+          "black": 12845666,
+          "opening": {
+            "eco": "B00",
+            "name": "Owen Defense"
+          }
+        },
+        {
+          "uci": "b8c6",
+          "san": "Nc6",
+          "white": 9094550,
+          "draws": 677959,
+          "black": 8148085,
+          "opening": {
+            "eco": "B00",
+            "name": "Nimzowitsch Defense"
+          }
+        },
+        {
+          "uci": "g8f6",
+          "san": "Nf6",
+          "white": 7195115,
+          "draws": 568566,
+          "black": 7086574,
+          "opening": {
+            "eco": "B02",
+            "name": "Alekhine Defense"
+          }
+        },
+        {
+          "uci": "a7a6",
+          "san": "a6",
+          "white": 1857473,
+          "draws": 135505,
+          "black": 1662705,
+          "opening": {
+            "eco": "B00",
+            "name": "St. George Defense"
+          }
+        },
+        {
+          "uci": "f7f5",
+          "san": "f5",
+          "white": 1257135,
+          "draws": 77458,
+          "black": 1119816,
+          "opening": {
+            "eco": "B00",
+            "name": "Duras Gambit"
+          }
+        },
+        {
+          "uci": "a7a5",
+          "san": "a5",
+          "white": 701071,
+          "draws": 50843,
+          "black": 495516,
+          "opening": {
+            "eco": "B00",
+            "name": "Ware Defense"
+          }
+        },
+        {
+          "uci": "g7g5",
+          "san": "g5",
+          "white": 650228,
+          "draws": 37977,
+          "black": 552498,
+          "opening": {
+            "eco": "B00",
+            "name": "Borg Defense"
+          }
+        },
+        {
+          "uci": "h7h5",
+          "san": "h5",
+          "white": 534016,
+          "draws": 36252,
+          "black": 405613,
+          "opening": {
+            "eco": "B00",
+            "name": "Goldsmith Defense"
+          }
+        },
+        {
+          "uci": "h7h6",
+          "san": "h6",
+          "white": 496714,
+          "draws": 36920,
+          "black": 410270,
+          "opening": {
+            "eco": "B00",
+            "name": "Carr Defense"
+          }
+        },
+        {
+          "uci": "f7f6",
+          "san": "f6",
+          "white": 494722,
+          "draws": 30769,
+          "black": 325220,
+          "opening": {
+            "eco": "B00",
+            "name": "Barnes Defense"
+          }
+        },
+        {
+          "uci": "b7b5",
+          "san": "b5",
+          "white": 304719,
+          "draws": 19273,
+          "black": 192045,
+          "opening": null
+        },
+        {
+          "uci": "g8h6",
+          "san": "Nh6",
+          "white": 65638,
+          "draws": 4074,
+          "black": 42330,
+          "opening": {
+            "eco": "B00",
+            "name": "Hippopotamus Defense"
+          }
+        },
+        {
+          "uci": "b8a6",
+          "san": "Na6",
+          "white": 61887,
+          "draws": 4338,
+          "black": 31617,
+          "opening": {
+            "eco": "B00",
+            "name": "Lemming Defense"
+          }
+        }
+      ]
+    },
+    "e2e4,c7c5": {
+      "white": 107294453,
+      "draws": 8668673,
+      "black": 109823666,
+      "opening": {
+        "eco": "B20",
+        "name": "Sicilian Defense"
+      },
+      "moves": [
+        {
+          "uci": "g1f3",
+          "san": "Nf3",
+          "white": 56753135,
+          "draws": 4695570,
+          "black": 56635717,
+          "opening": {
+            "eco": "B27",
+            "name": "Sicilian Defense"
+          }
+        },
+        {
+          "uci": "f1c4",
+          "san": "Bc4",
+          "white": 13940052,
+          "draws": 1119739,
+          "black": 15652651,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Bowdler Attack"
+          }
+        },
+        {
+          "uci": "d2d4",
+          "san": "d4",
+          "white": 8154553,
+          "draws": 602850,
+          "black": 8252228,
+          "opening": {
+            "eco": "B21",
+            "name": "Sicilian Defense: Smith-Morra Gambit"
+          }
+        },
+        {
+          "uci": "b1c3",
+          "san": "Nc3",
+          "white": 7584232,
+          "draws": 610517,
+          "black": 7676482,
+          "opening": {
+            "eco": "B23",
+            "name": "Sicilian Defense: Closed"
+          }
+        },
+        {
+          "uci": "c2c3",
+          "san": "c3",
+          "white": 5904002,
+          "draws": 465244,
+          "black": 5501903,
+          "opening": {
+            "eco": "B22",
+            "name": "Sicilian Defense: Alapin Variation"
+          }
+        },
+        {
+          "uci": "f2f4",
+          "san": "f4",
+          "white": 5759020,
+          "draws": 385493,
+          "black": 5716161,
+          "opening": {
+            "eco": "B21",
+            "name": "Sicilian Defense: McDonnell Attack"
+          }
+        },
+        {
+          "uci": "d2d3",
+          "san": "d3",
+          "white": 2652471,
+          "draws": 241511,
+          "black": 2912792,
+          "opening": null
+        },
+        {
+          "uci": "c2c4",
+          "san": "c4",
+          "white": 1514649,
+          "draws": 146134,
+          "black": 1721302,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Staunton-Cochrane Variation"
+          }
+        },
+        {
+          "uci": "d1f3",
+          "san": "Qf3",
+          "white": 758433,
+          "draws": 61383,
+          "black": 913284,
+          "opening": null
+        },
+        {
+          "uci": "e4e5",
+          "san": "e5",
+          "white": 646538,
+          "draws": 55152,
+          "black": 796032,
+          "opening": null
+        },
+        {
+          "uci": "b2b4",
+          "san": "b4",
+          "white": 676175,
+          "draws": 42557,
+          "black": 658087,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Wing Gambit"
+          }
+        },
+        {
+          "uci": "a2a3",
+          "san": "a3",
+          "white": 580594,
+          "draws": 42591,
+          "black": 590020,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Mengarini Variation"
+          }
+        },
+        {
+          "uci": "d1h5",
+          "san": "Qh5",
+          "white": 447873,
+          "draws": 37133,
+          "black": 636979,
+          "opening": null
+        },
+        {
+          "uci": "b2b3",
+          "san": "b3",
+          "white": 512008,
+          "draws": 41508,
+          "black": 541132,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Czerniak Attack"
+          }
+        },
+        {
+          "uci": "g2g3",
+          "san": "g3",
+          "white": 514433,
+          "draws": 44127,
+          "black": 502859,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Lasker-Dunne Attack"
+          }
+        },
+        {
+          "uci": "f1b5",
+          "san": "Bb5",
+          "white": 181203,
+          "draws": 15895,
+          "black": 263922,
+          "opening": null
+        },
+        {
+          "uci": "g1e2",
+          "san": "Ne2",
+          "white": 194229,
+          "draws": 15557,
+          "black": 182498,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Keres Variation"
+          }
+        },
+        {
+          "uci": "f2f3",
+          "san": "f3",
+          "white": 120083,
+          "draws": 11263,
+          "black": 174729,
+          "opening": null
+        },
+        {
+          "uci": "f1e2",
+          "san": "Be2",
+          "white": 123107,
+          "draws": 10546,
+          "black": 130607,
+          "opening": null
+        },
+        {
+          "uci": "h2h3",
+          "san": "h3",
+          "white": 90830,
+          "draws": 7963,
+          "black": 100917,
+          "opening": null
+        },
+        {
+          "uci": "f1d3",
+          "san": "Bd3",
+          "white": 51476,
+          "draws": 4215,
+          "black": 64074,
+          "opening": null
+        },
+        {
+          "uci": "a2a4",
+          "san": "a4",
+          "white": 39394,
+          "draws": 3316,
+          "black": 47823,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Myers Attack, with a4"
+          }
+        },
+        {
+          "uci": "d1e2",
+          "san": "Qe2",
+          "white": 25457,
+          "draws": 1931,
+          "black": 31279,
+          "opening": null
+        },
+        {
+          "uci": "h2h4",
+          "san": "h4",
+          "white": 24422,
+          "draws": 2021,
+          "black": 30480,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Myers Attack, with h4"
+          }
+        },
+        {
+          "uci": "g2g4",
+          "san": "g4",
+          "white": 12704,
+          "draws": 1097,
+          "black": 19086,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Grob Variation"
+          }
+        },
+        {
+          "uci": "b1a3",
+          "san": "Na3",
+          "white": 10805,
+          "draws": 994,
+          "black": 18604,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Kronberger Variation"
+          }
+        },
+        {
+          "uci": "g1h3",
+          "san": "Nh3",
+          "white": 8388,
+          "draws": 804,
+          "black": 16132,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Brick Variation"
+          }
+        },
+        {
+          "uci": "d1g4",
+          "san": "Qg4",
+          "white": 6085,
+          "draws": 708,
+          "black": 17905,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Amazon Attack"
+          }
+        },
+        {
+          "uci": "e1e2",
+          "san": "Ke2",
+          "white": 7693,
+          "draws": 783,
+          "black": 13802,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: King David's Opening"
+          }
+        },
+        {
+          "uci": "f1a6",
+          "san": "Ba6",
+          "white": 409,
+          "draws": 71,
+          "black": 4179,
+          "opening": null
+        }
+      ]
+    },
+    "e2e4,e7e5,g1f3": {
+      "white": 194656120,
+      "draws": 15491361,
+      "black": 170927373,
+      "opening": {
+        "eco": "C40",
+        "name": "King's Knight Opening"
+      },
+      "moves": [
+        {
+          "uci": "b8c6",
+          "san": "Nc6",
+          "white": 123814854,
+          "draws": 9965297,
+          "black": 109116053,
+          "opening": {
+            "eco": "C44",
+            "name": "King's Knight Opening: Normal Variation"
+          }
+        },
+        {
+          "uci": "d7d6",
+          "san": "d6",
+          "white": 32545433,
+          "draws": 2754635,
+          "black": 28289990,
+          "opening": {
+            "eco": "C41",
+            "name": "Philidor Defense"
+          }
+        },
+        {
+          "uci": "g8f6",
+          "san": "Nf6",
+          "white": 20387085,
+          "draws": 1573113,
+          "black": 18492992,
+          "opening": {
+            "eco": "C42",
+            "name": "Petrov's Defense"
+          }
+        },
+        {
+          "uci": "f8c5",
+          "san": "Bc5",
+          "white": 5491049,
+          "draws": 353821,
+          "black": 4663533,
+          "opening": {
+            "eco": "C40",
+            "name": "King's Pawn Game: Busch-Gass Gambit"
+          }
+        },
+        {
+          "uci": "d8f6",
+          "san": "Qf6",
+          "white": 3924777,
+          "draws": 295911,
+          "black": 3440261,
+          "opening": {
+            "eco": "C40",
+            "name": "King's Pawn Game: McConnell Defense"
+          }
+        },
+        {
+          "uci": "d7d5",
+          "san": "d5",
+          "white": 3191311,
+          "draws": 228977,
+          "black": 3147291,
+          "opening": {
+            "eco": "C40",
+            "name": "Elephant Gambit"
+          }
+        },
+        {
+          "uci": "f7f5",
+          "san": "f5",
+          "white": 1303846,
+          "draws": 81183,
+          "black": 1259389,
+          "opening": {
+            "eco": "C40",
+            "name": "Latvian Gambit"
+          }
+        },
+        {
+          "uci": "f7f6",
+          "san": "f6",
+          "white": 1402182,
+          "draws": 79823,
+          "black": 759023,
+          "opening": {
+            "eco": "C40",
+            "name": "King's Pawn Game: Damiano Defense"
+          }
+        },
+        {
+          "uci": "f8d6",
+          "san": "Bd6",
+          "white": 732970,
+          "draws": 44905,
+          "black": 515268,
+          "opening": null
+        },
+        {
+          "uci": "c7c6",
+          "san": "c6",
+          "white": 460024,
+          "draws": 30090,
+          "black": 353351,
+          "opening": {
+            "eco": "C40",
+            "name": "King's Pawn Game: Gunderam Gambit"
+          }
+        },
+        {
+          "uci": "d8e7",
+          "san": "Qe7",
+          "white": 371438,
+          "draws": 25726,
+          "black": 304160,
+          "opening": {
+            "eco": "C40",
+            "name": "Gunderam Defense"
+          }
+        },
+        {
+          "uci": "b7b6",
+          "san": "b6",
+          "white": 162501,
+          "draws": 9347,
+          "black": 105062,
+          "opening": null
+        },
+        {
+          "uci": "c7c5",
+          "san": "c5",
+          "white": 152776,
+          "draws": 9600,
+          "black": 101302,
+          "opening": {
+            "eco": "B27",
+            "name": "Sicilian Defense: Jalalabad Variation"
+          }
+        },
+        {
+          "uci": "g7g6",
+          "san": "g6",
+          "white": 135698,
+          "draws": 8706,
+          "black": 89694,
+          "opening": null
+        },
+        {
+          "uci": "f8b4",
+          "san": "Bb4",
+          "white": 146563,
+          "draws": 7527,
+          "black": 70949,
+          "opening": null
+        },
+        {
+          "uci": "h7h6",
+          "san": "h6",
+          "white": 95661,
+          "draws": 6120,
+          "black": 62701,
+          "opening": null
+        },
+        {
+          "uci": "a7a6",
+          "san": "a6",
+          "white": 80824,
+          "draws": 5020,
+          "black": 55237,
+          "opening": null
+        },
+        {
+          "uci": "f8e7",
+          "san": "Be7",
+          "white": 53194,
+          "draws": 3256,
+          "black": 32975,
+          "opening": null
+        },
+        {
+          "uci": "g8e7",
+          "san": "Ne7",
+          "white": 29257,
+          "draws": 1550,
+          "black": 16591,
+          "opening": null
+        },
+        {
+          "uci": "g7g5",
+          "san": "g5",
+          "white": 25985,
+          "draws": 1081,
+          "black": 9754,
+          "opening": null
+        },
+        {
+          "uci": "g8h6",
+          "san": "Nh6",
+          "white": 26124,
+          "draws": 1106,
+          "black": 7976,
+          "opening": null
+        },
+        {
+          "uci": "h7h5",
+          "san": "h5",
+          "white": 19501,
+          "draws": 998,
+          "black": 10359,
+          "opening": null
+        },
+        {
+          "uci": "d8h4",
+          "san": "Qh4",
+          "white": 26398,
+          "draws": 715,
+          "black": 3166,
+          "opening": null
+        },
+        {
+          "uci": "e8e7",
+          "san": "Ke7",
+          "white": 18514,
+          "draws": 764,
+          "black": 5880,
+          "opening": null
+        },
+        {
+          "uci": "a7a5",
+          "san": "a5",
+          "white": 15241,
+          "draws": 810,
+          "black": 6932,
+          "opening": null
+        },
+        {
+          "uci": "d8g5",
+          "san": "Qg5",
+          "white": 18464,
+          "draws": 385,
+          "black": 1623,
+          "opening": null
+        },
+        {
+          "uci": "b8a6",
+          "san": "Na6",
+          "white": 11078,
+          "draws": 411,
+          "black": 2512,
+          "opening": null
+        },
+        {
+          "uci": "b7b5",
+          "san": "b5",
+          "white": 8676,
+          "draws": 348,
+          "black": 2802,
+          "opening": null
+        },
+        {
+          "uci": "f8a3",
+          "san": "Ba3",
+          "white": 4696,
+          "draws": 136,
+          "black": 547,
+          "opening": null
+        }
+      ]
+    },
+    "e2e4,e7e5,g1f3,b8c6,f1c4": {
+      "white": 58076723,
+      "draws": 4399067,
+      "black": 52028942,
+      "opening": {
+        "eco": "C50",
+        "name": "Italian Game"
+      },
+      "moves": [
+        {
+          "uci": "f8c5",
+          "san": "Bc5",
+          "white": 18668579,
+          "draws": 1478599,
+          "black": 17625439,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Giuoco Piano"
+          }
+        },
+        {
+          "uci": "g8f6",
+          "san": "Nf6",
+          "white": 17042689,
+          "draws": 1189456,
+          "black": 14822422,
+          "opening": {
+            "eco": "C55",
+            "name": "Italian Game: Two Knights Defense"
+          }
+        },
+        {
+          "uci": "h7h6",
+          "san": "h6",
+          "white": 9917956,
+          "draws": 791088,
+          "black": 8201752,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Anti-Fried Liver Defense"
+          }
+        },
+        {
+          "uci": "d7d6",
+          "san": "d6",
+          "white": 4160180,
+          "draws": 339047,
+          "black": 3604813,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Paris Defense"
+          }
+        },
+        {
+          "uci": "c6d4",
+          "san": "Nd4",
+          "white": 2800713,
+          "draws": 217021,
+          "black": 2931469,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Blackburne-Kostić Gambit"
+          }
+        },
+        {
+          "uci": "f8e7",
+          "san": "Be7",
+          "white": 1867681,
+          "draws": 165074,
+          "black": 1880461,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Hungarian Defense"
+          }
+        },
+        {
+          "uci": "f7f5",
+          "san": "f5",
+          "white": 1125418,
+          "draws": 70648,
+          "black": 1262977,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Rousseau Gambit"
+          }
+        },
+        {
+          "uci": "f7f6",
+          "san": "f6",
+          "white": 545205,
+          "draws": 31037,
+          "black": 309355,
+          "opening": null
+        },
+        {
+          "uci": "a7a6",
+          "san": "a6",
+          "white": 394135,
+          "draws": 23697,
+          "black": 282987,
+          "opening": null
+        },
+        {
+          "uci": "d8f6",
+          "san": "Qf6",
+          "white": 327158,
+          "draws": 23234,
+          "black": 281879,
+          "opening": null
+        },
+        {
+          "uci": "g7g6",
+          "san": "g6",
+          "white": 185445,
+          "draws": 13148,
+          "black": 155993,
+          "opening": null
+        },
+        {
+          "uci": "f8b4",
+          "san": "Bb4",
+          "white": 181387,
+          "draws": 10977,
+          "black": 136474,
+          "opening": null
+        },
+        {
+          "uci": "g8h6",
+          "san": "Nh6",
+          "white": 159875,
+          "draws": 7781,
+          "black": 79912,
+          "opening": null
+        },
+        {
+          "uci": "c6a5",
+          "san": "Na5",
+          "white": 133796,
+          "draws": 7868,
+          "black": 88521,
+          "opening": null
+        },
+        {
+          "uci": "f8d6",
+          "san": "Bd6",
+          "white": 111498,
+          "draws": 7247,
+          "black": 87693,
+          "opening": null
+        },
+        {
+          "uci": "d7d5",
+          "san": "d5",
+          "white": 121805,
+          "draws": 5681,
+          "black": 67255,
+          "opening": null
+        },
+        {
+          "uci": "b7b6",
+          "san": "b6",
+          "white": 96892,
+          "draws": 5186,
+          "black": 70186,
+          "opening": null
+        },
+        {
+          "uci": "g8e7",
+          "san": "Nge7",
+          "white": 81230,
+          "draws": 4786,
+          "black": 57659,
+          "opening": null
+        },
+        {
+          "uci": "d8e7",
+          "san": "Qe7",
+          "white": 81034,
+          "draws": 4175,
+          "black": 43709,
+          "opening": null
+        },
+        {
+          "uci": "h7h5",
+          "san": "h5",
+          "white": 19472,
+          "draws": 1138,
+          "black": 12224,
+          "opening": null
+        },
+        {
+          "uci": "g7g5",
+          "san": "g5",
+          "white": 11916,
+          "draws": 597,
+          "black": 10826,
+          "opening": null
+        },
+        {
+          "uci": "b7b5",
+          "san": "b5",
+          "white": 14590,
+          "draws": 483,
+          "black": 4704,
+          "opening": null
+        },
+        {
+          "uci": "a7a5",
+          "san": "a5",
+          "white": 7748,
+          "draws": 382,
+          "black": 4500,
+          "opening": null
+        },
+        {
+          "uci": "c6b4",
+          "san": "Nb4",
+          "white": 5961,
+          "draws": 179,
+          "black": 1542,
+          "opening": null
+        },
+        {
+          "uci": "e8e7",
+          "san": "Ke7",
+          "white": 3647,
+          "draws": 164,
+          "black": 1494,
+          "opening": null
+        },
+        {
+          "uci": "c6e7",
+          "san": "Nce7",
+          "white": 3265,
+          "draws": 142,
+          "black": 1273,
+          "opening": null
+        },
+        {
+          "uci": "d8g5",
+          "san": "Qg5",
+          "white": 3397,
+          "draws": 90,
+          "black": 495,
+          "opening": null
+        },
+        {
+          "uci": "d8h4",
+          "san": "Qh4",
+          "white": 1606,
+          "draws": 46,
+          "black": 165,
+          "opening": null
+        },
+        {
+          "uci": "c6b8",
+          "san": "Nb8",
+          "white": 1104,
+          "draws": 45,
+          "black": 375,
+          "opening": null
+        },
+        {
+          "uci": "a8b8",
+          "san": "Rb8",
+          "white": 773,
+          "draws": 30,
+          "black": 263,
+          "opening": null
+        }
+      ]
+    },
+    "e2e4,e7e5,g1f3,b8c6,f1c4,f8c5,d2d3": {
+      "white": 4245321,
+      "draws": 376117,
+      "black": 4292411,
+      "opening": {
+        "eco": "C50",
+        "name": "Italian Game: Giuoco Pianissimo"
+      },
+      "moves": [
+        {
+          "uci": "g8f6",
+          "san": "Nf6",
+          "white": 1758696,
+          "draws": 152446,
+          "black": 1740072,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Giuoco Pianissimo, Normal"
+          }
+        },
+        {
+          "uci": "h7h6",
+          "san": "h6",
+          "white": 1130300,
+          "draws": 112401,
+          "black": 1180366,
+          "opening": null
+        },
+        {
+          "uci": "d7d6",
+          "san": "d6",
+          "white": 1064186,
+          "draws": 91845,
+          "black": 1128340,
+          "opening": null
+        },
+        {
+          "uci": "g8e7",
+          "san": "Nge7",
+          "white": 63381,
+          "draws": 4223,
+          "black": 58971,
+          "opening": null
+        },
+        {
+          "uci": "a7a6",
+          "san": "a6",
+          "white": 46083,
+          "draws": 3381,
+          "black": 42465,
+          "opening": null
+        },
+        {
+          "uci": "d8f6",
+          "san": "Qf6",
+          "white": 39644,
+          "draws": 2896,
+          "black": 37698,
+          "opening": null
+        },
+        {
+          "uci": "c6d4",
+          "san": "Nd4",
+          "white": 36138,
+          "draws": 2288,
+          "black": 24713,
+          "opening": null
+        },
+        {
+          "uci": "f7f6",
+          "san": "f6",
+          "white": 24148,
+          "draws": 1679,
+          "black": 16265,
+          "opening": null
+        },
+        {
+          "uci": "f7f5",
+          "san": "f5",
+          "white": 19910,
+          "draws": 1093,
+          "black": 20389,
+          "opening": {
+            "eco": "C50",
+            "name": "Italian Game: Giuoco Pianissimo, Lucchini Gambit"
+          }
+        },
+        {
+          "uci": "c6a5",
+          "san": "Na5",
+          "white": 15436,
+          "draws": 1208,
+          "black": 12998,
+          "opening": null
+        },
+        {
+          "uci": "g8h6",
+          "san": "Nh6",
+          "white": 10408,
+          "draws": 629,
+          "black": 7437,
+          "opening": null
+        },
+        {
+          "uci": "c5f2",
+          "san": "Bxf2+",
+          "white": 9689,
+          "draws": 438,
+          "black": 4551,
+          "opening": null
+        },
+        {
+          "uci": "d7d5",
+          "san": "d5",
+          "white": 6304,
+          "draws": 345,
+          "black": 4127,
+          "opening": null
+        },
+        {
+          "uci": "d8e7",
+          "san": "Qe7",
+          "white": 4124,
+          "draws": 251,
+          "black": 2992,
+          "opening": null
+        },
+        {
+          "uci": "b7b6",
+          "san": "b6",
+          "white": 3381,
+          "draws": 192,
+          "black": 2105,
+          "opening": null
+        },
+        {
+          "uci": "a7a5",
+          "san": "a5",
+          "white": 2202,
+          "draws": 184,
+          "black": 2236,
+          "opening": null
+        },
+        {
+          "uci": "h7h5",
+          "san": "h5",
+          "white": 2481,
+          "draws": 136,
+          "black": 1733,
+          "opening": null
+        },
+        {
+          "uci": "c5b6",
+          "san": "Bb6",
+          "white": 2057,
+          "draws": 135,
+          "black": 1709,
+          "opening": null
+        },
+        {
+          "uci": "c5b4",
+          "san": "Bb4+",
+          "white": 1354,
+          "draws": 71,
+          "black": 561,
+          "opening": null
+        },
+        {
+          "uci": "c5e7",
+          "san": "Be7",
+          "white": 797,
+          "draws": 60,
+          "black": 594,
+          "opening": null
+        },
+        {
+          "uci": "c5d4",
+          "san": "Bd4",
+          "white": 856,
+          "draws": 59,
+          "black": 483,
+          "opening": null
+        },
+        {
+          "uci": "b7b5",
+          "san": "b5",
+          "white": 743,
+          "draws": 47,
+          "black": 436,
+          "opening": null
+        },
+        {
+          "uci": "g7g6",
+          "san": "g6",
+          "white": 693,
+          "draws": 38,
+          "black": 371,
+          "opening": null
+        },
+        {
+          "uci": "g7g5",
+          "san": "g5",
+          "white": 546,
+          "draws": 19,
+          "black": 219,
+          "opening": null
+        },
+        {
+          "uci": "c6b4",
+          "san": "Nb4",
+          "white": 593,
+          "draws": 10,
+          "black": 151,
+          "opening": null
+        },
+        {
+          "uci": "c6e7",
+          "san": "Nce7",
+          "white": 311,
+          "draws": 10,
+          "black": 197,
+          "opening": null
+        },
+        {
+          "uci": "d8h4",
+          "san": "Qh4",
+          "white": 330,
+          "draws": 6,
+          "black": 29,
+          "opening": null
+        },
+        {
+          "uci": "c5d6",
+          "san": "Bd6",
+          "white": 109,
+          "draws": 10,
+          "black": 59,
+          "opening": null
+        },
+        {
+          "uci": "c5f8",
+          "san": "Bf8",
+          "white": 84,
+          "draws": 4,
+          "black": 45,
+          "opening": null
+        },
+        {
+          "uci": "d8g5",
+          "san": "Qg5",
+          "white": 121,
+          "draws": 1,
+          "black": 10,
+          "opening": null
+        }
+      ]
+    }
+  },
+  "masters": {
+    "e2e4,c7c5": {
+      "white": 194269,
+      "draws": 273851,
+      "black": 159166,
+      "opening": {
+        "eco": "B20",
+        "name": "Sicilian Defense"
+      },
+      "moves": [
+        {
+          "uci": "g1f3",
+          "san": "Nf3",
+          "white": 162059,
+          "draws": 229527,
+          "black": 127951,
+          "opening": {
+            "eco": "B27",
+            "name": "Sicilian Defense"
+          }
+        },
+        {
+          "uci": "b1c3",
+          "san": "Nc3",
+          "white": 14644,
+          "draws": 18821,
+          "black": 13460,
+          "opening": {
+            "eco": "B23",
+            "name": "Sicilian Defense: Closed"
+          }
+        },
+        {
+          "uci": "c2c3",
+          "san": "c3",
+          "white": 11039,
+          "draws": 17413,
+          "black": 10746,
+          "opening": {
+            "eco": "B22",
+            "name": "Sicilian Defense: Alapin Variation"
+          }
+        },
+        {
+          "uci": "d2d4",
+          "san": "d4",
+          "white": 922,
+          "draws": 1435,
+          "black": 1247,
+          "opening": {
+            "eco": "B21",
+            "name": "Sicilian Defense: Smith-Morra Gambit"
+          }
+        },
+        {
+          "uci": "d2d3",
+          "san": "d3",
+          "white": 1085,
+          "draws": 1108,
+          "black": 1027,
+          "opening": null
+        },
+        {
+          "uci": "b2b3",
+          "san": "b3",
+          "white": 999,
+          "draws": 1059,
+          "black": 1065,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Czerniak Attack"
+          }
+        },
+        {
+          "uci": "g1e2",
+          "san": "Ne2",
+          "white": 1093,
+          "draws": 1105,
+          "black": 766,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Keres Variation"
+          }
+        },
+        {
+          "uci": "f2f4",
+          "san": "f4",
+          "white": 765,
+          "draws": 1041,
+          "black": 919,
+          "opening": {
+            "eco": "B21",
+            "name": "Sicilian Defense: McDonnell Attack"
+          }
+        },
+        {
+          "uci": "g2g3",
+          "san": "g3",
+          "white": 546,
+          "draws": 654,
+          "black": 555,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Lasker-Dunne Attack"
+          }
+        },
+        {
+          "uci": "c2c4",
+          "san": "c4",
+          "white": 324,
+          "draws": 526,
+          "black": 566,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Staunton-Cochrane Variation"
+          }
+        },
+        {
+          "uci": "f1e2",
+          "san": "Be2",
+          "white": 248,
+          "draws": 513,
+          "black": 154,
+          "opening": null
+        },
+        {
+          "uci": "b2b4",
+          "san": "b4",
+          "white": 195,
+          "draws": 227,
+          "black": 287,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Wing Gambit"
+          }
+        },
+        {
+          "uci": "a2a3",
+          "san": "a3",
+          "white": 137,
+          "draws": 233,
+          "black": 220,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Mengarini Variation"
+          }
+        },
+        {
+          "uci": "b1a3",
+          "san": "Na3",
+          "white": 140,
+          "draws": 117,
+          "black": 106,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Kronberger Variation"
+          }
+        },
+        {
+          "uci": "f1c4",
+          "san": "Bc4",
+          "white": 48,
+          "draws": 44,
+          "black": 71,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Bowdler Attack"
+          }
+        },
+        {
+          "uci": "a2a4",
+          "san": "a4",
+          "white": 12,
+          "draws": 8,
+          "black": 9,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Myers Attack, with a4"
+          }
+        },
+        {
+          "uci": "h2h3",
+          "san": "h3",
+          "white": 7,
+          "draws": 16,
+          "black": 4,
+          "opening": null
+        },
+        {
+          "uci": "d1h5",
+          "san": "Qh5",
+          "white": 3,
+          "draws": 1,
+          "black": 7,
+          "opening": null
+        },
+        {
+          "uci": "h2h4",
+          "san": "h4",
+          "white": 3,
+          "draws": 0,
+          "black": 1,
+          "opening": {
+            "eco": "B20",
+            "name": "Sicilian Defense: Myers Attack, with h4"
+          }
+        },
+        {
+          "uci": "d1e2",
+          "san": "Qe2",
+          "white": 0,
+          "draws": 1,
+          "black": 3,
+          "opening": null
+        },
+        {
+          "uci": "e4e5",
+          "san": "e5",
+          "white": 0,
+          "draws": 1,
+          "black": 2,
+          "opening": null
+        },
+        {
+          "uci": "f1b5",
+          "san": "Bb5",
+          "white": 0,
+          "draws": 1,
+          "black": 0,
+          "opening": null
+        }
+      ]
+    }
+  }
+}
