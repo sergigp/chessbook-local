@@ -38,6 +38,8 @@ export const PracticeState = z.object({
   cleanMoveIds: z.array(z.string()),
   /** cards answered correctly at some point this session (auto-played in lines-once-per-session) */
   correctMoveIds: z.array(z.string()),
+  /** move ids re-queued for a retry this session, once per re-queue (capped at MAX_RETRIES per card) */
+  retriedMoveIds: z.array(z.string()).default([]),
   correct: z.number().int().min(0),
   wrong: z.number().int().min(0),
   lastResult: AnswerResult.optional(),

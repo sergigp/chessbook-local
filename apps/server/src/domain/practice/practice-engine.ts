@@ -64,6 +64,7 @@ export function startPractice(
     board: { repertoireId: scope.repertoireId, side: scope.side, line: [] },
     pending: [...queue],
     gradedMoveIds: [],
+    retriedMoveIds: [],
     cleanMoveIds: [],
     correctMoveIds: [],
     correct: 0,
@@ -132,6 +133,9 @@ export function nextDueAt(
     .at(0);
 }
 
+/** A failed card is re-asked at the end of the session at most this many times. */
+export const MAX_RETRIES = 2;
+
 export function gradeFor(prompt: PracticePrompt): SrsGrade {
   if (prompt.wrongAttempts >= 2 || prompt.hintLevel >= 2) return 'again';
   if (prompt.wrongAttempts === 1 || prompt.hintLevel === 1) return 'hard';
@@ -167,12 +171,14 @@ function success(
 ): AnswerOutcome {
   const grade = gradeFor(prompt);
   const firstInSession = !state.gradedMoveIds.includes(move.id);
-  const failed = prompt.wrongAttempts > 0 || prompt.hintLevel >= 2;
+  const retries = state.retriedMoveIds.filter((id) => id === move.id).length;
+  const failed = (prompt.wrongAttempts > 0 || prompt.hintLevel >= 2) && retries < MAX_RETRIES;
   const pending = state.pending.filter((card) => card.moveId !== move.id);
   const answered: PracticeState = {
     ...state,
     board: { ...state.board, line: [...state.board.line, move.uci] },
     pending: failed ? [...pending, { moveId: move.id, repertoireId: graph.repertoireId, retry: true }] : pending,
+    retriedMoveIds: failed ? [...state.retriedMoveIds, move.id] : state.retriedMoveIds,
     gradedMoveIds: union(state.gradedMoveIds, move.id),
     cleanMoveIds: firstInSession && grade === 'good' ? union(state.cleanMoveIds, move.id) : state.cleanMoveIds,
     correctMoveIds: union(state.correctMoveIds, move.id),

@@ -307,6 +307,23 @@ describe('practice routes', () => {
     });
   });
 
+  it('should stop re-asking a card after two retries', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, 'white', 'white', [['e2e4']]);
+    const app = practiceApp(db);
+    await post(app, '/sessions', {});
+
+    const statuses: string[] = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await post(app, '/sessions/id-1/hint');
+      await post(app, '/sessions/id-1/hint');
+      const step = await post(app, '/sessions/id-1/answers', { uci: 'e2e4' });
+      statuses.push((step.body as { status: string }).status);
+    }
+
+    expect(statuses).toEqual(['prompt', 'prompt', 'done']);
+  });
+
   it('should resume the current step', async () => {
     const db = await testDatabase();
     await seedRepertoire(db, 'white', 'white', [ONBOARDING]);
@@ -558,6 +575,7 @@ function practiceState(): PracticeState {
     gradedMoveIds: [],
     cleanMoveIds: [],
     correctMoveIds: [],
+    retriedMoveIds: [],
     correct: 0,
     wrong: 0,
   };

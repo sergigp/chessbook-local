@@ -45,6 +45,13 @@ describe('lichess study client', () => {
     expect(await client.fetchPgn(LichessStudy.parse('https://lichess.org/study/AbCd1234'))).toBeUndefined();
   });
 
+  it('should return nothing for a private study', async () => {
+    const { baseUrl } = await fakeLichess(403, 'Forbidden');
+    const client = createLichessStudyClient({ baseUrl });
+
+    expect(await client.fetchPgn(LichessStudy.parse('https://lichess.org/study/AbCd1234'))).toBeUndefined();
+  });
+
   it('should fail on a server error', async () => {
     const { baseUrl } = await fakeLichess(500, 'boom');
     const client = createLichessStudyClient({ baseUrl });

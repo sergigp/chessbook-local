@@ -19,7 +19,7 @@ export function createLichessStudyClient(options: LichessStudyClientOptions = {}
   return {
     fetchPgn: async (study) => {
       const response = await doFetch(`${baseUrl}${studyPath(study)}`, { headers: headers(options.token) });
-      if (response.status === 404) return undefined;
+      if (response.status === 404 || response.status === 403) return undefined;
       if (!response.ok) throw new Error(`Lichess study export failed with status ${response.status}`);
       return response.text();
     },
