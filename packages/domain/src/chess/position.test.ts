@@ -43,6 +43,37 @@ describe('position', () => {
     expect(playLine(['e2e4', 'e2e4'] as Uci[])).toBeUndefined();
   });
 
+  it('should drop castling rights once the king moves', () => {
+    expect(epdAfterLine(['e2e4', 'e7e5', 'e1e2'] as Uci[])).toEqual(
+      'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPPKPPP/RNBQ1BNR b kq -',
+    );
+  });
+
+  it('should play and list promotions', () => {
+    const epd = toEpd('8/P7/8/8/8/8/8/k6K w - - 0 1') as Epd;
+    expect(legalUcis(epd).filter((uci) => uci.startsWith('a7'))).toEqual(['a7a8q', 'a7a8r', 'a7a8b', 'a7a8n']);
+    expect(playUci(epd, 'a7a8n')?.san).toEqual('a8=N');
+    expect(playSan(epd, 'a8=Q+')?.uci).toEqual('a7a8q');
+  });
+
+  it('should play a line from a given position', () => {
+    const from = epdAfterLine(['e2e4'] as Uci[]) as Epd;
+    expect(playLine(['e7e5'] as Uci[], from)?.map((move) => move.san)).toEqual(['e5']);
+  });
+
+  it('should fail on invalid input', () => {
+    expect(toEpd('not a fen')).toBeUndefined();
+    expect(toEpd('8/8/8/8/8/8/8/8 w - - 0 1')).toBeUndefined();
+    expect(playUci(START_EPD, 'nonsense')).toBeUndefined();
+    expect(playSan(START_EPD, 'Ke2')).toBeUndefined();
+    expect(epdAfterLine(['e2e5'] as Uci[])).toBeUndefined();
+    expect(legalUcis('garbage' as Epd)).toEqual([]);
+  });
+
+  it('should normalise a fen with surrounding whitespace', () => {
+    expect(toEpd('  rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR   w KQkq - 0 1 ')).toEqual(START_EPD);
+  });
+
   it('should list 20 legal moves at the start', () => {
     expect(legalUcis(START_EPD)).toHaveLength(20);
     expect(sideToMove(START_EPD)).toEqual('white');
