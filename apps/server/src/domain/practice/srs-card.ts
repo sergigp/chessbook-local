@@ -1,4 +1,4 @@
-import { createEmptyCard, fsrs, type Card, type State } from 'ts-fsrs';
+import { createEmptyCard, fsrs, Rating, type Card, type Grade, type State } from 'ts-fsrs';
 
 /** Spaced-repetition state of one own repertoire move. A move without a stored card is new and due now. */
 export interface SrsCard {
@@ -15,9 +15,13 @@ export interface SrsCard {
   readonly scheduledDays: number;
 }
 
+/** How well a move was recalled: Good (first try), Hard (one mistake or opening hint), Again (revealed or ≥2 mistakes). */
+export type SrsGrade = 'again' | 'hard' | 'good';
+
 export const DESIRED_RETENTION = 0.9;
 
-const scheduler = fsrs({ request_retention: DESIRED_RETENTION });
+/** No intra-day learning steps: a failed move is re-asked within the session instead (as chessbook does). */
+const scheduler = fsrs({ request_retention: DESIRED_RETENTION, enable_short_term: false });
 
 export function newSrsCard(moveId: string, now: Date): SrsCard {
   return fromFsrsCard(moveId, createEmptyCard(now));
@@ -25,6 +29,11 @@ export function newSrsCard(moveId: string, now: Date): SrsCard {
 
 export function isDue(card: SrsCard | undefined, now: Date): boolean {
   return card === undefined || new Date(card.dueAt) <= now;
+}
+
+/** Schedules the next review of a card after grading it. */
+export function reviewSrsCard(card: SrsCard, grade: SrsGrade, now: Date): SrsCard {
+  return fromFsrsCard(card.moveId, scheduler.next(toFsrsCard(card), now, toRating(grade)).card);
 }
 
 /** Probability of recalling the move now, 0 for never-reviewed cards. */
@@ -60,4 +69,19 @@ export function fromFsrsCard(moveId: string, card: Card): SrsCard {
     learningSteps: card.learning_steps,
     scheduledDays: card.scheduled_days,
   };
+}
+
+function toRating(grade: SrsGrade): Grade {
+  switch (grade) {
+    case 'again':
+      return Rating.Again;
+    case 'hard':
+      return Rating.Hard;
+    case 'good':
+      return Rating.Good;
+    default: {
+      const never: never = grade;
+      return never;
+    }
+  }
 }
