@@ -8,3 +8,4 @@ data/
 .claude/worktrees/
 # local sound samples: third-party audio, never committed
 apps/web/public/sounds/
+.playwright-mcp/
