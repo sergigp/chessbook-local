@@ -45,8 +45,9 @@ describe('board position', () => {
       moveKind(START_EPD, 'e2e4'),
       moveKind(scandinavian, 'e4d5'),
       moveKind(scandinavian, 'f1b5'),
+      moveKind('r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq -', 'e1g1'),
       moveKind(START_EPD, 'e2e5'),
-    ]).toEqual(['move', 'capture', 'check', undefined]);
+    ]).toEqual(['move', 'capture', 'check', 'castle', undefined]);
   });
 
   it('should compute the board after a move', () => {

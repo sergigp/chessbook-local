@@ -59,10 +59,11 @@ export function boardFenAfter(epd: string, uci: string): string | undefined {
 }
 
 /** Classifies a move for sound and highlight purposes. Undefined when illegal. */
-export function moveKind(epd: string, uci: string): 'move' | 'capture' | 'check' | undefined {
+export function moveKind(epd: string, uci: string): 'move' | 'capture' | 'castle' | 'check' | undefined {
   const played = playUci(epd as Epd, uci);
   if (!played) return undefined;
   if (played.san.includes('+') || played.san.includes('#')) return 'check';
+  if (played.san.startsWith('O-O')) return 'castle';
   return played.san.includes('x') ? 'capture' : 'move';
 }
 

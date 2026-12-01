@@ -1,5 +1,14 @@
-/** Every sound the app plays. Synthesized with WebAudio, no assets. */
-export type SoundKind = 'move' | 'capture' | 'check' | 'correct' | 'wrong' | 'session-complete';
+/**
+ * Every sound the app plays. Synthesized with WebAudio; piece sounds use the samples in `public/sounds/`
+ * (`move.mp3`, `capture.mp3`, `castle.mp3`, gitignored) when they are there.
+ */
+export type SoundKind = 'move' | 'capture' | 'castle' | 'check' | 'correct' | 'wrong' | 'session-complete';
+
+type SampleKind = 'move' | 'capture' | 'castle';
+
+const SAMPLE_KINDS: readonly SampleKind[] = ['move', 'capture', 'castle'];
+const samples = new Map<SampleKind, AudioBuffer>();
+let samplesLoaded: Promise<void> | undefined;
 
 let enabled = true;
 let context: AudioContext | undefined;
@@ -19,18 +28,50 @@ export function playSound(kind: SoundKind): void {
   const audio = audioContext();
   if (!audio) return;
   if (audio.state === 'suspended') void audio.resume().catch(() => undefined);
-  const now = audio.currentTime + 0.005;
-  SYNTHS[kind](audio, now);
+  samplesLoaded ??= loadSamples(audio);
+  void samplesLoaded.then(() => SYNTHS[kind](audio, audio.currentTime + 0.005));
+}
+
+/** Fetches and decodes the optional samples. Always resolves: a missing or broken file leaves the synth in place. */
+async function loadSamples(audio: AudioContext): Promise<void> {
+  await Promise.all(
+    SAMPLE_KINDS.map(async (kind) => {
+      try {
+        const response = await fetch(`/sounds/${kind}.mp3`);
+        if (!response.ok) return;
+        samples.set(kind, await audio.decodeAudioData(await response.arrayBuffer()));
+      } catch {
+        // no sample: the synthesized sound plays instead
+      }
+    }),
+  );
+}
+
+/** Plays the sample for a piece sound, or its synthesized stand-in. */
+function piece(audio: AudioContext, at: number, kind: SampleKind, synth: () => void): void {
+  const buffer = samples.get(kind);
+  if (!buffer) return synth();
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audio.destination);
+  source.start(at);
 }
 
 const SYNTHS: Record<SoundKind, (audio: AudioContext, at: number) => void> = {
-  move: (audio, at) => knock(audio, at, { frequency: 1500, gain: 0.5, decay: 0.07 }),
-  capture: (audio, at) => {
-    knock(audio, at, { frequency: 900, gain: 0.7, decay: 0.1 });
-    knock(audio, at + 0.035, { frequency: 1800, gain: 0.35, decay: 0.05 });
-  },
+  move: (audio, at) => piece(audio, at, 'move', () => place(audio, at)),
+  capture: (audio, at) =>
+    piece(audio, at, 'capture', () => {
+      thock(audio, at, { pitch: 150, gain: 0.8, decay: 0.11 });
+      knock(audio, at, { frequency: 3000, gain: 0.4, decay: 0.04 });
+      thock(audio, at + 0.04, { pitch: 260, gain: 0.35, decay: 0.06 });
+    }),
+  castle: (audio, at) =>
+    piece(audio, at, 'castle', () => {
+      place(audio, at);
+      place(audio, at + 0.09);
+    }),
   check: (audio, at) => {
-    knock(audio, at, { frequency: 1500, gain: 0.5, decay: 0.07 });
+    piece(audio, at, 'move', () => place(audio, at));
     tone(audio, at + 0.02, { frequency: 880, duration: 0.14, gain: 0.08, type: 'triangle' });
   },
   correct: (audio, at) => {
@@ -55,7 +96,27 @@ function audioContext(): AudioContext | undefined {
   return context;
 }
 
-/** A short filtered noise burst: a wooden piece landing on the board. */
+/** A piece set down on a wooden board: a low thud with a faint contact click. */
+function place(audio: AudioContext, at: number): void {
+  thock(audio, at, { pitch: 190, gain: 0.6, decay: 0.09 });
+  knock(audio, at, { frequency: 2200, gain: 0.18, decay: 0.025 });
+}
+
+/** The body of the hit: a sine that drops an octave and dies quickly, like struck wood. */
+function thock(audio: AudioContext, at: number, options: { pitch: number; gain: number; decay: number }): void {
+  const oscillator = audio.createOscillator();
+  oscillator.type = 'sine';
+  oscillator.frequency.setValueAtTime(options.pitch * 2, at);
+  oscillator.frequency.exponentialRampToValueAtTime(options.pitch, at + 0.03);
+  const gain = audio.createGain();
+  gain.gain.setValueAtTime(options.gain, at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + options.decay);
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start(at);
+  oscillator.stop(at + options.decay + 0.02);
+}
+
+/** A short filtered noise burst: the contact click of the hit. */
 function knock(audio: AudioContext, at: number, options: { frequency: number; gain: number; decay: number }): void {
   const length = Math.ceil(audio.sampleRate * options.decay);
   const buffer = audio.createBuffer(1, length, audio.sampleRate);

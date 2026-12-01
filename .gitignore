@@ -6,3 +6,5 @@ data/
 *.sqlite*
 .DS_Store
 .claude/worktrees/
+# local sound samples: third-party audio, never committed
+apps/web/public/sounds/

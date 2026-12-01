@@ -7,6 +7,8 @@ export default defineConfig({
     name: 'web',
     include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
+    // React only ships `act` in its development build; a shell with NODE_ENV=production would load the other one.
+    env: { NODE_ENV: 'test' },
     setupFiles: ['src/test-setup.ts'],
   },
 });
