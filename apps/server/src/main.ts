@@ -55,6 +55,7 @@ import { createTrimmer } from './domain/services/trimmer';
 import { createSqliteCoverageCacheRepository } from './infrastructure/repositories/sqlite-coverage-cache-repository';
 
 const port = Number(process.env.PORT ?? 4317);
+const hostname = process.env.HOST ?? '127.0.0.1';
 const databasePath = process.env.DATABASE_PATH ?? resolve(import.meta.dirname, '../../../data/chessbook.sqlite');
 
 const db = await openDatabase(databasePath);
@@ -261,8 +262,8 @@ if (existsSync(webDist)) {
   root.get('*', serveStatic({ path: resolve(webDist, 'index.html') }));
 }
 
-serve({ fetch: root.fetch, port, hostname: '127.0.0.1' }, () => {
-  console.log(`chessbook server on http://127.0.0.1:${port}`);
+serve({ fetch: root.fetch, port, hostname }, () => {
+  console.log(`chessbook server on http://${hostname}:${port}`);
 });
 
 async function seedUsernames(): Promise<void> {

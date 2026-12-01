@@ -20,6 +20,30 @@ Configuration lives in `.env.local` (gitignored):
 | `STOCKFISH_PATH` | Optional local Stockfish binary for server-side evals (cloud eval + in-browser engine otherwise). |
 | `DATABASE_PATH` | SQLite file, default `data/chessbook.sqlite`. Back this file up: it holds your repertoires and reviews. |
 
+## Docker (NAS)
+
+The image is published to `ghcr.io/sergigp/chessbook-local` (`:edge` from main, `:latest` from `vX.Y.Z` tags,
+amd64 + arm64). Save as `compose.yaml` and run `docker compose up -d`:
+
+```yaml
+services:
+  chessbook:
+    container_name: chessbook
+    image: ghcr.io/sergigp/chessbook-local:latest
+    restart: always
+    ports:
+      - 4317:4317
+    environment:
+      - LICHESS_TOKEN=your-lichess-token
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Madrid
+    volumes:
+      - /path/on/host/chessbook:/data
+```
+
+`/data` holds the SQLite database. Stockfish is bundled for server-side evals.
+
 ## Features
 - Builder with Lichess stats for your rating band, master share, engine eval, `?!` / `?` / hidden-gem badges, plans,
   model games, auto-played opponent replies.
