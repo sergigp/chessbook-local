@@ -49,7 +49,8 @@ export function PracticeSummary({ summary, now: nowProp, onContinue, onKeepPract
       <ul className={styles.summaryList}>
         <li>You practiced {plural(practiced, 'move')}.</li>
         <li>
-          You played the correct move {plural(summary?.correct ?? 0, 'time')} ({formatPercent(summary?.accuracy ?? 0)}).
+          You got {plural(summary?.correct ?? 0, 'move')} right on the first try (
+          {formatPercent(summary?.accuracy ?? 0)}).
         </li>
         {dueIn && <li>Your next practice will be due {dueIn}.</li>}
       </ul>
