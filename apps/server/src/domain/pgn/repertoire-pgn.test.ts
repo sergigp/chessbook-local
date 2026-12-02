@@ -74,6 +74,8 @@ describe('repertoirePgn', () => {
         const imported = parsed.map((move) => key(move.epdBefore, move.uci, move.side === side));
         expect(new Set(imported)).toEqual(new Set(moves.map((move) => key(move.epd, move.uci, move.mine))));
       }),
+      // Each run writes and parses a whole PGN (~7ms, far more under coverage): bounded to stay fast on CI.
+      { numRuns: 40 },
     );
   });
 });

@@ -74,8 +74,45 @@ describe('position', () => {
     expect(toEpd('  rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR   w KQkq - 0 1 ')).toEqual(START_EPD);
   });
 
-  it('should list 20 legal moves at the start', () => {
-    expect(legalUcis(START_EPD)).toHaveLength(20);
-    expect(sideToMove(START_EPD)).toEqual('white');
+  it('should list the legal moves at the start, white to move', () => {
+    const pawns = [...'abcdefgh'].flatMap((file) => [`${file}2${file}3`, `${file}2${file}4`]);
+    const knights = ['b1a3', 'b1c3', 'g1f3', 'g1h3'];
+
+    expect([legalUcis(START_EPD).toSorted(), sideToMove(START_EPD)]).toEqual([
+      [...pawns, ...knights].toSorted(),
+      'white',
+    ]);
+  });
+
+  it('should list castling once, as standard uci', () => {
+    const epd = toEpd('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1') as Epd;
+
+    const castles = legalUcis(epd).filter(
+      (uci) => uci.startsWith('e1') && ['a1', 'c1', 'g1', 'h1'].includes(uci.slice(2)),
+    );
+
+    expect(castles.toSorted()).toEqual(['e1c1', 'e1g1']);
+  });
+
+  it('should convert queenside king-to-rook castling to standard uci', () => {
+    const epd = toEpd('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1') as Epd;
+
+    expect([toStandardUci(epd, 'e1a1'), playUci(epd, 'e1a1')?.san]).toEqual(['e1c1', 'O-O-O']);
+  });
+
+  it('should not take a king capturing a rook for castling', () => {
+    const epd = toEpd('k7/8/8/8/8/8/8/3rK3 w - - 0 1') as Epd;
+
+    expect(playUci(epd, 'e1d1')).toMatchObject({ uci: 'e1d1', san: 'Kxd1' });
+  });
+
+  it('should list the promotions of black', () => {
+    const epd = toEpd('K6k/8/8/8/8/8/p7/8 b - - 0 1') as Epd;
+
+    expect(legalUcis(epd).filter((uci) => uci.startsWith('a2'))).toEqual(['a2a1q', 'a2a1r', 'a2a1b', 'a2a1n']);
+  });
+
+  it('should refuse a drop', () => {
+    expect(playUci(START_EPD, 'Q@e4')).toBeUndefined();
   });
 });

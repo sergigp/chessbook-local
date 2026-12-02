@@ -43,6 +43,8 @@ describe('practice engine', () => {
           expect(queue.every(({ moveId }) => last.correctMoveIds.includes(moveId))).toBe(true);
         },
       ),
+      // Each run plays a whole session (~5ms, far more under coverage): bounded to stay fast on CI.
+      { numRuns: 50 },
     );
   });
 

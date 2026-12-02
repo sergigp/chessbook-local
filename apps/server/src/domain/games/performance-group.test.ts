@@ -26,6 +26,33 @@ const entryArbitrary = fc
   }));
 
 describe('groupPerformance', () => {
+  it('should group games at the deepest shared position, largest groups first then the deepest', () => {
+    const entries = [
+      entry('e2e4,e7e5,g1f3,b8c6,f1b5', 'win'),
+      entry('d2d4,d7d5,c2c4', 'win'),
+      entry('e2e4,e7e5,g1f3,g8f6', 'loss'),
+      entry('e2e4,e7e5,g1f3,b8c6,f1b5', 'draw'),
+      entry('e2e4,c7c5', 'loss'),
+      entry('d2d4,d7d5,c2c4', 'win'),
+      entry('e2e4,e7e5,g1f3,g8f6', 'win'),
+    ];
+
+    expect(groupPerformance(entries, 2)).toEqual([
+      group('e2e4,e7e5,g1f3,b8c6,f1b5', { wins: 1, draws: 1, losses: 0 }),
+      group('e2e4,e7e5,g1f3,g8f6', { wins: 1, draws: 0, losses: 1 }),
+      group('d2d4,d7d5,c2c4', { wins: 2, draws: 0, losses: 0 }),
+    ]);
+  });
+
+  it('should count a game once at a position it reaches twice', () => {
+    const shuffle = 'g1f3,g8f6,f3g1,f6g8';
+
+    // the start position comes back after 4 plies; the deepest other position (after 2.Ng1) takes both games
+    expect(groupPerformance([entry(shuffle, 'win'), entry(shuffle, 'loss')], 2)).toEqual([
+      group('g1f3,g8f6,f3g1', { wins: 1, draws: 0, losses: 1 }),
+    ]);
+  });
+
   it('should assign every game to at most one group of at least the minimum size', () => {
     fc.assert(
       fc.property(fc.array(entryArbitrary, { maxLength: 40 }), fc.integer({ min: 1, max: 5 }), (entries, minGames) => {
@@ -47,3 +74,12 @@ describe('groupPerformance', () => {
     );
   });
 });
+
+function entry(line: string, outcome: PerformanceEntry['outcome']): PerformanceEntry {
+  return { side: 'white', start: START_EPD, followed: playLine(line.split(',') as Uci[]) ?? [], outcome };
+}
+
+function group(line: string, outcomes: { wins: number; draws: number; losses: number }) {
+  const followed = playLine(line.split(',') as Uci[]) ?? [];
+  return { side: 'white', epd: followed.at(-1)?.epdAfter, line: followed, games: 2, ...outcomes };
+}

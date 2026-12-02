@@ -71,6 +71,125 @@ describe('plan derivation', () => {
     ]);
   });
 
+  it.each<[string, string[], string, 'white' | 'black', string, string]>([
+    [
+      'the development of a knight of black',
+      ['e2e4'],
+      'g8f6',
+      'black',
+      'The kingside knight usually',
+      'develops to f6',
+    ],
+    [
+      'the development of the light-squared bishop',
+      ['e2e4', 'e7e5'],
+      'f1c4',
+      'white',
+      'The light-squared bishop typically',
+      'develops to c4',
+    ],
+    [
+      'queenside castling',
+      ['d2d4', 'd7d5', 'b1c3', 'b8c6', 'c1f4', 'c8f5', 'd1d2', 'd8d7'],
+      'e1c1',
+      'white',
+      'White typically',
+      'castles queenside',
+    ],
+    ['a rook move', ['b1c3', 'b8c6', 'a1b1', 'a8b8'], 'b1a1', 'white', 'The rook on b1 often', 'moves to a1'],
+    ['a king step', ['e2e4', 'e7e5'], 'e1e2', 'white', 'The king often', 'steps to e2'],
+    ['a queen move', ['e2e4', 'e7e5'], 'd1h5', 'white', 'The queen often', 'goes to h5'],
+    [
+      'a knight move off its home square',
+      ['e2e4', 'e7e5', 'g1f3', 'b8c6'],
+      'f3g5',
+      'white',
+      'The knight on f3 often',
+      'goes to g5',
+    ],
+    [
+      'a piece capture',
+      ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6'],
+      'b5c6',
+      'white',
+      'The bishop on b5 often',
+      'captures the knight on c6',
+    ],
+    ['a pawn capture', ['e2e4', 'd7d5'], 'e4d5', 'white', 'A common pawn capture is', 'exd5'],
+    [
+      'a pawn check without its check sign',
+      ['e2e4', 'f7f6', 'd2d4', 'e8f7', 'e4e5', 'a7a6'],
+      'e5e6',
+      'white',
+      'A common pawn move is',
+      'e6',
+    ],
+  ])('should describe %s', (_, line, uci, side, lead, emphasis) => {
+    const plans = derivePlans([step(line, [[uci, 100]])], side);
+
+    expect(plans).toEqual([plan(uci.slice(0, 2), uci.slice(2, 4), lead, emphasis, 1)]);
+  });
+
+  it('should keep a plan expected exactly at the minimum frequency', () => {
+    const plans = derivePlans(
+      [
+        step(
+          ['e2e4', 'e7e5'],
+          [
+            ['g1f3', 95],
+            ['f1c4', 5],
+          ],
+        ),
+      ],
+      'white',
+    );
+
+    expect(plans.map(({ to, frequency }) => ({ to, frequency }))).toEqual([
+      { to: 'f3', frequency: 0.95 },
+      { to: 'c4', frequency: 0.05 },
+    ]);
+  });
+
+  it('should follow the first of equally played moves along the main line', () => {
+    const steps = [
+      step(
+        ['e2e4'],
+        [
+          ['e7e5', 50],
+          ['c7c5', 50],
+        ],
+      ),
+      step(['e2e4', 'e7e5'], [['g1f3', 100]]),
+    ];
+
+    expect([mostPlayedMove(steps[0]?.position as ExplorerPosition), rounded(derivePlans(steps, 'white'))]).toEqual([
+      'e7e5',
+      [plan('g1', 'f3', 'The kingside knight usually', 'develops to f3', 0.5)],
+    ]);
+  });
+
+  it('should not reach past a position without games', () => {
+    const empty: PlanStep = {
+      epd: epdAfterLine(['e2e4'] as Uci[]) as Epd,
+      position: {
+        results: { white: 0, draws: 0, black: 0 },
+        moves: [{ uci: 'e7e5' as Uci, san: 'e5' as San, results: { white: 0, draws: 0, black: 0 } }],
+        topGames: [],
+      },
+    };
+
+    expect(derivePlans([empty, step(['e2e4', 'e7e5'], [['g1f3', 100]])], 'white')).toEqual([]);
+  });
+
+  it('should not call a capture on another square than the main line capture a recapture', () => {
+    const exchange = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5c6'];
+    const steps = [step(exchange, [['d7c6', 100]]), step([...exchange, 'd7c6'], [['f3e5', 100]])];
+
+    expect(derivePlans(steps, 'white')).toEqual([
+      plan('f3', 'e5', 'The knight on f3 often', 'captures the pawn on e5', 1),
+    ]);
+  });
+
   it('should derive plans from the recorded masters main line', () => {
     const masters = recordedMastersPositions();
 
