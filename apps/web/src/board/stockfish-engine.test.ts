@@ -33,8 +33,23 @@ describe('stockfish engine', () => {
     worker.emit('info depth 1 score cp 10 pv e7e5');
     expect({ sent: worker.sent.slice(2), first, second }).toEqual({
       sent: [`position fen ${START_EPD} 0 1`, 'go depth 12', 'stop', `position fen ${AFTER_E4} 0 1`, 'go depth 12'],
-      first: [],
+      first: [{ depth: 0, done: true }],
       second: [{ depth: 1, cp: -10, mate: undefined, pv: ['e7e5'], bestUci: 'e7e5', done: false }],
+    });
+  });
+
+  it('should finish a search pre-empted by another request with its last evaluation', () => {
+    const worker = fakeWorker();
+    const engine = createStockfishEngine(worker);
+    const first: EngineEvaluation[] = [];
+    const queued: EngineEvaluation[] = [];
+    engine.analyse({ epd: START_EPD, depth: 18, onUpdate: (update) => first.push(update) });
+    worker.emit('info depth 7 score cp 25 pv e2e4');
+    engine.analyse({ epd: AFTER_E4, depth: 18, onUpdate: (update) => queued.push(update) });
+    engine.analyse({ epd: AFTER_E4, depth: 12, onUpdate: () => undefined });
+    expect({ first: first.at(-1), queued }).toEqual({
+      first: { depth: 7, cp: 25, mate: undefined, pv: ['e2e4'], bestUci: 'e2e4', done: true },
+      queued: [{ depth: 0, done: true }],
     });
   });
 
