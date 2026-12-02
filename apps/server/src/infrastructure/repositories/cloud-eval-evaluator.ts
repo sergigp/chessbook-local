@@ -72,9 +72,12 @@ export function createCloudEvalEvaluator(deps: CloudEvalEvaluatorDeps): Evaluato
       .execute();
   };
 
-  const writeIfDeeper = async (epd: Epd, evaluation: Evaluation): Promise<void> => {
+  /** Answers the evaluation cached afterwards: the given one, or a deeper one already there. */
+  const writeIfDeeper = async (epd: Epd, evaluation: Evaluation): Promise<Evaluation> => {
     const current = await read(epd);
-    if (!current || current.depth < evaluation.depth) await write(epd, evaluation);
+    if (current && current.depth >= evaluation.depth) return current;
+    await write(epd, evaluation);
+    return evaluation;
   };
 
   const warn = (message: string) => {
@@ -104,9 +107,10 @@ export function createCloudEvalEvaluator(deps: CloudEvalEvaluatorDeps): Evaluato
   const compute = async (epd: Epd): Promise<Evaluation | undefined> => {
     if ((unknownUntil.get(epd) ?? 0) > clock.now().getTime()) return undefined;
     const evaluation = (await cloud(epd)) ?? (await deps.localEngine?.evaluate(epd));
-    if (evaluation) await write(epd, evaluation);
-    else unknownUntil.set(epd, clock.now().getTime() + UNKNOWN_EVALUATION_TTL_MS);
-    return evaluation;
+    // A deeper evaluation (e.g. from the browser) may have been saved while this one was in flight.
+    if (evaluation) return writeIfDeeper(epd, evaluation);
+    unknownUntil.set(epd, clock.now().getTime() + UNKNOWN_EVALUATION_TTL_MS);
+    return undefined;
   };
 
   const computeOnce = (epd: Epd): Promise<Evaluation | undefined> => {
