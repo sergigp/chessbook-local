@@ -139,6 +139,34 @@ describe('imports routes', () => {
     );
   });
 
+  it('should append a comment that an existing note only holds as part of a line', async () => {
+    const db = await testDatabase();
+    const repertoires = createSqliteRepertoireRepository(db);
+    const moves = createSqliteRepertoireMoveRepository(db);
+    const notes = createSqliteNoteRepository(db);
+    await repertoires.insert(repertoire('rep-1', 'white'));
+    await notes.save(note('rep-1', [], 'e2e4', 'King pawn\nBest by test'));
+    await notes.save(note('rep-1', ['e2e4', 'e7e5'], 'g1f3', 'Avoid e4 here'));
+    const importer = createPgnImporter({
+      repertoires,
+      transactor: createSqliteTransactor(db),
+      studies: fakeStudyClient(),
+      clock: fixedClock(NOW),
+      ids: sequentialIds(),
+    });
+    const app = importsRouter({ importer, exporter: createPgnExporter({ repertoires, moves, notes }) });
+
+    const response = await app.request('/rep-1/import', post({ pgn: '1. e4 { Best by test } e5 2. Nf3 { e4 } *' }));
+
+    expect(response.status).toEqual(200);
+    expect(await notes.listByRepertoire(repId('rep-1'))).toEqual(
+      sortNotes([
+        note('rep-1', [], 'e2e4', 'King pawn\nBest by test'),
+        note('rep-1', ['e2e4', 'e7e5'], 'g1f3', 'Avoid e4 here\ne4'),
+      ]),
+    );
+  });
+
   it('should ignore a pgn imported twice', async () => {
     const db = await testDatabase();
     const repertoires = createSqliteRepertoireRepository(db);

@@ -1,3 +1,4 @@
+import { isLichessStudyUrl } from '@chessbook/domain/repertoire/lichess-study-url';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type DragEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -12,6 +13,8 @@ import { NumberStepper } from '../../ui/number-stepper';
 import { Segmented } from '../../ui/tabs';
 import { importFromGames, importPgn, importStudy, type GamesSource, type ImportOutcome } from './import-api';
 import styles from './import.module.css';
+import { invalidateAfterImport } from './invalidate-after-import';
+import { noNewMovesExplanation } from './no-new-moves-explanation';
 
 type Source = 'pgn' | 'study' | 'games';
 
@@ -36,11 +39,7 @@ export function ImportScreen() {
 
   const run = useMutation({
     mutationFn: (task: () => Promise<ImportOutcome>) => task(),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: queryKeys.repertoires() });
-      void client.invalidateQueries({ queryKey: queryKeys.practiceOverview() });
-      void client.invalidateQueries({ queryKey: queryKeys.gamesReview() });
-    },
+    onSuccess: () => void invalidateAfterImport(client, id),
     onSettled: () => setPhase(undefined),
   });
 
@@ -191,7 +190,7 @@ function PgnForm({ pending, onSubmit }: { readonly pending: boolean; readonly on
 
 function StudyForm({ pending, onSubmit }: { readonly pending: boolean; readonly onSubmit: (url: string) => void }) {
   const [url, setUrl] = useState('');
-  const valid = /lichess\.org\/study\/[A-Za-z0-9]{8}/.test(url);
+  const valid = isLichessStudyUrl(url);
   return (
     <form
       className={styles.fields}
@@ -319,13 +318,7 @@ function ImportResult({
       <h2 className={styles.resultTitle}>
         {added > 0 ? `${added} ${added === 1 ? 'move' : 'moves'} added` : 'No new moves'}
       </h2>
-      {added === 0 && (
-        <p className={styles.help}>
-          {outcome.kind === 'pgn'
-            ? 'Every move in this PGN is already in your repertoire, or none of them are for your side.'
-            : 'No move reached the minimum number of games. Try a lower minimum.'}
-        </p>
-      )}
+      {added === 0 && <p className={styles.help}>{noNewMovesExplanation(outcome)}</p>}
       <dl className={styles.stats}>
         {stats.map((stat) => (
           <div key={stat.label} className={styles.stat}>

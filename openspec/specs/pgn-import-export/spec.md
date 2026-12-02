@@ -121,7 +121,7 @@ The system SHALL store the comments written after a move as the note of that pos
 - **THEN** its note text is `king pawn\ncentre`
 
 ### Requirement: Notes merged on import
-The system SHALL create a note when the move has none, SHALL append an imported comment on a new line to an existing note unless the existing note already contains that comment text, SHALL merge comments for the same move from several games the same way, and SHALL cap notes at 4000 characters; notes are written even for moves that already existed.
+The system SHALL create a note when the move has none, SHALL append an imported comment on a new line to an existing note unless the existing note already holds that comment as whole lines (the comment's lines appear as consecutive complete lines of the note), SHALL merge comments for the same move from several games the same way, and SHALL cap notes at 4000 characters; notes are written even for moves that already existed.
 
 #### Scenario: Different existing note
 - **WHEN** e4 has the note `King pawn` and the PGN comments it `Best by test`
@@ -130,6 +130,14 @@ The system SHALL create a note when the move has none, SHALL append an imported 
 #### Scenario: Same existing note
 - **WHEN** Nf3 has the note `Develop` and the PGN comments it `Develop`
 - **THEN** the note is unchanged
+
+#### Scenario: Comment already a line of the note
+- **WHEN** e4 has the note `King pawn\nBest by test` and the PGN comments it `Best by test`
+- **THEN** the note is unchanged
+
+#### Scenario: Comment only part of a line
+- **WHEN** Nf3 has the note `Avoid e4 here` and the PGN comments it `e4`
+- **THEN** the note becomes `Avoid e4 here\ne4`
 
 ### Requirement: Lichess study import
 The system SHALL accept a study URL of the form `http(s)://[www.]lichess.org/study/<8 alphanumeric id>[/<8 alphanumeric chapter id>]` with an optional trailing slash, query or fragment and surrounding whitespace, SHALL fetch the PGN of the whole study (every chapter) or only of the given chapter from Lichess, and SHALL import it like pasted PGN.
@@ -226,14 +234,22 @@ The web app SHALL let the user drop a `.pgn` file, choose one from disk, or past
 - **THEN** its text fills the PGN field and "<file> loaded" is shown
 
 ### Requirement: Study form
-The web app SHALL enable "Import study" only when the entered URL contains `lichess.org/study/` followed by 8 alphanumeric characters, and SHALL send the trimmed URL.
+The web app SHALL enable "Import study" only when the trimmed URL is a Lichess study URL as accepted by the "Lichess study import" requirement, and SHALL send the trimmed URL.
 
 #### Scenario: Not a study URL
 - **WHEN** the field holds `https://lichess.org/abc`
 - **THEN** the import button is disabled
 
+#### Scenario: URL the server would reject
+- **WHEN** the field holds `https://lichess.org/study/AbCd1234/XyZ98765/extra`, `https://lichess.org/study/AbCd12345` or `https://evil.org/lichess.org/study/AbCd1234`
+- **THEN** the import button is disabled
+
+#### Scenario: Chapter URL with surrounding whitespace
+- **WHEN** the field holds ` https://lichess.org/study/AbCd1234/XyZ98765 `
+- **THEN** the import button is enabled and `https://lichess.org/study/AbCd1234/XyZ98765` is sent
+
 ### Requirement: Import result view
-The web app SHALL replace the form with a result showing "<n> move(s) added" or "No new moves" (with an explanation), the games read, moves added and alternatives kept (conflicts), a collapsible list of the reported problems when there are any, and actions "Back to the repertoire", "Open the builder" and "Import more"; after a successful import it refreshes the repertoire list, practice overview and games review data.
+The web app SHALL replace the form with a result showing "<n> move(s) added" or "No new moves" (with an explanation that points to the problems list when any were reported), the games read, moves added and alternatives kept (conflicts), a collapsible list of the reported problems when there are any, and actions "Back to the repertoire", "Open the builder" and "Import more"; after a successful import it refreshes the repertoire list, practice overview and games review data.
 
 #### Scenario: Problems listed
 - **WHEN** the report has two errors
@@ -242,6 +258,14 @@ The web app SHALL replace the form with a result showing "<n> move(s) added" or 
 #### Scenario: Import more
 - **WHEN** the user chooses "Import more"
 - **THEN** the form is shown again
+
+#### Scenario: Nothing new and nothing skipped
+- **WHEN** a PGN import reports `movesAdded: 0` and no errors
+- **THEN** "No new moves" is shown with "Every move in this PGN is already in your repertoire."
+
+#### Scenario: Nothing new because games were skipped
+- **WHEN** a PGN import reports `movesAdded: 0` and one error (for example an unsupported Chess960 game)
+- **THEN** "No new moves" is shown with "Every move that could be read is already in your repertoire. The problems below list the games and lines that were skipped." and the problem is listed
 
 ### Requirement: Import error display
 The web app SHALL show a failed import's server error message under the form, and for a study import failing with a 5xx status SHALL show "Lichess did not return this study. Check the URL and that the study is public or unlisted." instead.

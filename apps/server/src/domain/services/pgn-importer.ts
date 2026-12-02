@@ -158,8 +158,9 @@ async function saveNotes(
   for (const [, note] of changed) await notes.save(note);
 }
 
+/** Appends `comment` on a new line unless the note already holds it as whole line(s). */
 function appendNote(text: string, comment: string): string {
-  if (text.includes(comment)) return text;
+  if (`\n${text}\n`.includes(`\n${comment}\n`)) return text;
   const appended = text === '' ? comment : `${text}\n${comment}`;
   return appended.slice(0, MAX_NOTE_LENGTH);
 }
