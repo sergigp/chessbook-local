@@ -25,7 +25,7 @@ describe('runAutofill', () => {
     });
   });
 
-  it('should stop when cancelled', async () => {
+  it('should stop when cancelled and count the moves of the call that just finished', async () => {
     let cancelled = false;
     const final = await runAutofill(
       async () => {
@@ -35,7 +35,7 @@ describe('runAutofill', () => {
       () => undefined,
       () => cancelled,
     );
-    expect(final).toEqual({ status: 'cancelled', added: 0 });
+    expect(final).toEqual({ status: 'cancelled', added: 4 });
   });
 
   it('should fail with the error message', async () => {
