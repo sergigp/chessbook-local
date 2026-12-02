@@ -27,7 +27,13 @@ export interface GameSource {
   readonly name: GameSourceName;
   recentGames(
     username: string,
-    options: { readonly since?: Date | undefined; readonly max: number },
+    options: {
+      readonly since?: Date | undefined;
+      readonly max: number;
+      /** whether a game (`<source>:<native id>`) is already stored; lets a source skip stored games instead of
+       * counting them against `max` */
+      readonly isStored?: ((id: string, playedAt: string) => Promise<boolean>) | undefined;
+    },
   ): Promise<ImportedGame[]>;
   ratings(username: string): Promise<PlayerRatings | undefined>;
 }

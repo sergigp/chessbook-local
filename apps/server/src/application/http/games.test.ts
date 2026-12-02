@@ -17,6 +17,7 @@ import { createGameRepertoireImporter } from '../../domain/services/game-reperto
 import { createGameReviewer } from '../../domain/services/game-reviewer';
 import { createGameSynchronizer } from '../../domain/services/game-synchronizer';
 import type { GameSource, ImportedGame } from '../../infrastructure/client/game-source';
+import { createLichessGameSource } from '../../infrastructure/client/lichess-game-source';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import { createSqliteGameRepository } from '../../infrastructure/repositories/sqlite-game-repository';
 import { createSqliteRepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
@@ -139,6 +140,30 @@ describe('games routes', () => {
       performance: await performance.json(),
       imported: await imported.json(),
     }).toEqual({ review: [], performance: [], imported: { added: 0, removed: 0 } });
+  });
+
+  it('should import lichess games that started before the latest stored game and finished after it', async () => {
+    const db = await testDatabase();
+    const repository = createSqliteGameRepository(db);
+    await createSqliteSettingsRepository(db).save(settingsWith({ lichessUsername: 'me' }));
+    const minute = 60_000;
+    const stored = Array.from({ length: 250 }, (_, index) =>
+      lichessExportGame(`s${index}`, Date.parse('2026-11-19T00:00:00.000Z') + index * minute, 5 * minute),
+    );
+    await repository.insert(stored.map((game) => storedLichessGame(game)));
+    const late = lichessExportGame('late', Date.parse('2026-11-10T00:00:00.000Z'), 15 * 24 * 60 * minute);
+    const fresh = lichessExportGame('fresh', Date.parse('2026-11-26T00:00:00.000Z'), 5 * minute);
+    const lichess = createLichessGameSource({ fetch: fakeLichessExport([...stored, late, fresh]) });
+    const app = gamesApp(db, { sources: [lichess] });
+
+    const first = await app.request('/sync', { method: 'POST' });
+    const second = await app.request('/sync', { method: 'POST' });
+
+    expect([await first.json(), await second.json()]).toEqual([
+      { fetched: 2, added: 2, mistakes: 0, gaps: 0, errors: [] },
+      { fetched: 0, added: 0, mistakes: 0, gaps: 0, errors: [] },
+    ]);
+    expect((await repository.list()).slice(0, 2).map((game) => game.id)).toEqual(['lichess:fresh', 'lichess:late']);
   });
 
   it('should skip games the user did not play or that are unfinished', async () => {
@@ -693,6 +718,47 @@ function importedGame(
     pgn: pgnOf(sans),
     ...rest,
   };
+}
+
+interface LichessExportGame {
+  readonly id: string;
+  readonly createdAt: number;
+  readonly lastMoveAt: number;
+}
+
+function lichessExportGame(id: string, createdAt: number, duration: number): LichessExportGame {
+  return { id, createdAt, lastMoveAt: createdAt + duration };
+}
+
+function storedLichessGame(game: LichessExportGame): Game {
+  const imported = importedGame('lichess', game.id, {
+    url: `https://lichess.org/${game.id}`,
+    playedAt: new Date(game.lastMoveAt).toISOString(),
+    whiteRating: undefined,
+  });
+  return storedGame(imported, 'white');
+}
+
+/** Lichess games export: games created at or after `since`, oldest first with `sort=dateAsc`, at most `max`. */
+function fakeLichessExport(games: readonly LichessExportGame[]): typeof fetch {
+  return (async (input: string | URL | Request) => {
+    const params = new URL(String(input)).searchParams;
+    const since = Number(params.get('since') ?? 0);
+    const page = games
+      .filter((game) => game.createdAt >= since)
+      .toSorted((a, b) => (params.get('sort') === 'dateAsc' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt))
+      .slice(0, Number(params.get('max')))
+      .map((game) => ({
+        ...game,
+        variant: 'standard',
+        speed: 'rapid',
+        status: 'mate',
+        winner: 'white',
+        players: { white: { user: { name: 'me' } }, black: { user: { name: 'rival' } } },
+        pgn: pgnOf(['e4', 'e5']),
+      }));
+    return new Response(page.map((game) => JSON.stringify(game)).join('\n'));
+  }) as typeof fetch;
 }
 
 function storedGame(imported: ImportedGame, mySide: Side): Game {
