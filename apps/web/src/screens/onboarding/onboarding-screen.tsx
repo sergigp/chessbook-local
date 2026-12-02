@@ -8,6 +8,7 @@ import { plural } from '../../repertoire/format';
 import { RatingFields, type RatingValue } from '../../repertoire/rating-fields';
 import { useRepertoireOverview, useRepertoires } from '../../repertoire/use-repertoire-queries';
 import { Button } from '../../ui/button';
+import { useToast } from '../../ui/toast';
 import { BuilderView } from '../builder/builder-view';
 import styles from './onboarding.module.css';
 
@@ -22,6 +23,7 @@ export function OnboardingScreen() {
   const navigate = useNavigate();
   const { settings } = useSettings();
   const update = useUpdateSettings();
+  const toast = useToast();
   const [rating, setRating] = useState<RatingValue | undefined>(undefined);
   const value = rating ?? settings;
 
@@ -54,13 +56,16 @@ export function OnboardingScreen() {
               <Button
                 variant="primary"
                 size="lg"
+                loading={update.isPending}
                 onClick={() => {
-                  update.mutate({
-                    rating: value.rating,
-                    ratingSystem: value.ratingSystem,
-                    timeControl: value.timeControl,
-                  });
-                  setStep('build');
+                  setRating(value);
+                  update.mutate(
+                    { rating: value.rating, ratingSystem: value.ratingSystem, timeControl: value.timeControl },
+                    {
+                      onSuccess: () => setStep('build'),
+                      onError: (error) => toast.show(error.message, { tone: 'danger' }),
+                    },
+                  );
                 }}
               >
                 Continue
