@@ -16,7 +16,7 @@ export default defineConfig({
       ],
       reporter: ['text-summary', 'html', 'json-summary'],
       // A ratchet: just below the measured numbers. Raise them as coverage grows, never lower them.
-      thresholds: { lines: 70, branches: 56, functions: 68, statements: 69 },
+      thresholds: { lines: 95, branches: 88, functions: 94, statements: 94 },
     },
   },
 });
