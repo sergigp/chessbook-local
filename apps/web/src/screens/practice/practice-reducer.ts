@@ -109,6 +109,14 @@ export function canPlay(state: PracticeState, animating: boolean): boolean {
   return state.phase === 'prompt' && !animating && !state.rejected && !state.board?.queued;
 }
 
+/**
+ * True when the prompt's move was revealed (hint level 2, e.g. before a reload) but the hint itself is not loaded:
+ * it must be fetched again. A hint request at level 2 does not raise the level any further.
+ */
+export function needsRevealedHint(state: PracticeState): boolean {
+  return state.phase === 'prompt' && (state.step?.hintLevel ?? 0) >= 2 && !state.hint && !state.hintPending;
+}
+
 /** True once the user has answered at least once (leaving asks for confirmation). */
 export function isMidSession(state: PracticeState): boolean {
   return (

@@ -7,6 +7,7 @@ import {
   canPlay,
   INITIAL_PRACTICE_STATE,
   isMidSession,
+  needsRevealedHint,
   practiceReducer,
   type PracticeAction,
   type PracticeState,
@@ -158,6 +159,22 @@ describe('practiceReducer', () => {
       [level2, 2],
       [undefined, false],
     ]);
+  });
+
+  it('should ask for the revealed move again when a prompt is resumed at hint level 2', () => {
+    const level2 = { level: 2, openingName: 'Italian Game', uci: 'f1c4' as Uci, san: 'Bc4' as San };
+    const resumed = loaded(promptStep({ hintLevel: 2 }));
+    const requested = run(resumed, { type: 'hintRequested' });
+    const received = run(requested, { type: 'hintReceived', hint: level2 });
+    expect([
+      needsRevealedHint(resumed),
+      needsRevealedHint(requested),
+      needsRevealedHint(received),
+      received.hint,
+      received.step?.hintLevel,
+      needsRevealedHint(loaded(promptStep({ hintLevel: 1 }))),
+      needsRevealedHint(loaded(promptStep({ status: 'done', hintLevel: 2 }))),
+    ]).toEqual([true, false, false, level2, 2, false, false]);
   });
 
   it('should pause after every move when pauseAfterMove is always', () => {
