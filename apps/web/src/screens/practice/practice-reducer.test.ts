@@ -226,6 +226,15 @@ describe('practiceReducer', () => {
     expect([state.phase, state.error]).toEqual(['prompt', 'Offline']);
   });
 
+  it('should take back the move whose answer could not be saved', () => {
+    const state = run(
+      loaded(),
+      { type: 'submitted', uci: 'g1f3' as Uci },
+      { type: 'failed', message: 'Offline', takeBack: { uci: 'g1f3' as Uci, key: 7 } },
+    );
+    expect([state.phase, state.rejected, canPlay(state, false)]).toEqual(['prompt', { uci: 'g1f3', key: 7 }, false]);
+  });
+
   it('should fail when the session cannot be loaded', () => {
     expect(run(INITIAL_PRACTICE_STATE, { type: 'failed', message: 'Session not found' }).phase).toEqual('failed');
   });

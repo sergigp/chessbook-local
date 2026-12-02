@@ -3,13 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { legalUcis, playLine, playUci, sideToMove, type PlayedMove } from '@chessbook/domain/chess/position';
+import type { San } from '@chessbook/domain/chess/san';
 import type { Side } from '@chessbook/domain/chess/side';
+import type { Uci } from '@chessbook/domain/chess/uci';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import { epdOf, recordedLichess } from './__fixtures__/explorer-fixtures';
 import { analyseRepertoire, type AnalysisResult } from './repertoire-analysis';
 import { buildRepertoireGraph, isOwnTurn, movesAt, type RepertoireGraph } from './repertoire-graph';
+
+// Each run analyses a random repertoire to completion (~6ms, far more under coverage or mutation testing): 30 runs
+// keep the properties well inside the test timeout on a loaded CI machine.
+const PROPERTY_RUNS = { numRuns: 30 };
 
 describe('analyseRepertoire', () => {
   it('should give about 3% coverage for the onboarding line with 1…c5 as biggest gap', () => {
@@ -41,6 +47,71 @@ describe('analyseRepertoire', () => {
     });
   });
 
+  it('should cover needed replies by their own coverage and the others in full', () => {
+    // 1.e4 e5 (60%) 2.Nf3 is covered, 1…c5 (30%) is a gap at the threshold, 1…d5 (10%) is not needed.
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4,e7e5,g1f3']));
+    const snapshot = new Map<Epd, ExplorerPosition | undefined>([
+      [
+        epdOf('e2e4'),
+        explorerPosition([
+          ['e7e5', 600],
+          ['c7c5', 300],
+          ['d7d5', 100],
+        ]),
+      ],
+      [epdOf('e2e4,e7e5,g1f3'), explorerPosition([], 1000)],
+    ]);
+
+    const { analysis, missing } = analyseRepertoire(graph, 0.3, snapshot);
+
+    expect({ missing, ...analysis, coverage: round(analysis.coverage) }).toEqual({
+      missing: [],
+      complete: true,
+      coverage: 0.7,
+      positions: {
+        [START_EPD]: { incidence: 1, line: [] },
+        [epdOf('e2e4')]: { incidence: 1, line: ['e2e4'] },
+        [epdOf('e2e4,e7e5')]: { incidence: 0.6, line: ['e2e4', 'e7e5'] },
+        [epdOf('e2e4,e7e5,g1f3')]: { incidence: 0.6, line: ['e2e4', 'e7e5', 'g1f3'] },
+        [epdOf('e2e4,c7c5')]: { incidence: 0.3, line: ['e2e4', 'c7c5'] },
+      },
+      moveIncidence: {
+        [`${START_EPD}|e2e4`]: 1,
+        [`${epdOf('e2e4')}|e7e5`]: 0.6,
+        [`${epdOf('e2e4,e7e5')}|g1f3`]: 0.6,
+        [`${epdOf('e2e4')}|c7c5`]: 0.3,
+      },
+      gaps: [{ epd: epdOf('e2e4,c7c5'), line: ['e2e4', 'c7c5'], incidence: 0.3 }],
+    });
+  });
+
+  it('should split the incidence evenly between own alternatives and average their coverage', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4', 'd2d4']));
+    const snapshot = new Map<Epd, ExplorerPosition | undefined>([
+      [epdOf('e2e4'), explorerPosition([], 1000)],
+      [epdOf('d2d4'), explorerPosition([['d7d5', 1000]])],
+    ]);
+
+    const { analysis } = analyseRepertoire(graph, 0.1, snapshot);
+
+    expect({ coverage: analysis.coverage, gaps: analysis.gaps }).toEqual({
+      coverage: 0.5,
+      gaps: [{ epd: epdOf('d2d4,d7d5'), line: ['d2d4', 'd7d5'], incidence: 0.5 }],
+    });
+  });
+
+  it('should be incomplete when a position is unavailable', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4']));
+
+    const { analysis, missing } = analyseRepertoire(graph, 0.1, new Map([[epdOf('e2e4'), undefined]]));
+
+    expect({ missing, complete: analysis.complete, coverage: analysis.coverage }).toEqual({
+      missing: [],
+      complete: false,
+      coverage: undefined,
+    });
+  });
+
   it('should keep coverage between 0 and 1', () => {
     fc.assert(
       fc.property(repertoireArbitrary(), ({ graph, threshold, seed }) => {
@@ -48,6 +119,7 @@ describe('analyseRepertoire', () => {
         expect(analysis.coverage).toBeGreaterThanOrEqual(0);
         expect(analysis.coverage).toBeLessThanOrEqual(1);
       }),
+      PROPERTY_RUNS,
     );
   });
 
@@ -64,6 +136,7 @@ describe('analyseRepertoire', () => {
         const after = analyseFully(answered, threshold, seed).analysis;
         expect(after.coverage).toBeGreaterThanOrEqual((before.coverage ?? 0) - 1e-9);
       }),
+      PROPERTY_RUNS,
     );
   });
 
@@ -80,6 +153,7 @@ describe('analyseRepertoire', () => {
             expect(replies).toBeLessThanOrEqual(position.incidence + 1e-9);
           });
       }),
+      PROPERTY_RUNS,
     );
   });
 });
@@ -175,4 +249,21 @@ function generator(seed: number): () => number {
 
 function hash(text: string): number {
   return [...text].reduce((value, char) => Math.imul(value ^ char.charCodeAt(0), 0x01000193) >>> 0, 0x811c9dc5);
+}
+
+function explorerPosition(moves: [string, number][], unlisted = 0): ExplorerPosition {
+  const total = moves.reduce((sum, [, games]) => sum + games, unlisted);
+  return {
+    results: { white: total, draws: 0, black: 0 },
+    moves: moves.map(([uci, games]) => ({
+      uci: uci as Uci,
+      san: uci as San,
+      results: { white: games, draws: 0, black: 0 },
+    })),
+    topGames: [],
+  };
+}
+
+function round(value: number | undefined): number | undefined {
+  return value === undefined ? undefined : Math.round(value * 1e9) / 1e9;
 }

@@ -9,3 +9,9 @@ data/
 # local sound samples: third-party audio, never committed
 apps/web/public/sounds/
 .playwright-mcp/
+coverage/
+smoke-tests/test-results/
+smoke-tests/report/
+# mutation reports and Stryker's incremental baseline (4 MB, rewritten every run; CI caches it instead)
+reports/
+.stryker-tmp/

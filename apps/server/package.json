@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./app-type": "./src/application/http/app.ts"
+    "./app-type": "./src/application/http/app.ts",
+    "./testing/*": "./src/infrastructure/testing/*.ts"
   },
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env.local src/main.ts",

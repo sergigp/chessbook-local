@@ -9,11 +9,8 @@ import type { DatabaseSchema } from '../shared/database-schema';
 export interface RepertoireMoveRepository {
   /** Every move of a repertoire, ordered by creation. */
   listByRepertoire(repertoireId: RepertoireId): Promise<RepertoireMove[]>;
-  /** Moves of every repertoire (practice across repertoires). */
-  listAll(): Promise<RepertoireMove[]>;
   listAt(repertoireId: RepertoireId, epd: Epd): Promise<RepertoireMove[]>;
   find(repertoireId: RepertoireId, epd: Epd, uci: Uci): Promise<RepertoireMove | undefined>;
-  findById(id: string): Promise<RepertoireMove | undefined>;
   insert(moves: readonly RepertoireMove[]): Promise<void>;
   save(move: RepertoireMove): Promise<void>;
   /** Deletes the moves together with their notes (cards and reviews cascade). */
@@ -30,7 +27,6 @@ export function createSqliteRepertoireMoveRepository(db: Database): RepertoireMo
   return {
     listByRepertoire: async (repertoireId) =>
       (await base().where('repertoire_id', '=', repertoireId).execute()).map(toMove),
-    listAll: async () => (await base().execute()).map(toMove),
     listAt: async (repertoireId, epd) =>
       (await base().where('repertoire_id', '=', repertoireId).where('epd', '=', epd).execute()).map(toMove),
     find: async (repertoireId, epd, uci) => {
@@ -39,10 +35,6 @@ export function createSqliteRepertoireMoveRepository(db: Database): RepertoireMo
         .where('epd', '=', epd)
         .where('uci', '=', uci)
         .executeTakeFirst();
-      return row && toMove(row);
-    },
-    findById: async (id) => {
-      const row = await base().where('id', '=', id).executeTakeFirst();
       return row && toMove(row);
     },
     insert: async (moves) => {

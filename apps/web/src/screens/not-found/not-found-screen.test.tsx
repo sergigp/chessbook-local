@@ -1,20 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { appRoutes } from '../../app/app';
+import { describe, expect, it } from 'vitest';
+import { inProcessApi } from '../../testing/in-process-api';
+import { renderApp } from '../../testing/render-screen';
 import { RouteErrorScreen } from './not-found-screen';
 
 describe('NotFoundScreen', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it('should show an unknown url inside the app shell', async () => {
-    vi.stubGlobal('fetch', async () => Response.json({ error: 'offline' }, { status: 500 }));
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <RouterProvider router={createMemoryRouter(appRoutes, { initialEntries: ['/foo'] })} />
-      </QueryClientProvider>,
-    );
+    await inProcessApi();
+    renderApp('/foo');
 
     expect({
       title: (await screen.findByRole('heading', { name: 'Page not found' })).textContent,

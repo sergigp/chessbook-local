@@ -140,6 +140,8 @@ export function RepertoireOverviewPanel({
             <div className={styles.padded}>
               <Skeleton />
             </div>
+          ) : gaps.isError ? (
+            <p className={`${styles.metricNote} ${styles.padded}`}>Could not load the gaps: {gaps.error.message}</p>
           ) : gaps.data && gaps.data.length > 0 ? (
             <RowList label="Biggest gaps">
               {gaps.data.map((gap) => (

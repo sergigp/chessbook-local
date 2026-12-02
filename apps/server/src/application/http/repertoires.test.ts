@@ -164,6 +164,45 @@ describe('repertoire routes', () => {
     expect(response.status).toEqual(404);
   });
 
+  it.each([
+    ['add a line to', '/nope/moves', json('POST', { line: ['e2e4'] })],
+    ['remove a move of', '/nope/moves', json('DELETE', { epd: epdOf(''), uci: 'e2e4' })],
+    ['restore a move of', '/nope/moves/restore', json('POST', { token: 'undo-1' })],
+    ['disable a move of', '/nope/moves', json('PATCH', { epd: epdOf(''), uci: 'e2e4', disabled: true })],
+    ['save a note in', '/nope/notes', json('PUT', { epd: epdOf(''), uci: 'e2e4', text: 'x' })],
+    ['list the gaps of', '/nope/gaps', { method: 'GET' }],
+    ['autofill', '/nope/autofill', json('POST', { weights: { effectiveness: 2, soundness: 2, learnability: 2 } })],
+    ['remove autofilled moves of', '/nope/autofill', { method: 'DELETE' }],
+    ['trim', '/nope/trim', json('POST', { dryRun: true })],
+    ['build the tree of', '/nope/tree', { method: 'GET' }],
+  ])('should fail to %s an unknown repertoire', async (_, path, init) => {
+    const db = await testDatabase();
+    const app = repertoiresApp(db);
+
+    const response = await app.request(path, init);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 404,
+      body: { error: 'Repertoire nope not found' },
+    });
+  });
+
+  it('should fail to disable a move not in the repertoire', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    const app = repertoiresApp(db);
+
+    const response = await app.request(
+      '/white-1/moves',
+      json('PATCH', { epd: epdOf(''), uci: 'e2e4', disabled: true }),
+    );
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 404,
+      body: { error: 'Move e2e4 not in repertoire' },
+    });
+  });
+
   it('should give the overview of the onboarding line', async () => {
     const db = await testDatabase();
     await createSqliteRepertoireRepository(db).insert(white);

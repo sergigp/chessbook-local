@@ -1,29 +1,19 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS } from '@chessbook/domain/settings/settings';
+import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { inProcessApi } from '../testing/in-process-api';
+import { renderScreen } from '../testing/render-screen';
 import { BoardDemoScreen } from './board-demo-screen';
 import { isSoundEnabled, setSoundEnabled } from './sounds';
 
 describe('BoardDemoScreen', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    setSoundEnabled(true);
-  });
+  afterEach(() => setSoundEnabled(true));
 
   it('should restore the sound setting when leaving the demo after muting it there', async () => {
-    vi.stubGlobal('fetch', async () => Response.json({ ...DEFAULT_SETTINGS, sound: true }));
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const view = render(
-      <QueryClientProvider client={client}>
-        <MemoryRouter>
-          <BoardDemoScreen />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    const api = await inProcessApi();
+    await api.seed.settings({ sound: true });
+    const view = renderScreen(<BoardDemoScreen />);
 
-    fireEvent.click(await screen.findByRole('switch', { name: /Sound/ }));
+    await view.user.click(await screen.findByRole('switch', { name: /Sound/ }));
     const mutedInDemo = !isSoundEnabled();
     view.unmount();
 

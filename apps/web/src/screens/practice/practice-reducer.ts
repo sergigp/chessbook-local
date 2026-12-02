@@ -62,7 +62,12 @@ export type PracticeAction =
   | { readonly type: 'hintRequested' }
   | { readonly type: 'hintReceived'; readonly hint: Hint }
   | { readonly type: 'rejectionEnded' }
-  | { readonly type: 'failed'; readonly message: string };
+  | {
+      readonly type: 'failed';
+      readonly message: string;
+      /** the answer that could not be saved: taken back on the board so the user can play again */
+      readonly takeBack?: { readonly uci: Uci; readonly key: number };
+    };
 
 /** How many moves of a new card's path are replayed when jumping to it. */
 export const REPLAYED_PLIES = 6;
@@ -96,7 +101,13 @@ export function practiceReducer(state: PracticeState, action: PracticeAction): P
     case 'rejectionEnded':
       return { ...state, rejected: undefined };
     case 'failed':
-      return { ...state, phase: state.step ? 'prompt' : 'failed', hintPending: false, error: action.message };
+      return {
+        ...state,
+        phase: state.step ? 'prompt' : 'failed',
+        hintPending: false,
+        error: action.message,
+        rejected: action.takeBack ?? state.rejected,
+      };
     default: {
       const exhaustive: never = action;
       return exhaustive;

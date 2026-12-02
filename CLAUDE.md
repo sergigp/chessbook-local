@@ -7,6 +7,8 @@ packages: `PLAN.md` — read the sections for your work package before coding.
 - `pnpm install` — first thing in a fresh worktree
 - `pnpm dev` — server :4317 + web :5173 (Vite proxies `/api`)
 - `pnpm check` — typecheck + eslint + vitest; must be green before every commit
+- `scripts/run-tests.sh --all` — every suite, compact output (`--lint --unit --web --e2e --coverage --ci`, `--help`)
+- `scripts/run-tests.sh --mutation` — StrykerJS over the domain code (incremental, slow, not in `--all`; report in `reports/mutation/`)
 - `npx prettier --write <files>` — format what you touched
 
 ## Layout
@@ -23,6 +25,9 @@ packages: `PLAN.md` — read the sections for your work package before coding.
   tests via `testDatabase()`, hand-written fakes, no `vi.mock`, `it('should …')`). Reference slice: settings
   (`settings-manager.ts`, `http/settings.ts`, `http/settings.test.ts`).
 - Positions are keyed by normalised EPD; moves stored as standard UCI (castling `e1g1`). Use `chess/position.ts`.
+- Web tests: `inProcessApi()` (`apps/web/src/testing/in-process-api.ts`) serves `fetch` from the real server app
+  (`createTestApp`) with seed/read helpers, `failRoute`, `delayRoute`, `requestsTo`; `renderScreen()`/`renderApp()` add
+  the providers; `testing/` also has board gestures, fake time, factories and a fake AudioContext.
 - Tests never hit the network. Record fixtures (JSON) under the owning module's `__fixtures__/`.
 - The Lichess token is in `.env.local` at the repo root (`LICHESS_TOKEN`, gitignored). Never commit,
   print or log it.

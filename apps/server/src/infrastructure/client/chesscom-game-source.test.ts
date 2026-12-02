@@ -109,6 +109,63 @@ describe('chess.com game source', () => {
     await expect(source.recentGames('ghost', { max: 10 })).rejects.toThrow('Chess.com player ghost not found');
   });
 
+  it('should fail to fetch games when chess.com errors', async () => {
+    const source = createChesscomGameSource({
+      baseUrl: 'https://chesscom.test',
+      fetch: async () => new Response('oops', { status: 502 }),
+    });
+
+    await expect(source.recentGames('hero', { max: 10 })).rejects.toThrow(
+      'Chess.com responded 502 for /pub/player/hero/games/archives',
+    );
+  });
+
+  it('should skip a monthly archive that no longer exists', async () => {
+    const { baseUrl } = await fakeChesscom((url, base) => {
+      if (url === '/pub/player/hero/games/archives') {
+        return { archives: ['2026/10', '2026/11'].map((m) => `${base}/archive/${m}`) };
+      }
+      return url === '/archive/2026/10' ? archive : undefined;
+    });
+    const source = createChesscomGameSource({ baseUrl });
+
+    const games = await source.recentGames('hero', { max: 200 });
+
+    expect(games.map((game) => game.id)).toEqual([
+      'chesscom:100000000003',
+      'chesscom:100000000002',
+      'chesscom:100000000001',
+    ]);
+  });
+
+  it('should read draws and unfinished games from the result codes', async () => {
+    const { baseUrl } = await fakeChesscom((url, base) => {
+      if (url === '/pub/player/hero/games/archives') return { archives: [`${base}/archive/2026/11`] };
+      return {
+        games: [
+          {
+            ...drawnGame,
+            url: 'https://www.chess.com/game/live/7',
+            white: { ...drawnGame.white, result: 'stalemate' },
+          },
+          {
+            ...drawnGame,
+            url: 'https://www.chess.com/game/live/8',
+            white: { ...drawnGame.white, result: 'abandoned' },
+          },
+        ],
+      };
+    });
+    const source = createChesscomGameSource({ baseUrl });
+
+    const games = await source.recentGames('hero', { max: 200 });
+
+    expect(games.map(({ id, result }) => ({ id, result }))).toEqual([
+      { id: 'chesscom:7', result: '1/2-1/2' },
+      { id: 'chesscom:8', result: '*' },
+    ]);
+  });
+
   it('should read ratings from player stats', async () => {
     const { baseUrl } = await fakeChesscom((url) => (url === '/pub/player/hero/stats' ? stats : undefined));
     const source = createChesscomGameSource({ baseUrl });
@@ -137,6 +194,16 @@ const variantGame = {
   rules: 'chess960',
   white: { username: 'hero', rating: 1000, result: 'win' },
   black: { username: 'x', rating: 1000, result: 'resigned' },
+};
+
+const drawnGame = {
+  url: 'https://www.chess.com/game/live/7',
+  pgn: '1. e4 e5 *',
+  end_time: 1793000000,
+  time_class: 'blitz',
+  rules: 'chess',
+  white: { username: 'hero', rating: 1000, result: 'stalemate' },
+  black: { username: 'x', rating: 1000, result: 'stalemate' },
 };
 
 /** Local Chess.com stand-in: `respond` returns the JSON body, undefined = 404. */

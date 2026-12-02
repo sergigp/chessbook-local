@@ -72,6 +72,64 @@ describe('lichess explorer client', () => {
     ]);
   });
 
+  it('should keep top games with unknown ratings, year and winner and skip those without a move', async () => {
+    const [game] = mastersResponse().topGames;
+    const drawn = {
+      ...game!,
+      id: 'drawn001',
+      winner: null,
+      white: { name: 'Anon A', rating: null },
+      black: { name: 'Anon B' },
+      year: null,
+    };
+    const server = await start(() => ({
+      body: { ...explorerResponse(), topGames: [drawn, { ...game!, id: 'nomove01', uci: null }] },
+    }));
+    const client = await createClient(server.baseUrl);
+
+    const position = await client.masters(START_EPD);
+
+    expect(position?.topGames).toEqual([
+      {
+        id: 'drawn001',
+        uci: 'e2e4',
+        white: 'Anon A',
+        black: 'Anon B',
+        whiteRating: undefined,
+        blackRating: undefined,
+        year: undefined,
+        winner: undefined,
+      },
+    ]);
+  });
+
+  it('should read a response without top games as having none', async () => {
+    const { topGames: _, ...withoutTopGames } = explorerResponse();
+    const server = await start(() => ({ body: withoutTopGames }));
+    const client = await createClient(server.baseUrl);
+
+    const position = await client.masters(START_EPD);
+
+    expect(position?.topGames).toEqual([]);
+  });
+
+  it('should share one request between concurrent lookups of a position', async () => {
+    const server = await start(() => ({ body: explorerResponse() }));
+    const client = await createClient(server.baseUrl);
+
+    const [first, second] = await Promise.all([client.lichess(START_EPD, BAND), client.lichess(START_EPD, BAND)]);
+
+    expect({ second, requests: server.requests.length }).toEqual({ second: first, requests: 1 });
+  });
+
+  it('should fail to look up a lichess position without a rating band', async () => {
+    const client = await createClient('http://127.0.0.1:9');
+
+    expect(() => client.prefetch([{ source: 'lichess', epd: START_EPD }])).toThrow(
+      'lichess explorer request without a rating band',
+    );
+  });
+
   it('should convert king-to-rook castling to standard uci', async () => {
     const castling = { ...explorerMove('e1h1', 'O-O'), opening: null };
     const server = await start(() => ({ body: { ...explorerResponse(), moves: [castling] } }));
@@ -117,6 +175,18 @@ describe('lichess explorer client', () => {
     const position = await client.lichess(START_EPD, BAND, { cacheOnly: true });
 
     expect({ position, requests: server.requests.length }).toEqual({ position: undefined, requests: 0 });
+  });
+
+  it('should fetch positions prefetched while an earlier prefetch is still running', async () => {
+    const server = await start(() => ({ body: explorerResponse() }));
+    const client = await createClient(server.baseUrl);
+
+    client.prefetch([{ source: 'masters', epd: START_EPD }]);
+    client.prefetch([{ source: 'masters', epd: ITALIAN }]);
+    await vi.waitFor(() => expect(client.pendingCount()).toEqual(0));
+
+    expect(server.requests.map((request) => request.url.split('?')[0])).toEqual(['/masters', '/masters']);
+    expect(await client.masters(ITALIAN, { cacheOnly: true })).toBeDefined();
   });
 
   it('should space requests', async () => {

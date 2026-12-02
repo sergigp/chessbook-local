@@ -19,6 +19,8 @@ Configuration lives in `.env.local` (gitignored):
 | `CHESSCOM_USERNAME` / `LICHESS_USERNAME` | Pre-fill your usernames before onboarding (also editable in Settings). |
 | `STOCKFISH_PATH` | Optional local Stockfish binary for server-side evals (cloud eval + in-browser engine otherwise). |
 | `DATABASE_PATH` | SQLite file, default `data/chessbook.sqlite`. Back this file up: it holds your repertoires and reviews. |
+| `WEB_DIST_DIR` | Built web app to serve, default `apps/web/dist` (served only if it exists). |
+| `LICHESS_EXPLORER_URL` / `LICHESS_API_URL` / `CHESSCOM_API_URL` | Base URLs of the external services; only change them to point at local stubs (browser tests). |
 
 ## Docker (NAS)
 
@@ -54,5 +56,7 @@ services:
 - PGN / Lichess study import, PGN export.
 
 ## Development
-`pnpm check` runs typecheck, lint and tests. Architecture and the original spec are in `PLAN.md`; conventions in
-`CLAUDE.md`.
+`pnpm check` runs typecheck, lint and tests. `scripts/run-tests.sh --all` runs every suite with compact output, the
+same way CI does (`--lint`, `--unit`, `--web`, `--e2e`, `--coverage`, `--ci`; see `--help`). `--mutation` runs
+mutation testing (StrykerJS) of the domain code, incrementally; slow, so not part of `--all`/`--ci` (weekly CI job).
+Architecture and the original spec are in `PLAN.md`; conventions in `CLAUDE.md`.
