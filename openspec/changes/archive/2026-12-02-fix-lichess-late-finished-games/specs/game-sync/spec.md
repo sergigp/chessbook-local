@@ -47,8 +47,7 @@ created up to 30 days before that game, and it keeps every game that is not alre
 The system SHALL fetch Lichess games from `/api/games/user/<username>` as NDJSON with the PGN embedded, without
 openings, clocks or evals, passing `max` and, on incremental syncs, `since` (epoch milliseconds, 30 days before the
 given date) with ascending date order (`sort=dateAsc`), and sending the configured Lichess token as a bearer token
-when present. When a page holds `max` games and fewer than `max` new games are collected, the next page starts at the
-creation time of the last game of the page.
+when present. A full page is followed by a page from the creation time of its last game.
 
 #### Scenario: Request shape
 
