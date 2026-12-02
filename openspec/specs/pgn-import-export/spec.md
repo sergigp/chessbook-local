@@ -121,7 +121,7 @@ The system SHALL store the comments written after a move as the note of that pos
 - **THEN** its note text is `king pawn\ncentre`
 
 ### Requirement: Notes merged on import
-The system SHALL create a note when the move has none, SHALL append an imported comment on a new line to an existing note unless the existing note already contains that comment text, SHALL merge comments for the same move from several games the same way, and SHALL cap notes at 4000 characters; notes are written even for moves that already existed.
+The system SHALL create a note when the move has none, SHALL append an imported comment on a new line to an existing note unless the existing note already holds that comment as whole lines (the comment's lines appear as consecutive complete lines of the note), SHALL merge comments for the same move from several games the same way, and SHALL cap notes at 4000 characters; notes are written even for moves that already existed.
 
 #### Scenario: Different existing note
 - **WHEN** e4 has the note `King pawn` and the PGN comments it `Best by test`
@@ -130,6 +130,14 @@ The system SHALL create a note when the move has none, SHALL append an imported 
 #### Scenario: Same existing note
 - **WHEN** Nf3 has the note `Develop` and the PGN comments it `Develop`
 - **THEN** the note is unchanged
+
+#### Scenario: Comment already a line of the note
+- **WHEN** e4 has the note `King pawn\nBest by test` and the PGN comments it `Best by test`
+- **THEN** the note is unchanged
+
+#### Scenario: Comment only part of a line
+- **WHEN** Nf3 has the note `Avoid e4 here` and the PGN comments it `e4`
+- **THEN** the note becomes `Avoid e4 here\ne4`
 
 ### Requirement: Lichess study import
 The system SHALL accept a study URL of the form `http(s)://[www.]lichess.org/study/<8 alphanumeric id>[/<8 alphanumeric chapter id>]` with an optional trailing slash, query or fragment and surrounding whitespace, SHALL fetch the PGN of the whole study (every chapter) or only of the given chapter from Lichess, and SHALL import it like pasted PGN.
