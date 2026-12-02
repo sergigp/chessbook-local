@@ -4,10 +4,10 @@
 
 ### Requirement: Incremental sync
 
-The system SHALL ask each source only for games played after the most recently played stored game of that source,
-and only keep games whose played time is strictly later than it. Lichess is the exception, because its export filters
-by creation time: it is asked for games created up to 30 days before that game, and it keeps every game that is not
-already stored.
+The system SHALL ask each source only for games played after the most recently played stored game of that source
+played by the source's configured username (compared case-insensitively), and only keep games whose played time is
+strictly later than it. Lichess is the exception, because its export filters by creation time: it is asked for games
+created up to 30 days before that game, and it keeps every game that is not already stored.
 
 #### Scenario: Older game already stored
 
@@ -23,6 +23,12 @@ already stored.
 
 - **WHEN** 250 games were played on a source after its latest stored game and two syncs run
 - **THEN** the first sync adds the 200 oldest of them and the second sync adds the remaining 50, so no game is skipped
+
+#### Scenario: Username changed
+
+- **WHEN** games of the Chess.com username `old` are stored, the username is changed to `new` and no game of `new` is
+  stored
+- **THEN** Chess.com is asked for the most recent games of `new` without a lower date bound
 
 #### Scenario: Lichess game created earlier but finished later
 
