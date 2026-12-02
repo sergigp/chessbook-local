@@ -14,6 +14,7 @@ import { Segmented } from '../../ui/tabs';
 import { importFromGames, importPgn, importStudy, type GamesSource, type ImportOutcome } from './import-api';
 import styles from './import.module.css';
 import { invalidateAfterImport } from './invalidate-after-import';
+import { noNewMovesExplanation } from './no-new-moves-explanation';
 
 type Source = 'pgn' | 'study' | 'games';
 
@@ -317,13 +318,7 @@ function ImportResult({
       <h2 className={styles.resultTitle}>
         {added > 0 ? `${added} ${added === 1 ? 'move' : 'moves'} added` : 'No new moves'}
       </h2>
-      {added === 0 && (
-        <p className={styles.help}>
-          {outcome.kind === 'pgn'
-            ? 'Every move in this PGN is already in your repertoire, or none of them are for your side.'
-            : 'No move reached the minimum number of games. Try a lower minimum.'}
-        </p>
-      )}
+      {added === 0 && <p className={styles.help}>{noNewMovesExplanation(outcome)}</p>}
       <dl className={styles.stats}>
         {stats.map((stat) => (
           <div key={stat.label} className={styles.stat}>
