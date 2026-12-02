@@ -75,7 +75,7 @@ export function startPractice(
 
 /**
  * Plays `uci` at the prompt. Any enabled own move at the position is correct (graded on its own card); anything else
- * is a mistake and the same position is asked again.
+ * is a mistake and the same position is asked again. A prompt whose move is no longer practicable is dropped instead.
  */
 export function answerPrompt(
   state: PracticeState,
@@ -88,8 +88,15 @@ export function answerPrompt(
   if (!state.prompt || !graph || !epd) return { state: advance(state, graphs, random, undefined), effects: [] };
   const played = toStandardUci(epd, uci) ?? uci;
   const move = graph.movesAt.get(epd)?.find((candidate) => candidate.mine && candidate.uci === played);
-  if (!move) return mistake(state, state.prompt, played);
-  return success(state, state.prompt, move, graph, graphs, random);
+  if (move) return success(state, state.prompt, move, graph, graphs, random);
+  // The prompted move was deleted or disabled mid-session: drop the stale prompt rather than log a mistake against it.
+  if (!findGraphMove(graphs, state.prompt.moveId)) {
+    return {
+      state: advance({ ...state, lastResult: undefined, wrongUci: undefined }, graphs, random, undefined),
+      effects: [],
+    };
+  }
+  return mistake(state, state.prompt, played);
 }
 
 /** Raises the hint level (1: opening name + note, 2: the move itself). */

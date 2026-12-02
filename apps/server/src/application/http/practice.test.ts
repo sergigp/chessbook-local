@@ -244,6 +244,31 @@ describe('practice routes', () => {
     expect(await createSqliteReviewLogRepository(db).list()).toEqual([log('white:d2d4', 'correct')]);
   });
 
+  it('should move on without logging when the prompted move was deleted and a wrong move is played', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, 'white', 'white', [['e2e4'], ['d2d4']]);
+    const app = practiceApp(db);
+    await post(app, '/sessions', {});
+    await createSqliteRepertoireMoveRepository(db).delete(['white:e2e4']);
+
+    const response = await post(app, '/sessions/id-1/answers', { uci: 'g1f3' });
+
+    expect(response).toEqual({ status: 200, body: { ...emptyStep('id-1'), repertoireId: 'white', dueRemaining: 1 } });
+    expect(await createSqliteReviewLogRepository(db).list()).toEqual([]);
+  });
+
+  it('should finish the session when every own move at the prompt was deleted', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, 'white', 'white', [['e2e4']]);
+    const app = practiceApp(db);
+    await post(app, '/sessions', {});
+    await createSqliteRepertoireMoveRepository(db).delete(['white:e2e4']);
+
+    const response = await post(app, '/sessions/id-1/answers', { uci: 'g1f3' });
+
+    expect(response).toMatchObject({ status: 200, body: { status: 'done', wrong: 0 } });
+  });
+
   it('should prompt every own move of a complete line', async () => {
     const db = await testDatabase();
     const line = ONBOARDING.slice(0, 5);
