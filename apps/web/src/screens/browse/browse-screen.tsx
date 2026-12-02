@@ -110,8 +110,11 @@ export function BrowseScreen() {
             path={[]}
             indent={0}
             repertoireId={id}
-            isOpen={(path, indent) => filter !== 'all' || indent < OPEN_INDENT !== toggled.has(path)}
-            onToggle={toggle}
+            expansion={
+              filter === 'all'
+                ? { isOpen: (path, indent) => indent < OPEN_INDENT !== toggled.has(path), onToggle: toggle }
+                : undefined
+            }
           />
         </ul>
       )}
@@ -119,17 +122,22 @@ export function BrowseScreen() {
   );
 }
 
+/** Which forks are open and how to toggle one; absent, every fork is open and has no caret (a filter is active). */
+interface TreeExpansion {
+  readonly isOpen: (path: string, indent: number) => boolean;
+  readonly onToggle: (path: string) => void;
+}
+
 interface BranchProps {
   readonly nodes: readonly TreeNode[];
   readonly path: readonly Uci[];
   readonly indent: number;
   readonly repertoireId: string;
-  readonly isOpen: (path: string, indent: number) => boolean;
-  readonly onToggle: (path: string) => void;
+  readonly expansion?: TreeExpansion | undefined;
 }
 
 /** Sibling rows; each row is a chain of single-child moves, a fork nests its replies one level deeper. */
-function TreeBranch({ nodes, path, indent, repertoireId, isOpen, onToggle }: BranchProps) {
+export function TreeBranch({ nodes, path, indent, repertoireId, expansion }: BranchProps) {
   return nodes.map((first) => {
     const chain = chainFrom(first);
     const lines = chain.map((_, index): Uci[] => [...path, ...chain.slice(0, index + 1).map((node) => node.uci)]);
@@ -137,16 +145,16 @@ function TreeBranch({ nodes, path, indent, repertoireId, isOpen, onToggle }: Bra
     const endLine = lines.at(-1) ?? [...path, first.uci];
     const key = endLine.join(',');
     const forks = end.children.length > 1;
-    const open = !forks || isOpen(key, indent);
+    const open = !forks || !expansion || expansion.isOpen(key, indent);
     return (
       <li key={key} role="treeitem" aria-expanded={forks ? open : undefined}>
         <div className={styles.row} style={{ paddingLeft: `${indent * 20 + 4}px` }}>
-          {forks ? (
+          {forks && expansion ? (
             <button
               type="button"
               className={styles.caret}
               data-open={open || undefined}
-              onClick={() => onToggle(key)}
+              onClick={() => expansion.onToggle(key)}
               aria-label={open ? 'Collapse' : 'Expand'}
             >
               <Icon name="chevron-right" size={14} />
@@ -190,8 +198,7 @@ function TreeBranch({ nodes, path, indent, repertoireId, isOpen, onToggle }: Bra
               path={endLine}
               indent={indent + 1}
               repertoireId={repertoireId}
-              isOpen={isOpen}
-              onToggle={onToggle}
+              expansion={expansion}
             />
           </ul>
         )}
