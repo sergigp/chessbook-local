@@ -73,7 +73,7 @@ export const INITIAL_PRACTICE_STATE: PracticeState = { phase: 'loading', hintPen
 export function practiceReducer(state: PracticeState, action: PracticeAction): PracticeState {
   switch (action.type) {
     case 'loaded':
-      return { ...fresh(state, action.step), board: boardOf(action.step), missed: action.step.hintLevel > 0 };
+      return { ...fresh(state, action.step), board: boardOf(action.step), missed: wasMissed(action.step) };
     case 'submitted':
       return state.phase === 'prompt' ? { ...state, phase: 'submitting' } : state;
     case 'answered':
@@ -182,6 +182,14 @@ function fresh(state: PracticeState, step: PracticeStep): PracticeState {
     missed: false,
     error: undefined,
   };
+}
+
+/**
+ * Whether a loaded (e.g. resumed) prompt was already missed. The server keeps `lastResult: wrong` until the prompt is
+ * answered correctly, so a wrong last answer means the current prompt had a wrong attempt.
+ */
+function wasMissed(step: PracticeStep): boolean {
+  return step.status === 'prompt' && (step.hintLevel > 0 || step.lastResult === 'wrong');
 }
 
 function boardOf(step: PracticeStep): PracticeBoard {

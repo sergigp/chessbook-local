@@ -202,6 +202,13 @@ describe('practiceReducer', () => {
     expect([clean.phase, missed.phase]).toEqual(['prompt', 'paused']);
   });
 
+  it('should pause after mistakes when a prompt resumed after a wrong attempt is answered', () => {
+    const next = promptStep({ line: line('e2e4', 'e7e5', 'g1f3', 'b8c6'), lastResult: 'correct' });
+    const resumed = loaded(promptStep({ lastResult: 'wrong', wrongUci: 'a2a3', wrong: 1 }));
+    const answered = run(resumed, { type: 'answered', uci: 'g1f3' as Uci, step: next, pause: 'mistakes', key: 1 });
+    expect([resumed.missed, answered.phase]).toEqual([true, 'paused']);
+  });
+
   it('should hold the last move before the end screen', () => {
     const done = promptStep({
       status: 'done',
