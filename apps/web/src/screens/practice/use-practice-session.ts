@@ -90,7 +90,9 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
         playSound(step.lastResult === 'wrong' ? 'wrong' : 'correct');
         dispatch({ type: 'answered', uci, step, pause: latest.current.pauseAfterMove, key: Date.now() });
       })
-      .catch((error: unknown) => dispatch({ type: 'failed', message: messageOf(error) }));
+      .catch((error: unknown) =>
+        dispatch({ type: 'failed', message: messageOf(error), takeBack: { uci, key: Date.now() } }),
+      );
   }, []);
 
   const fetchHint = useCallback((sessionId: string) => {
