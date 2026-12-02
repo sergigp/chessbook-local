@@ -66,8 +66,9 @@ async function syncSource(deps: GameSynchronizerDeps, source: GameSource, userna
       deps.games,
       imported.flatMap((game) => createGame(game, username) ?? []),
     );
-    await deps.games.insert(fresh);
-    return { fetched: imported.length, added: fresh.length };
+    // an overlapping sync may store the same games between the check and the insert: count only what this one stored
+    const added = await deps.games.insert(fresh);
+    return { fetched: imported.length, added };
   } catch (error) {
     return { fetched: 0, added: 0, error: `${source.name}: ${error instanceof Error ? error.message : String(error)}` };
   }

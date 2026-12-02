@@ -202,6 +202,28 @@ describe('games routes', () => {
     expect(await createSqliteGameRepository(db).list()).toEqual([storedGame(chesscomGame, 'white')]);
   });
 
+  it('should store each game once when two syncs overlap', async () => {
+    const db = await testDatabase();
+    await createSqliteSettingsRepository(db).save(settingsWith({ chesscomUsername: 'me' }));
+    const games = [importedGame('chesscom', 'b1'), importedGame('chesscom', 'b2')];
+    const app = gamesApp(db, { sources: [fakeGameSource('chesscom', games)] });
+
+    const responses = await Promise.all([
+      app.request('/sync', { method: 'POST' }),
+      app.request('/sync', { method: 'POST' }),
+    ]);
+    const reports = (await Promise.all(responses.map((response) => response.json()))) as {
+      added: number;
+      errors: string[];
+    }[];
+
+    expect({
+      added: reports.reduce((sum, report) => sum + report.added, 0),
+      errors: reports.flatMap((report) => report.errors),
+    }).toEqual({ added: 2, errors: [] });
+    expect(await createSqliteGameRepository(db).list()).toHaveLength(2);
+  });
+
   it('should fail to sync if no username is configured', async () => {
     const db = await testDatabase();
     const source = fakeGameSource('chesscom', [importedGame('chesscom', 'b1')]);

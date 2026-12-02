@@ -29,7 +29,8 @@ interface LichessUser {
   readonly perfs?: Record<string, { readonly rating?: number } | undefined>;
 }
 
-const UNFINISHED = new Set(['created', 'started']);
+/** Games that were never played to a result: still running, aborted or never started. */
+const NOT_PLAYED = new Set(['created', 'started', 'aborted', 'noStart']);
 
 /** How far before the cursor incremental syncs look for games created earlier but finished later. */
 const LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
@@ -105,7 +106,7 @@ function parseNdjson<T>(text: string): T[] {
 
 function toImportedGame(game: LichessGame): ImportedGame | undefined {
   const standard = game.variant === 'standard' && !game.initialFen;
-  if (!standard || !game.pgn || UNFINISHED.has(game.status)) return undefined;
+  if (!standard || !game.pgn || NOT_PLAYED.has(game.status)) return undefined;
   return {
     id: `lichess:${game.id}`,
     source: 'lichess',
