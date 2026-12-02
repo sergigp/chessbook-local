@@ -19,6 +19,8 @@ Configuration lives in `.env.local` (gitignored):
 | `CHESSCOM_USERNAME` / `LICHESS_USERNAME` | Pre-fill your usernames before onboarding (also editable in Settings). |
 | `STOCKFISH_PATH` | Optional local Stockfish binary for server-side evals (cloud eval + in-browser engine otherwise). |
 | `DATABASE_PATH` | SQLite file, default `data/chessbook.sqlite`. Back this file up: it holds your repertoires and reviews. |
+| `WEB_DIST_DIR` | Built web app to serve, default `apps/web/dist` (served only if it exists). |
+| `LICHESS_EXPLORER_URL` / `LICHESS_API_URL` / `CHESSCOM_API_URL` | Base URLs of the external services; only change them to point at local stubs (browser tests). |
 
 ## Docker (NAS)
 
