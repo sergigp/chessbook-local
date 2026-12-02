@@ -608,6 +608,24 @@ describe('games routes', () => {
     ]);
   });
 
+  it('should keep my stored own move instead of importing a different one', async () => {
+    const db = await testDatabase();
+    const moves = createSqliteRepertoireMoveRepository(db);
+    await seedRepertoire(db, WHITE_REPERTOIRE, 'white', [['e2e4', 'e7e5', 'g1f3']]);
+    const played = (id: string) =>
+      storedGame(importedGame('chesscom', id, { sans: ['e4', 'e5', 'Bc4', 'Nf6'] }), 'white');
+    await createSqliteGameRepository(db).insert([played('1'), played('2'), played('3')]);
+    const app = gamesApp(db, {});
+
+    const response = await app.request('/import-repertoire', postJson({ repertoireId: WHITE_REPERTOIRE }));
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { added: 0, removed: 0 },
+    });
+    expect((await moves.listByRepertoire(WHITE_REPERTOIRE)).map((move) => move.uci)).toEqual(['e2e4', 'e7e5', 'g1f3']);
+  });
+
   it('should fail to import into an unknown repertoire', async () => {
     const app = gamesApp(await testDatabase(), {});
 

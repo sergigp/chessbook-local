@@ -24,31 +24,39 @@ export function tallyMoves(games: readonly (readonly PlayedMove[])[]): MoveTally
 
 /**
  * Walks the tally from the start: at my turn my most played move (≥ minGames), at the opponent's turn every reply
- * seen ≥ minGames, up to `IMPORT_MAX_PLIES`. Moves for which `isStored` holds are walked but not returned.
+ * seen ≥ minGames, up to `IMPORT_MAX_PLIES`. Moves for which `isStored` holds are walked but not returned. At my
+ * turn where `hasOwnMove` holds, no new own move is chosen: only stored ones (≥ minGames) are walked.
  */
 export function repertoireFromTally(
   tally: MoveTally,
   side: Side,
   minGames: number,
   isStored: (move: PlayedMove) => boolean,
+  hasOwnMove: (epd: Epd) => boolean,
 ): ImportedMove[] {
   const visited = new Set<Epd>();
   const walk = (epd: Epd, depth: number): ImportedMove[] => {
     if (depth >= IMPORT_MAX_PLIES || visited.has(epd)) return [];
     visited.add(epd);
     const mine = sideToMove(epd) === side;
-    return chosenMoves(tally, epd, mine, minGames).flatMap((move) => [
-      ...(isStored(move) ? [] : [{ move, mine }]),
-      ...walk(move.epdAfter, depth + 1),
-    ]);
+    const chosen =
+      mine && hasOwnMove(epd)
+        ? frequentMoves(tally, epd, minGames).filter(isStored)
+        : chosenMoves(tally, epd, mine, minGames);
+    return chosen.flatMap((move) => [...(isStored(move) ? [] : [{ move, mine }]), ...walk(move.epdAfter, depth + 1)]);
   };
   return walk(START_EPD, 0);
 }
 
 function chosenMoves(tally: MoveTally, epd: Epd, mine: boolean, minGames: number): PlayedMove[] {
-  const frequent = [...(tally.get(epd)?.values() ?? [])]
+  const frequent = frequentMoves(tally, epd, minGames);
+  return mine ? frequent.slice(0, 1) : frequent;
+}
+
+/** Moves played ≥ minGames from `epd`, most played first (ties by UCI order). */
+function frequentMoves(tally: MoveTally, epd: Epd, minGames: number): PlayedMove[] {
+  return [...(tally.get(epd)?.values() ?? [])]
     .filter((entry) => entry.count >= minGames)
     .toSorted((a, b) => b.count - a.count || a.move.uci.localeCompare(b.move.uci))
     .map((entry) => entry.move);
-  return mine ? frequent.slice(0, 1) : frequent;
 }

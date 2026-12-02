@@ -34,7 +34,8 @@ export interface GameRepertoireImporterDeps {
 export interface GameRepertoireImporter {
   /**
    * Builds the repertoire from my stored games with its side: my most played move (≥ minGames) at my turn, every
-   * opponent reply seen ≥ minGames, up to 20 plies. Already stored moves are skipped.
+   * opponent reply seen ≥ minGames, up to 20 plies. Already stored moves are skipped, and no own move is added
+   * where one is already stored.
    */
   import(request: ImportFromGamesRequest): Promise<Result<RepertoireDelta, RepertoireNotFound>>;
 }
@@ -45,9 +46,15 @@ export function createGameRepertoireImporter(deps: GameRepertoireImporterDeps): 
       Result.gen(async function* () {
         const repertoire = yield* await findRepertoire(deps.repertoires, request.repertoireId);
         const tally = tallyMoves(await myGamesPlies(deps, repertoire, request.source));
-        const stored = storedKeys(await deps.repertoireMoves.listByRepertoire(repertoire.id));
-        const imported = repertoireFromTally(tally, repertoire.side, request.minGames, (move) =>
-          stored.has(`${move.epdBefore}|${move.uci}`),
+        const storedMoves = await deps.repertoireMoves.listByRepertoire(repertoire.id);
+        const stored = storedKeys(storedMoves);
+        const withOwnMove = new Set(storedMoves.filter((move) => move.mine).map((move) => move.epd));
+        const imported = repertoireFromTally(
+          tally,
+          repertoire.side,
+          request.minGames,
+          (move) => stored.has(`${move.epdBefore}|${move.uci}`),
+          (epd) => withOwnMove.has(epd),
         );
         await deps.repertoireMoves.insert(imported.map((move) => toRepertoireMove(deps, repertoire, move)));
         return Result.ok({ added: imported.length, removed: 0 });
