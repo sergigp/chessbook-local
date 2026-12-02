@@ -294,7 +294,14 @@ export function BuilderView(props: BuilderViewProps) {
       }
     >
       {props.intro}
-      {!report ? (
+      {!report && reportQuery.isError ? (
+        <div className={styles.emptyNote} role="alert">
+          <p>Could not load this position: {reportQuery.error.message}</p>
+          <Button size="sm" onClick={() => void reportQuery.refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : !report ? (
         <CandidateSkeleton />
       ) : myTurn ? (
         <>
@@ -308,12 +315,18 @@ export function BuilderView(props: BuilderViewProps) {
                   onContinue={() => go([...line, move.uci], true)}
                   onRemove={() => remove(move.uci, move.san)}
                   onToggleDisabled={() =>
-                    moveAction.mutate({ kind: 'disable', epd: report.epd, uci: move.uci, disabled: !move.disabled })
+                    moveAction.mutate(
+                      { kind: 'disable', epd: report.epd, uci: move.uci, disabled: !move.disabled },
+                      { onError: (error) => toast.show(error.message, { tone: 'danger' }) },
+                    )
                   }
                   onSaveNote={(text) =>
                     moveAction.mutate(
                       { kind: 'note', epd: report.epd, uci: move.uci, text },
-                      { onSuccess: () => toast.show(text ? 'Note saved' : 'Note removed', { tone: 'success' }) },
+                      {
+                        onSuccess: () => toast.show(text ? 'Note saved' : 'Note removed', { tone: 'success' }),
+                        onError: (error) => toast.show(error.message, { tone: 'danger' }),
+                      },
                     )
                   }
                   onHover={(hovering) => setHovered(hovering ? move.uci : undefined)}
