@@ -23,7 +23,8 @@ export interface ExplorerLookupOptions {
 
 /**
  * Lichess opening explorer, cache-first (SQLite `explorer_cache`, kept forever), rate limited (1 in flight,
- * ≥300 ms apart, 60 s pause on 429). Returns undefined when data is unavailable (offline, cache-only miss).
+ * ≥300 ms apart, 60 s pause on 429). Returns undefined when data is unavailable (offline, cache-only miss). A failed
+ * fetch is not retried for `EXPLORER_RETRY_AFTER_MS`: lookups answer undefined and prefetches skip it meanwhile.
  */
 export interface ExplorerClient {
   lichess(epd: Epd, band: RatingBand, options?: ExplorerLookupOptions): Promise<ExplorerPosition | undefined>;
@@ -33,7 +34,7 @@ export interface ExplorerClient {
    * (offline, error status, cache-only miss).
    */
   masterGamePgn(id: string, options?: ExplorerLookupOptions): Promise<string | null | undefined>;
-  /** Enqueue background fetches (deduplicated, skipped when cached). Returns immediately. */
+  /** Enqueue background fetches (deduplicated, skipped when cached or recently failed). Returns immediately. */
   prefetch(requests: readonly ExplorerRequest[]): void;
   /** A fetch for this request is queued or in flight. */
   isPending(request: ExplorerRequest): boolean;
@@ -52,6 +53,9 @@ export interface LichessExplorerClientDeps {
 }
 
 export const LICHESS_EXPLORER_URL = 'https://explorer.lichess.ovh';
+
+/** How long a resource whose fetch failed (offline, error status) is not asked from Lichess again. */
+export const EXPLORER_RETRY_AFTER_MS = 60_000;
 
 const MOVES = 30;
 const MASTER_TOP_GAMES = 15;
@@ -73,6 +77,14 @@ export function createLichessExplorerClient(deps: LichessExplorerClientDeps): Ex
   const inflight = new Map<string, Promise<unknown>>();
   const queue: Resource[] = [];
   const queued = new Set<string>();
+  const failedUntil = new Map<string, number>();
+  const recentlyFailed = (key: string): boolean => {
+    const until = failedUntil.get(key);
+    if (until === undefined) return false;
+    if (until > clock.now().getTime()) return true;
+    failedUntil.delete(key);
+    return false;
+  };
   let draining = false;
 
   const readCache = async (resource: Resource): Promise<unknown> => {
@@ -123,7 +135,13 @@ export function createLichessExplorerClient(deps: LichessExplorerClientDeps): Ex
     const key = cacheKey(resource);
     const existing = inflight.get(key);
     if (existing) return existing;
-    const promise = download(resource).finally(() => inflight.delete(key));
+    if (recentlyFailed(key)) return Promise.resolve(undefined);
+    const promise = download(resource)
+      .then((value) => {
+        if (value === undefined) failedUntil.set(key, clock.now().getTime() + EXPLORER_RETRY_AFTER_MS);
+        return value;
+      })
+      .finally(() => inflight.delete(key));
     inflight.set(key, promise);
     return promise;
   };
@@ -167,7 +185,7 @@ export function createLichessExplorerClient(deps: LichessExplorerClientDeps): Ex
     prefetch: (requests) => {
       requests.map(positionResource).forEach((resource) => {
         const key = cacheKey(resource);
-        if (queued.has(key) || inflight.has(key)) return;
+        if (queued.has(key) || inflight.has(key) || recentlyFailed(key)) return;
         queued.add(key);
         queue.push(resource);
       });

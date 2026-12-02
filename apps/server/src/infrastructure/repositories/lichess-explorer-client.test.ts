@@ -8,7 +8,7 @@ import { fixedClock } from '../shared/clock';
 import { createRateLimiter } from '../shared/rate-limiter';
 import { testDatabase } from '../shared/test-database';
 import { startFakeHttpServer, virtualTime, type FakeResponse } from '../testing/fake-http-server';
-import { createLichessExplorerClient } from './lichess-explorer-client';
+import { createLichessExplorerClient, EXPLORER_RETRY_AFTER_MS } from './lichess-explorer-client';
 
 const TOKEN = 'lip_secret_token';
 const BAND = ratingBandFor(DEFAULT_SETTINGS);
@@ -212,6 +212,52 @@ describe('lichess explorer client', () => {
     expect(client.isPending({ source: 'lichess', epd: START_EPD, band: BAND })).toBe(false);
   });
 
+  it('should not ask lichess again for a minute after a failed fetch', async () => {
+    const server = await start(() => ({ status: 503 }));
+    const client = await createClient(server.baseUrl);
+    const request = { source: 'lichess', epd: START_EPD, band: BAND } as const;
+
+    await client.lichess(START_EPD, BAND);
+    const again = await client.lichess(START_EPD, BAND);
+    client.prefetch([request]);
+
+    expect({ again, pending: client.isPending(request), requests: server.requests.length }).toEqual({
+      again: undefined,
+      pending: false,
+      requests: 1,
+    });
+  });
+
+  it('should skip a background fetch that failed in the last minute', async () => {
+    const server = await start(() => ({ status: 503 }));
+    const client = await createClient(server.baseUrl);
+    const request = { source: 'masters', epd: ITALIAN } as const;
+
+    client.prefetch([request]);
+    await vi.waitFor(() => expect(client.pendingCount()).toEqual(0));
+    client.prefetch([request]);
+    const looked = await client.masters(ITALIAN);
+
+    expect({ looked, pending: client.isPending(request), requests: server.requests.length }).toEqual({
+      looked: undefined,
+      pending: false,
+      requests: 1,
+    });
+  });
+
+  it('should ask lichess again once the minute after a failure has passed', async () => {
+    let calls = 0;
+    const server = await start(() => (++calls === 1 ? { status: 503 } : { body: explorerResponse() }));
+    const clock = fixedClock('2026-11-30T10:00:00.000Z');
+    const client = await createClient(server.baseUrl, { clock });
+
+    await client.masters(START_EPD);
+    clock.advance(EXPLORER_RETRY_AFTER_MS);
+    const position = await client.masters(START_EPD);
+
+    expect({ games: position?.results.white, requests: server.requests.length }).toEqual({ games: 60, requests: 2 });
+  });
+
   it('should fetch and cache a masters game pgn', async () => {
     const server = await start(() => ({ body: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1' }));
     const client = await createClient(server.baseUrl);
@@ -253,6 +299,7 @@ async function createClient(
     limiter?: ReturnType<typeof createRateLimiter>;
     log?: (message: string) => void;
     db?: Awaited<ReturnType<typeof testDatabase>>;
+    clock?: ReturnType<typeof fixedClock>;
   } = {},
 ) {
   const time = virtualTime();
@@ -261,7 +308,7 @@ async function createClient(
     rateLimiter: options.limiter ?? createRateLimiter(300, time.sleep, time.now),
     token: TOKEN,
     baseUrl,
-    clock: fixedClock('2026-11-30T10:00:00.000Z'),
+    clock: options.clock ?? fixedClock('2026-11-30T10:00:00.000Z'),
     log: options.log ?? (() => undefined),
   });
 }
