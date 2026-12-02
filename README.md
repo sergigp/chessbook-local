@@ -54,5 +54,6 @@ services:
 - PGN / Lichess study import, PGN export.
 
 ## Development
-`pnpm check` runs typecheck, lint and tests. Architecture and the original spec are in `PLAN.md`; conventions in
-`CLAUDE.md`.
+`pnpm check` runs typecheck, lint and tests. `scripts/run-tests.sh --all` runs every suite with compact output, the
+same way CI does (`--lint`, `--unit`, `--web`, `--e2e`, `--coverage`, `--ci`; see `--help`). Architecture and the
+original spec are in `PLAN.md`; conventions in `CLAUDE.md`.

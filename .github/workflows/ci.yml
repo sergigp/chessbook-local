@@ -1,0 +1,41 @@
+name: CI
+
+# Every suite (lint, unit + web with coverage thresholds, browser end-to-end) on pull requests and main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: scripts/run-tests.sh --ci
+        env:
+          # Logs go here, so the failure step can upload them.
+          TMPDIR: ${{ runner.temp }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: |
+            ${{ runner.temp }}/chessbook-tests.*
+            smoke-tests/report/
+            smoke-tests/test-results/
+            coverage/
+          if-no-files-found: ignore
+          retention-days: 7

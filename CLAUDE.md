@@ -7,6 +7,7 @@ packages: `PLAN.md` — read the sections for your work package before coding.
 - `pnpm install` — first thing in a fresh worktree
 - `pnpm dev` — server :4317 + web :5173 (Vite proxies `/api`)
 - `pnpm check` — typecheck + eslint + vitest; must be green before every commit
+- `scripts/run-tests.sh --all` — every suite, compact output (`--lint --unit --web --e2e --coverage --ci`, `--help`)
 - `npx prettier --write <files>` — format what you touched
 
 ## Layout
