@@ -27,8 +27,8 @@ position reporter calls both on every poll. The cloud evaluator solves the same 
 - **TTL 1 minute (`EXPLORER_RETRY_AFTER_MS`)** rather than the evaluator's 30 min: explorer data is the core of the
   builder and Lichess outages / Wi-Fi drops are usually short; one minute covers the whole builder polling window
   (40 × 1.5 s = 60 s) so a position offline gets one attempt per source, and revisiting after a minute retries.
-- **Every failure counts** (network error, non-ok status after the limiter's 429 retries, masters PGN 404). Simple
-  and conservative; a 404 PGN retried a minute later costs nothing.
+- **Every failure counts** (network error, non-ok status after the limiter's 429 retries). A masters PGN 404 is a
+  known "unknown game" answer (`null`), not a failure, so it does not start the back-off.
 - **Time via the injected `clock`**, so tests use `fixedClock` / a mutable clock without sleeping.
 - `isPending` stays "queued or in flight"; since a recently failed resource is never queued, the reporter's
   `pending` turns false with no reporter change.
