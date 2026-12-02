@@ -10,11 +10,10 @@ import type { LichessStudy } from '../pgn/lichess-study';
 import { parsePgnGames } from '../pgn/parse-pgn-games';
 import { pgnGameMoves, type PgnPlayedMove } from '../pgn/pgn-game-moves';
 import type { StudyClient } from '../../infrastructure/client/lichess-study-client';
-import type { NoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
-import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
+import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
 
 const MAX_NOTE_LENGTH = 4000;
 
@@ -23,8 +22,8 @@ export type ImportStudyError = ImportPgnError | StudyNotFound;
 
 export interface PgnImporterDeps {
   readonly repertoires: RepertoireRepository;
-  readonly moves: RepertoireMoveRepository;
-  readonly notes: NoteRepository;
+  /** Reads the stored moves and notes and writes the import in one transaction. */
+  readonly transactor: Transactor;
   readonly studies: StudyClient;
   readonly clock: Clock;
   readonly ids: IdGenerator;
@@ -86,10 +85,13 @@ async function importInto(
   }
   const played = games.map(pgnGameMoves);
   const moves = played.flatMap((game) => game.moves);
-  const existing = await deps.moves.listByRepertoire(repertoire.id);
-  const merge = newMoves(existing, moves, repertoire, deps);
-  await deps.moves.insert(merge.added);
-  await saveNotes(deps.notes, repertoire.id, moves);
+  const merge = await deps.transactor.run(async (scope) => {
+    const existing = await scope.moves.listByRepertoire(repertoire.id);
+    const added = newMoves(existing, moves, repertoire, deps);
+    await scope.moves.insert(added.added);
+    await saveNotes(scope.notes, repertoire.id, moves);
+    return added;
+  });
   const errors = played.flatMap((game) => game.errors);
   return Result.ok({ gamesRead: games.length, movesAdded: merge.added.length, conflicts: merge.conflicts, errors });
 }
@@ -138,7 +140,7 @@ function toRepertoireMove(
 }
 
 async function saveNotes(
-  notes: NoteRepository,
+  notes: TransactionScope['notes'],
   repertoireId: RepertoireId,
   played: readonly PgnPlayedMove[],
 ): Promise<void> {

@@ -7,6 +7,7 @@ import type { Note } from '@chessbook/domain/repertoire/note';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
+import { sql } from 'kysely';
 import { describe, expect, it } from 'vitest';
 import { createPgnExporter } from '../../domain/services/pgn-exporter';
 import { createPgnImporter } from '../../domain/services/pgn-importer';
@@ -16,6 +17,7 @@ import { createSqliteRepertoireRepository } from '../../infrastructure/repositor
 import { fixedClock } from '../../infrastructure/shared/clock';
 import { sequentialIds } from '../../infrastructure/shared/id-generator';
 import { testDatabase } from '../../infrastructure/shared/test-database';
+import { createSqliteTransactor } from '../../infrastructure/shared/transactor';
 import { fakeStudyClient } from '../../infrastructure/testing/fake-study-client';
 import { importsRouter } from './imports';
 
@@ -31,8 +33,7 @@ describe('imports routes', () => {
     await repertoires.insert(repertoire('rep-1', 'white'));
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -58,8 +59,7 @@ describe('imports routes', () => {
     await repertoires.insert(repertoire('rep-1', 'black'));
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -87,8 +87,7 @@ describe('imports routes', () => {
     await moves.insert(stored);
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -118,8 +117,7 @@ describe('imports routes', () => {
     await notes.save(note('rep-1', ['e2e4', 'e7e5'], 'g1f3', 'Develop'));
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -149,8 +147,7 @@ describe('imports routes', () => {
     await repertoires.insert(repertoire('rep-1', 'white'));
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -169,6 +166,56 @@ describe('imports routes', () => {
     expect(await notes.listByRepertoire(repId('rep-1'))).toEqual([note('rep-1', [], 'e2e4', 'Best by test')]);
   });
 
+  it('should import the same pgn twice at once without duplicating moves', async () => {
+    const db = await testDatabase();
+    const repertoires = createSqliteRepertoireRepository(db);
+    const moves = createSqliteRepertoireMoveRepository(db);
+    const notes = createSqliteNoteRepository(db);
+    await repertoires.insert(repertoire('rep-1', 'white'));
+    const importer = createPgnImporter({
+      repertoires,
+      transactor: createSqliteTransactor(db),
+      studies: fakeStudyClient(),
+      clock: fixedClock(NOW),
+      ids: sequentialIds(),
+    });
+    const app = importsRouter({ importer, exporter: createPgnExporter({ repertoires, moves, notes }) });
+    const pgn = '1. e4 { Best by test } e5 *';
+
+    const responses = await Promise.all([
+      app.request('/rep-1/import', post({ pgn })),
+      app.request('/rep-1/import', post({ pgn })),
+    ]);
+
+    expect(await Promise.all(responses.map(async (r) => ({ status: r.status, body: await r.json() })))).toEqual([
+      { status: 200, body: { gamesRead: 1, movesAdded: 2, conflicts: 0, errors: [] } },
+      { status: 200, body: { gamesRead: 1, movesAdded: 0, conflicts: 0, errors: [] } },
+    ]);
+    expect(await moves.listByRepertoire(repId('rep-1'))).toEqual(importedMoves('rep-1', 'white', [['e2e4', 'e7e5']]));
+    expect(await notes.listByRepertoire(repId('rep-1'))).toEqual([note('rep-1', [], 'e2e4', 'Best by test')]);
+  });
+
+  it('should keep no imported move when saving the notes fails', async () => {
+    const db = await testDatabase();
+    const repertoires = createSqliteRepertoireRepository(db);
+    const moves = createSqliteRepertoireMoveRepository(db);
+    await repertoires.insert(repertoire('rep-1', 'white'));
+    await sql`CREATE TRIGGER note_fails BEFORE INSERT ON note BEGIN SELECT RAISE(ABORT, 'note write failed'); END`.execute(
+      db,
+    );
+    const importer = createPgnImporter({
+      repertoires,
+      transactor: createSqliteTransactor(db),
+      studies: fakeStudyClient(),
+      clock: fixedClock(NOW),
+      ids: sequentialIds(),
+    });
+
+    await expect(importer.importPgn(repId('rep-1'), '1. e4 { Best by test } e5 *')).rejects.toThrow();
+
+    expect(await moves.listByRepertoire(repId('rep-1'))).toEqual([]);
+  });
+
   it('should report skipped games and illegal lines', async () => {
     const db = await testDatabase();
     const repertoires = createSqliteRepertoireRepository(db);
@@ -177,8 +224,7 @@ describe('imports routes', () => {
     await repertoires.insert(repertoire('rep-1', 'white'));
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -212,8 +258,7 @@ describe('imports routes', () => {
     const studies = fakeStudyClient({ 'AbCd1234/XyZ98765': '[Event "Study: Italian"]\n\n1. e4 e5 2. Nf3 *' });
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies,
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -243,8 +288,7 @@ describe('imports routes', () => {
     await repertoires.insert(repertoire('rep-1', 'white'));
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -268,8 +312,7 @@ describe('imports routes', () => {
     await repertoires.insert(repertoire('rep-1', 'white'));
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -292,8 +335,7 @@ describe('imports routes', () => {
     const notes = createSqliteNoteRepository(db);
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -320,8 +362,7 @@ describe('imports routes', () => {
     const notes = createSqliteNoteRepository(db);
     const importer = createPgnImporter({
       repertoires,
-      moves,
-      notes,
+      transactor: createSqliteTransactor(db),
       studies: fakeStudyClient(),
       clock: fixedClock(NOW),
       ids: sequentialIds(),
@@ -349,8 +390,7 @@ describe('imports routes', () => {
     const app = importsRouter({
       importer: createPgnImporter({
         repertoires,
-        moves,
-        notes,
+        transactor: createSqliteTransactor(db),
         studies: fakeStudyClient(),
         clock: fixedClock(NOW),
         ids: sequentialIds(),
@@ -381,8 +421,7 @@ describe('imports routes', () => {
     const app = importsRouter({
       importer: createPgnImporter({
         repertoires,
-        moves,
-        notes,
+        transactor: createSqliteTransactor(db),
         studies: fakeStudyClient(),
         clock: fixedClock(NOW),
         ids: sequentialIds(),
@@ -418,8 +457,7 @@ describe('imports routes', () => {
     const app = importsRouter({
       importer: createPgnImporter({
         repertoires,
-        moves,
-        notes,
+        transactor: createSqliteTransactor(db),
         studies: fakeStudyClient(),
         clock: fixedClock(NOW),
         ids: sequentialIds(),
