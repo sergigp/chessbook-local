@@ -113,6 +113,16 @@ describe('lichess game source', () => {
     ]);
   });
 
+  it('should skip aborted and never started games', async () => {
+    const aborted = { ...drawGame, id: 'abort001', status: 'aborted', pgn: '1. e4 *\n' };
+    const noStart = { ...drawGame, id: 'nostart1', status: 'noStart', pgn: '*\n' };
+    const body = [aborted, noStart].map((game) => JSON.stringify(game)).join('\n');
+    const { baseUrl } = await fakeLichess(() => ({ status: 200, body }));
+    const source = createLichessGameSource({ baseUrl });
+
+    expect(await source.recentGames('Me', { max: 100 })).toEqual([]);
+  });
+
   it('should fail to fetch games of an unknown player', async () => {
     const { baseUrl } = await fakeLichess(() => ({ status: 404, body: '' }));
     const source = createLichessGameSource({ baseUrl });
