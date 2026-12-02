@@ -12,17 +12,34 @@ interface ReplyCandidate {
   readonly moveProbability: number;
 }
 
-/** The repertoire tree node reached by `line`, or the virtual root for the empty line; undefined off the tree. */
+/**
+ * The repertoire tree node reached by `line`, or the virtual root for the empty line; undefined off the tree. The tree
+ * expands a transposed position at its first occurrence only, so a later occurrence takes the children of the expanded
+ * one.
+ */
 export function findTreeNode(
   roots: readonly TreeNode[],
   line: readonly string[],
 ): { children: TreeNode[] } | undefined {
+  const expanded = expandedNodes(roots);
   let node: { children: TreeNode[] } | undefined = { children: [...roots] };
   for (const uci of line) {
-    node = node?.children.find((child) => child.uci === uci);
-    if (!node) return undefined;
+    const child: TreeNode | undefined = node?.children.find((candidate) => candidate.uci === uci);
+    if (!child) return undefined;
+    node = child.children.length > 0 ? child : (expanded.get(child.epdAfter) ?? child);
   }
   return node;
+}
+
+/** The first node with children for every position in the tree. */
+function expandedNodes(roots: readonly TreeNode[]): Map<string, TreeNode> {
+  const byEpd = new Map<string, TreeNode>();
+  const visit = (node: TreeNode) => {
+    if (node.children.length > 0 && !byEpd.has(node.epdAfter)) byEpd.set(node.epdAfter, node);
+    node.children.forEach(visit);
+  };
+  roots.forEach(visit);
+  return byEpd;
 }
 
 /** Opponent replies at `line` that already have an enabled own answer saved after them. */

@@ -57,6 +57,22 @@ describe('builder logic', () => {
     expect([...answeredReplies(tree, ['e2e4'])]).toEqual(['e7e5']);
   });
 
+  it('should list the answered replies of a transposed position reached by another move order', () => {
+    const shared = 'shared position';
+    const tree = [
+      node('g1f3', true, [
+        node('g8f6', false, [
+          node('c2c4', true, [node('e7e6', false, [node('d2d4', true)]), node('g7g6', false)], false, shared),
+        ]),
+      ]),
+      node('c2c4', true, [node('g8f6', false, [node('g1f3', true, [], false, shared)])]),
+    ];
+    expect([
+      [...answeredReplies(tree, ['c2c4', 'g8f6', 'g1f3'])],
+      findTreeNode(tree, ['c2c4', 'g8f6', 'g1f3', 'e7e6'])?.children.map((child) => child.uci),
+    ]).toEqual([['e7e6'], ['d2d4']]);
+  });
+
   it('should classify replies by whether they need an answer', () => {
     const answered = new Set(['e7e5']);
     expect([
@@ -111,11 +127,11 @@ function reply(uci: string, moveProbability: number) {
   return { uci: uci as Uci, moveProbability };
 }
 
-function node(uci: string, mine: boolean, children: TreeNode[] = [], disabled = false): TreeNode {
+function node(uci: string, mine: boolean, children: TreeNode[] = [], disabled = false, epdAfter = uci): TreeNode {
   return {
     uci: uci as Uci,
     san: uci as San,
-    epdAfter: '8/8/8/8/8/8/8/8 w - -' as Epd,
+    epdAfter: epdAfter as Epd,
     mine,
     disabled,
     due: false,
