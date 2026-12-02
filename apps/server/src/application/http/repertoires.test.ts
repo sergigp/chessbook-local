@@ -31,6 +31,7 @@ import { fixedClock, type Clock } from '../../infrastructure/shared/clock';
 import type { Database } from '../../infrastructure/shared/database';
 import { sequentialIds } from '../../infrastructure/shared/id-generator';
 import { testDatabase } from '../../infrastructure/shared/test-database';
+import { createSqliteTransactor } from '../../infrastructure/shared/transactor';
 import { fakeEvaluator } from '../../infrastructure/testing/fake-evaluator';
 import { fakeExplorerClient } from '../../infrastructure/testing/fake-explorer-client';
 import { fakeOpeningBook } from '../../infrastructure/testing/fake-opening-book';
@@ -312,6 +313,24 @@ describe('repertoire routes', () => {
       ...lineMoves(white, 'e2e4,e7e5'),
       { ...lineMoves(white, 'e2e4,e7e5,g1f3')[2], id: 'id-1', createdAt: NOW },
     ]);
+  });
+
+  it('should add two overlapping lines at once without duplicating their shared moves', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    const moves = createSqliteRepertoireMoveRepository(db);
+    const app = repertoiresApp(db);
+
+    const responses = await Promise.all([
+      app.request('/white-1/moves', json('POST', { line: ['e2e4', 'e7e5', 'g1f3'] })),
+      app.request('/white-1/moves', json('POST', { line: ['e2e4', 'e7e5', 'f1c4'] })),
+    ]);
+
+    expect(await Promise.all(responses.map(async (r) => ({ status: r.status, body: await r.json() })))).toEqual([
+      { status: 200, body: { added: 3, removed: 0 } },
+      { status: 200, body: { added: 1, removed: 0 } },
+    ]);
+    expect((await moves.listByRepertoire(white.id)).map((move) => move.uci)).toEqual(['e2e4', 'e7e5', 'g1f3', 'f1c4']);
   });
 
   it('should add an alternative own move', async () => {
@@ -733,7 +752,14 @@ function repertoiresApp(
   return repertoiresRouter({
     manager: createRepertoireManager({ repertoires, ids, clock }),
     overviewer: createRepertoireOverviewer({ repertoires, cards, coverage, explorer, evaluator, clock }),
-    moveEditor: createMoveEditor({ repertoires, moves, notes: createSqliteNoteRepository(db), ids, clock }),
+    moveEditor: createMoveEditor({
+      repertoires,
+      moves,
+      notes: createSqliteNoteRepository(db),
+      transactor: createSqliteTransactor(db),
+      ids,
+      clock,
+    }),
     coverage,
     autofiller: createAutofiller({ repertoires, moves, coverage, explorer, evaluator, ids, clock }),
     trimmer: createTrimmer({ repertoires, moves, coverage }),

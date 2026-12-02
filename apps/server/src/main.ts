@@ -25,6 +25,7 @@ import { systemClock } from './infrastructure/shared/clock';
 import { openDatabase } from './infrastructure/shared/database';
 import { randomIds } from './infrastructure/shared/id-generator';
 import { createRateLimiter } from './infrastructure/shared/rate-limiter';
+import { createSqliteTransactor } from './infrastructure/shared/transactor';
 import type { PositionsRouterDeps } from './application/http/positions';
 import { createEvaluationFinder } from './domain/services/evaluation-finder';
 import { createEvaluationRecorder } from './domain/services/evaluation-recorder';
@@ -151,6 +152,7 @@ const repertoires = {
     repertoires: repertoireRepository,
     moves: repertoireMoveRepository,
     notes: noteRepository,
+    transactor: createSqliteTransactor(db),
     ids: randomIds,
     clock: systemClock,
   }),
