@@ -16,6 +16,7 @@ export interface RepertoireMoveRepository {
   findById(id: string): Promise<RepertoireMove | undefined>;
   insert(moves: readonly RepertoireMove[]): Promise<void>;
   save(move: RepertoireMove): Promise<void>;
+  /** Deletes the moves together with their notes (cards and reviews cascade). */
   delete(ids: readonly string[]): Promise<void>;
 }
 
@@ -55,6 +56,19 @@ export function createSqliteRepertoireMoveRepository(db: Database): RepertoireMo
     },
     delete: async (ids) => {
       for (const chunk of chunks([...ids], 500)) {
+        await db
+          .deleteFrom('note')
+          .where(({ exists, selectFrom }) =>
+            exists(
+              selectFrom('repertoire_move')
+                .select('repertoire_move.id')
+                .whereRef('repertoire_move.repertoire_id', '=', 'note.repertoire_id')
+                .whereRef('repertoire_move.epd', '=', 'note.epd')
+                .whereRef('repertoire_move.uci', '=', 'note.uci')
+                .where('repertoire_move.id', 'in', chunk),
+            ),
+          )
+          .execute();
         await db.deleteFrom('repertoire_move').where('id', 'in', chunk).execute();
       }
     },

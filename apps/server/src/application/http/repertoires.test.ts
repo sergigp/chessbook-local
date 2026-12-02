@@ -3,6 +3,7 @@ import type { Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playLine, playUci } from '@chessbook/domain/chess/position';
 import type { San } from '@chessbook/domain/chess/san';
+import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { MoveSource } from '@chessbook/domain/repertoire/move-source';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
@@ -481,6 +482,22 @@ describe('repertoire routes', () => {
     const restored = await app.request('/white-1/moves/restore', json('POST', { token: 'undo-1' }));
 
     expect(restored.status).toEqual(409);
+  });
+
+  it('should delete the notes of removed moves', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, 'e2e4,e7e5,g1f3'));
+    const notes = createSqliteNoteRepository(db);
+    const kept = { repertoireId: white.id, epd: epdOf(''), uci: 'e2e4' as Uci, text: 'Best by test' };
+    await notes.save(kept);
+    await notes.save({ repertoireId: white.id, epd: epdOf('e2e4,e7e5'), uci: 'g1f3' as Uci, text: 'Develop' });
+    const app = repertoiresApp(db);
+
+    await app.request('/white-1/moves', json('DELETE', { epd: epdOf('e2e4'), uci: 'e7e5' }));
+    await app.request('/white-1/moves', json('POST', { line: ['e2e4', 'e7e5', 'g1f3'] }));
+
+    expect(await notes.listByRepertoire(white.id)).toEqual([kept]);
   });
 
   it('should fail to remove a move not in the repertoire', async () => {
