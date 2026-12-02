@@ -451,3 +451,59 @@
 .skeletonRow + .skeletonRow {
   border-top: 1px solid var(--border);
 }
+
+.replaceIntro {
+  color: var(--text-muted);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+.replaceIntro strong {
+  color: var(--text);
+}
+
+.replaceRows {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.replaceRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+}
+
+.replaceLine {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.replaceSans {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: line-through;
+  text-decoration-color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.replaceMeta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.replaceNew {
+  color: var(--success);
+  font-weight: 600;
+}

@@ -87,3 +87,39 @@ export function nextTrail<T>(trail: readonly T[], line: readonly T[]): readonly 
   const isPrefix = line.length <= trail.length && line.every((move, index) => trail[index] === move);
   return isPrefix ? trail : line;
 }
+
+/** What replacing a saved move throws away: its main continuation (SANs from the move) and how many own moves go. */
+export interface ReplacedLine {
+  readonly sans: readonly string[];
+  readonly ownMoves: number;
+}
+
+/**
+ * The saved line starting with `uci` at the position reached by `line`: the main continuation (first child at every
+ * step) and the count of own moves in the whole subtree, the move itself included. Undefined off the tree.
+ */
+export function replacedLine(
+  roots: readonly TreeNode[],
+  line: readonly string[],
+  uci: string,
+): ReplacedLine | undefined {
+  const start = findTreeNode(roots, line)?.children.find((child) => child.uci === uci);
+  if (!start) return undefined;
+  const sans: string[] = [];
+  for (let node: TreeNode | undefined = start; node; node = node.children[0]) sans.push(node.san);
+  const countOwn = (node: TreeNode): number =>
+    (node.mine ? 1 : 0) + node.children.reduce((sum, child) => sum + countOwn(child), 0);
+  return { sans, ownMoves: countOwn(start) };
+}
+
+/** SANs numbered from `startPly`: `3.Bf4 e6 4.e3`, or `3…e6 4.e3` when it starts on Black's move. */
+export function formatSansFrom(startPly: number, sans: readonly string[]): string {
+  return sans
+    .map((san, index) => {
+      const ply = startPly + index;
+      const number = Math.floor(ply / 2) + 1;
+      if (ply % 2 === 0) return `${number}.${san}`;
+      return index === 0 ? `${number}…${san}` : san;
+    })
+    .join(' ');
+}

@@ -25,6 +25,7 @@ import { PanelSection } from '../../ui/panel';
 import { useToast } from '../../ui/toast';
 import { Toggle } from '../../ui/toggle';
 import { answeredReplies, chooseAutoReply, nextTrail, replyStatus } from './builder-logic';
+import { ReplaceMoveDialog } from './replace-move-dialog';
 import { CandidateList, CandidateSkeleton } from './candidate-list';
 import { PlansList } from './plans-list';
 import { ReplyList } from './reply-list';
@@ -97,6 +98,8 @@ export function BuilderView(props: BuilderViewProps) {
   const [flipped, setFlipped] = useState(false);
   const [autofillOpen, setAutofillOpen] = useState(false);
   const [modelGamesOpen, setModelGamesOpen] = useState(false);
+  /** a new own move waiting for "replace or add as alternative" */
+  const [replacing, setReplacing] = useState<Uci | undefined>(undefined);
 
   const reportQuery = usePositionReport(repertoireId, line);
   const report = reportQuery.isPlaceholderData ? undefined : reportQuery.data;
@@ -145,15 +148,38 @@ export function BuilderView(props: BuilderViewProps) {
     onNavigate(next);
   };
 
-  const chooseOwnMove = (uci: Uci) => {
+  const saveOwnMove = (uci: Uci) => {
     const next = [...line, uci];
-    if (!savedUcis.has(uci)) {
-      saveLine.mutate(next, {
-        onSuccess: () => props.onSaved?.(next),
-        onError: (error) => toast.show(`Could not save the move: ${error.message}`, { tone: 'danger' }),
-      });
-    }
+    saveLine.mutate(next, {
+      onSuccess: () => props.onSaved?.(next),
+      onError: (error) => toast.show(`Could not save the move: ${error.message}`, { tone: 'danger' }),
+    });
     go(next, true);
+  };
+
+  const chooseOwnMove = (uci: Uci) => {
+    if (savedUcis.has(uci)) go([...line, uci], true);
+    else if (savedMine.length > 0) setReplacing(uci);
+    else saveOwnMove(uci);
+  };
+
+  /** Removes `oldUci` and everything saved after it, then saves `newUci` in its place. */
+  const replaceOwnMove = (oldUci: Uci, newUci: Uci) => {
+    setReplacing(undefined);
+    const oldSan = savedMine.find((move) => move.uci === oldUci)?.san ?? oldUci;
+    const newSan = playLine([...line, newUci])?.at(-1)?.san ?? newUci;
+    moveAction.mutate(
+      { kind: 'remove', epd: report?.epd ?? epd, uci: oldUci },
+      {
+        onSuccess: () => {
+          saveOwnMove(newUci);
+          toast.show(`Replaced ${moveLabel(line.length, oldSan)} with ${moveLabel(line.length, newSan)}`, {
+            tone: 'success',
+          });
+        },
+        onError: (error) => toast.show(`Could not replace the move: ${error.message}`, { tone: 'danger' }),
+      },
+    );
   };
 
   const onBoardMove = (uci: Uci) => (myTurn ? chooseOwnMove(uci) : go([...line, uci]));
@@ -162,7 +188,7 @@ export function BuilderView(props: BuilderViewProps) {
   useBoardNavigation({
     ply: line.length,
     maxPly: currentTrail.length + (line.length === currentTrail.length && nextMove ? 1 : 0),
-    enabled: !autofillOpen && !modelGamesOpen,
+    enabled: !autofillOpen && !modelGamesOpen && !replacing,
     onNavigate: (ply) => {
       if (ply > currentTrail.length && nextMove) go([...line, nextMove], myTurn);
       else go(currentTrail.slice(0, ply));
@@ -291,7 +317,7 @@ export function BuilderView(props: BuilderViewProps) {
               )}
             </div>
           )}
-          <PanelSection title={savedMine.length > 0 ? 'Add an alternative move' : undefined}>
+          <PanelSection title={savedMine.length > 0 ? 'Change your move or add an alternative' : undefined}>
             <CandidateList
               key={key}
               candidates={candidates}
@@ -394,6 +420,20 @@ export function BuilderView(props: BuilderViewProps) {
           gapEpd={report?.epd ?? epd}
           gapLine={line}
           target={line.length ? `after ${formatSanLine(played.map((move) => move.san))}` : 'from the start'}
+        />
+      )}
+      {replacing && report && (
+        <ReplaceMoveDialog
+          line={line}
+          newUci={replacing}
+          saved={savedMine}
+          tree={tree.data ?? []}
+          onReplace={(oldUci) => replaceOwnMove(oldUci, replacing)}
+          onAddAlternative={() => {
+            setReplacing(undefined);
+            saveOwnMove(replacing);
+          }}
+          onCancel={() => setReplacing(undefined)}
         />
       )}
       {modelGamesOpen && (
