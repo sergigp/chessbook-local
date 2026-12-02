@@ -48,7 +48,8 @@ export function createLichessGameSource(options: LichessGameSourceOptions = {}):
         opening: 'false',
         clocks: 'false',
         evals: 'false',
-        ...(since ? { since: String(since.getTime()) } : {}),
+        // incremental syncs take the oldest games after `since` so a backlog over `max` is caught up on the next sync
+        ...(since ? { since: String(since.getTime()), sort: 'dateAsc' } : {}),
       });
       const response = await fetcher(`${baseUrl}/api/games/user/${encodeURIComponent(username)}?${query}`, {
         headers: headers('application/x-ndjson'),

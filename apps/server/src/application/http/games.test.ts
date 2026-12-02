@@ -81,6 +81,27 @@ describe('games routes', () => {
     expect(await repository.list()).toEqual([storedGame(fresh, 'white'), storedGame(old, 'white')]);
   });
 
+  it('should catch up on a backlog larger than the per-sync cap without skipping games', async () => {
+    const db = await testDatabase();
+    const repository = createSqliteGameRepository(db);
+    await createSqliteSettingsRepository(db).save(settingsWith({ lichessUsername: 'me' }));
+    const old = importedGame('lichess', 'old', { playedAt: '2026-11-01T00:00:00.000Z' });
+    await repository.insert([storedGame(old, 'white')]);
+    const backlog = Array.from({ length: 250 }, (_, index) =>
+      importedGame('lichess', `g${index}`, { playedAt: new Date(Date.UTC(2026, 10, 2, 0, index)).toISOString() }),
+    ).toReversed();
+    const app = gamesApp(db, { sources: [fakeGameSource('lichess', backlog)] });
+
+    const first = await app.request('/sync', { method: 'POST' });
+    const second = await app.request('/sync', { method: 'POST' });
+
+    expect([await first.json(), await second.json()]).toEqual([
+      { fetched: 200, added: 200, mistakes: 0, gaps: 0, errors: [] },
+      { fetched: 50, added: 50, mistakes: 0, gaps: 0, errors: [] },
+    ]);
+    expect(await repository.list()).toHaveLength(251);
+  });
+
   it('should skip games the user did not play or that are unfinished', async () => {
     const db = await testDatabase();
     const repository = createSqliteGameRepository(db);
