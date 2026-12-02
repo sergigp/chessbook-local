@@ -174,7 +174,7 @@ export function SettingsScreen() {
         open={confirmReset}
         onClose={() => setConfirmReset(false)}
         title="Reset all learning?"
-        description="Practice history, mastery and streak are erased for every repertoire. This cannot be undone."
+        description="Practice history and mastery are erased for every repertoire; your streak and today’s progress are kept. This cannot be undone."
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmReset(false)}>
