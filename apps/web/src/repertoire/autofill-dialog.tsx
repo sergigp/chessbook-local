@@ -32,8 +32,6 @@ export interface AutofillDialogProps {
   readonly repertoireId: string;
   /** fill only the gap at this position; every gap (biggest first) when omitted */
   readonly gapEpd?: string;
-  /** line reaching that gap: saved first so the autofilled moves are reachable from the start */
-  readonly gapLine?: readonly string[];
   /** e.g. "after 1.e4 c5" */
   readonly target?: string;
 }
@@ -42,7 +40,7 @@ export interface AutofillDialogProps {
  * Chessbook's 6-point allocator (Effectiveness / Soundness / Learnability) and the autofill run with progress and
  * cancel. Calls `POST /autofill` again while the server says more remains.
  */
-export function AutofillDialog({ open, onClose, repertoireId, gapEpd, gapLine, target }: AutofillDialogProps) {
+export function AutofillDialog({ open, onClose, repertoireId, gapEpd, target }: AutofillDialogProps) {
   const toast = useToast();
   const invalidate = useInvalidateRepertoire();
   const [weights, setWeights] = useState<AutofillWeights>(DEFAULT_WEIGHTS);
@@ -60,10 +58,6 @@ export function AutofillDialog({ open, onClose, repertoireId, gapEpd, gapLine, t
 
   const start = async () => {
     cancelled.current = false;
-    // the server's autofill does not save the opponent reply leading to the gap (reported), so walk it first
-    if (gapEpd && gapLine && gapLine.length > 0) {
-      await api.api.repertoires[':id'].moves.$post({ param: { id: repertoireId }, json: { line: [...gapLine] } });
-    }
     const call = (index: number) => autofillOnce(repertoireId, weights, gapEpd, index);
     const final = await runAutofill(
       call,

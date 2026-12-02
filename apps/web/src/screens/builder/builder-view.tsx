@@ -433,7 +433,6 @@ export function BuilderView(props: BuilderViewProps) {
           onClose={() => setAutofillOpen(false)}
           repertoireId={repertoireId}
           gapEpd={report?.epd ?? epd}
-          gapLine={line}
           target={line.length ? `after ${formatSanLine(played.map((move) => move.san))}` : 'from the start'}
         />
       )}
