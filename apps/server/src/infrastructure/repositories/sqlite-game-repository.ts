@@ -10,8 +10,8 @@ export interface GameRepository {
   /** Every stored game, newest first. */
   list(): Promise<Game[]>;
   findById(id: string): Promise<Game | undefined>;
-  /** Most recently played game of a source. */
-  findLatest(source: GameSourceName): Promise<Game | undefined>;
+  /** Most recently played game of a source played by `username` (case-insensitive). */
+  findLatest(source: GameSourceName, username: string): Promise<Game | undefined>;
   insert(games: readonly Game[]): Promise<void>;
   save(game: Game): Promise<void>;
 }
@@ -24,8 +24,12 @@ export function createSqliteGameRepository(db: Database): GameRepository {
       const row = await base().where('id', '=', id).executeTakeFirst();
       return row && toGame(row);
     },
-    findLatest: async (source) => {
-      const row = await base().where('source', '=', source).executeTakeFirst();
+    findLatest: async (source, username) => {
+      const player = username.toLowerCase();
+      const row = await base()
+        .where('source', '=', source)
+        .where((eb) => eb.or([eb(eb.fn('lower', ['white']), '=', player), eb(eb.fn('lower', ['black']), '=', player)]))
+        .executeTakeFirst();
       return row && toGame(row);
     },
     insert: async (games) => {

@@ -88,6 +88,12 @@ export function opponentOf(game: Game): { readonly name: string; readonly rating
     : { name: game.white, rating: game.whiteRating };
 }
 
+/** Whether the configured username of the game's source played it (on the side stored as mine). */
+export function isMyGame(game: Game, settings: Settings): boolean {
+  const username = usernameFor(settings, game.source);
+  return username !== undefined && mySideIn(game, username) === game.mySide;
+}
+
 /** Configured username of a source. */
 export function usernameFor(settings: Settings, source: GameSourceName): string | undefined {
   return source === 'lichess' ? settings.lichessUsername : settings.chesscomUsername;

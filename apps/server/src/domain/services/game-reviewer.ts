@@ -4,7 +4,7 @@ import type { GameReviewItem } from '@chessbook/domain/games/game-review-item';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { Settings } from '@chessbook/domain/settings/settings';
 import { ratingBandFor, type RatingBand } from '../explorer/rating-band';
-import { myOutcome, opponentOf, sameReview, withReview, type Game, type GameReview } from '../games/game';
+import { isMyGame, myOutcome, opponentOf, sameReview, withReview, type Game, type GameReview } from '../games/game';
 import { pliesOf } from '../games/game-plies';
 import { bookOf, findDeviation, followedPlies, type Deviation, type RepertoireBook } from '../games/deviation';
 import { isNeeded, lineIncidence, moveProbability } from '../games/incidence';
@@ -38,7 +38,7 @@ export interface GameReviewerDeps {
 
 export interface GameReviewer {
   /**
-   * Re-reviews every stored game against the repertoires of my side (§5.8). A newly found mistake puts the expected
+   * Re-reviews every stored game of the configured usernames against the repertoires of my side (§5.8). A newly found mistake puts the expected
    * move's card due now. Counts only reviews that changed.
    */
   reviewAll(): Promise<ReviewCounts>;
@@ -57,7 +57,7 @@ export function createGameReviewer(deps: GameReviewerDeps): GameReviewer {
     reviewAll: async () => {
       const context = await loadContext(deps);
       const changed: GameReview[] = [];
-      for (const game of await deps.games.list()) {
+      for (const game of await myGames(deps.games, context.settings)) {
         const review = await reviewGame(deps, context, game);
         if (sameReview(review, game.review)) continue;
         await deps.games.save(withReview(game, review));
@@ -67,11 +67,16 @@ export function createGameReviewer(deps: GameReviewerDeps): GameReviewer {
       return countKinds(changed);
     },
     list: async (kind) => {
-      const band = ratingBandFor(await deps.settings.get());
-      const reviewed = (await deps.games.list()).filter((game) => isListed(game.review, kind));
+      const settings = await deps.settings.get();
+      const band = ratingBandFor(settings);
+      const reviewed = (await myGames(deps.games, settings)).filter((game) => isListed(game.review, kind));
       return Promise.all(reviewed.map((game) => toReviewItem(deps, band, game)));
     },
   };
+}
+
+async function myGames(games: GameRepository, settings: Settings): Promise<Game[]> {
+  return (await games.list()).filter((game) => isMyGame(game, settings));
 }
 
 async function loadContext(deps: GameReviewerDeps): Promise<ReviewContext> {
