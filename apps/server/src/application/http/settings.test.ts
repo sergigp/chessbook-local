@@ -42,6 +42,19 @@ describe('settings routes', () => {
     expect(await repository.get()).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('should keep every field of concurrent updates', async () => {
+    const db = await testDatabase();
+    const repository = createSqliteSettingsRepository(db);
+    const app = settingsRouter(createSettingsManager(repository));
+
+    await Promise.all([
+      app.request('/', jsonPatch({ sound: false })),
+      app.request('/', jsonPatch({ animation: 'slow' })),
+    ]);
+
+    expect(await repository.get()).toEqual({ ...DEFAULT_SETTINGS, sound: false, animation: 'slow' });
+  });
+
   it('should fail to update with an invalid rating', async () => {
     const db = await testDatabase();
     const app = settingsRouter(createSettingsManager(createSqliteSettingsRepository(db)));
