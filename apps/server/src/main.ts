@@ -20,6 +20,7 @@ import { createSqliteRepertoireMoveRepository } from './infrastructure/repositor
 import { createSqliteRepertoireRepository } from './infrastructure/repositories/sqlite-repertoire-repository';
 import { createSqliteSettingsRepository } from './infrastructure/repositories/sqlite-settings-repository';
 import { createSqliteSrsCardRepository } from './infrastructure/repositories/sqlite-srs-card-repository';
+import { createInMemoryRemovedMoveStash } from './infrastructure/repositories/in-memory-removed-move-stash';
 import { systemClock } from './infrastructure/shared/clock';
 import { openDatabase } from './infrastructure/shared/database';
 import { randomIds } from './infrastructure/shared/id-generator';
@@ -159,6 +160,7 @@ const repertoires = {
     moves: repertoireMoveRepository,
     notes: noteRepository,
     transactor: createSqliteTransactor(db),
+    stash: createInMemoryRemovedMoveStash({ ids: randomIds, clock: systemClock }),
     ids: randomIds,
     clock: systemClock,
   }),

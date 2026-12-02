@@ -73,9 +73,15 @@ export type MoveAction =
   | { readonly kind: 'disable'; readonly epd: string; readonly uci: string; readonly disabled: boolean }
   | { readonly kind: 'note'; readonly epd: string; readonly uci: string; readonly text: string };
 
+export interface MoveActionResult {
+  readonly removed: number;
+  /** restores the removed move exactly (single removed move only) */
+  readonly undoToken?: string | undefined;
+}
+
 /**
  * Remove / disable / note a saved move at the position reached by `line` (patched in the cache at once).
- * Resolves to the number of moves removed (remove only).
+ * Resolves to the number of moves removed and, for a single removed move, its undo token (remove only).
  */
 export function useMoveAction(repertoireId: string, line: readonly Uci[]) {
   const client = useQueryClient();
@@ -86,21 +92,23 @@ export function useMoveAction(repertoireId: string, line: readonly Uci[]) {
       await client.cancelQueries({ queryKey: reportKey });
       client.setQueryData<PositionReport>(reportKey, (report) => report && withMoveAction(report, action));
     },
-    mutationFn: async (action: MoveAction): Promise<number> => {
+    mutationFn: async (action: MoveAction): Promise<MoveActionResult> => {
       const param = { id: repertoireId };
       const move = { epd: action.epd, uci: action.uci };
       switch (action.kind) {
-        case 'remove':
-          return (await unwrap(api.api.repertoires[':id'].moves.$delete({ param, json: move }))).removed;
+        case 'remove': {
+          const { removed, undoToken } = await unwrap(api.api.repertoires[':id'].moves.$delete({ param, json: move }));
+          return { removed, undoToken };
+        }
         case 'disable':
           await unwrap(
             api.api.repertoires[':id'].moves.$patch({ param, json: { ...move, disabled: action.disabled } }),
           );
-          return 0;
+          return { removed: 0 };
         case 'note': {
           const res = await api.api.repertoires[':id'].notes.$put({ param, json: { ...move, text: action.text } });
           if (!res.ok) throw new Error('Could not save the note');
-          return 0;
+          return { removed: 0 };
         }
         default: {
           const never: never = action;
@@ -108,6 +116,16 @@ export function useMoveAction(repertoireId: string, line: readonly Uci[]) {
         }
       }
     },
+    onSettled: () => invalidate(repertoireId),
+  });
+}
+
+/** Undo of a single removal: puts the move back with its source, disabled flag, practice history and note. */
+export function useRestoreMove(repertoireId: string) {
+  const invalidate = useInvalidateRepertoire();
+  return useMutation({
+    mutationFn: (token: string) =>
+      unwrap(api.api.repertoires[':id'].moves.restore.$post({ param: { id: repertoireId }, json: { token } })),
     onSettled: () => invalidate(repertoireId),
   });
 }

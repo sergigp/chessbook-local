@@ -3,6 +3,7 @@ import type { Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playLine, playUci } from '@chessbook/domain/chess/position';
 import type { San } from '@chessbook/domain/chess/san';
+import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { MoveSource } from '@chessbook/domain/repertoire/move-source';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
@@ -20,10 +21,15 @@ import { createTreeBuilder } from '../../domain/services/tree-builder';
 import { createTrimmer } from '../../domain/services/trimmer';
 import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
+import {
+  createInMemoryRemovedMoveStash,
+  REMOVED_MOVE_TTL_MS,
+} from '../../infrastructure/repositories/in-memory-removed-move-stash';
 import { createSqliteCoverageCacheRepository } from '../../infrastructure/repositories/sqlite-coverage-cache-repository';
 import { createSqliteNoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
 import { createSqliteRepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import { createSqliteRepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { createSqliteReviewLogRepository } from '../../infrastructure/repositories/sqlite-review-log-repository';
 import { createSqliteSettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import { createSqliteSrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
@@ -209,6 +215,20 @@ describe('repertoire routes', () => {
     });
   });
 
+  it('should give the own threshold of a repertoire even when it equals the global setting', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: 1 / 150 });
+    const app = repertoiresApp(db);
+
+    const response = await app.request('/white-1/overview');
+
+    const body = (await response.json()) as { threshold: number; ownThreshold?: number };
+    expect({ threshold: body.threshold, ownThreshold: body.ownThreshold }).toEqual({
+      threshold: 1 / 150,
+      ownThreshold: 1 / 150,
+    });
+  });
+
   it('should report updating and prefetch positions missing from the explorer cache', async () => {
     const db = await testDatabase();
     await createSqliteRepertoireRepository(db).insert(white);
@@ -391,6 +411,107 @@ describe('repertoire routes', () => {
       body: { added: 0, removed: 2 },
     });
     expect(await moves.listByRepertoire(white.id)).toEqual([stored[0], stored[1], ...stored.slice(4)]);
+  });
+
+  it('should restore a removed move exactly with its card, reviews and note', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    const moves = createSqliteRepertoireMoveRepository(db);
+    const cards = createSqliteSrsCardRepository(db);
+    const reviews = createSqliteReviewLogRepository(db);
+    const notes = createSqliteNoteRepository(db);
+    const [e4, e5, nf3] = lineMoves(white, 'e2e4,e7e5,g1f3', 'w', 'autofill');
+    const disabled = { ...nf3!, disabled: true };
+    await moves.insert([e4!, e5!, disabled]);
+    await cards.save(reviewedCard(disabled.id, NOW));
+    const review = { moveId: disabled.id, sessionId: 's-1', outcome: 'correct' as const, reviewedAt: NOW };
+    await reviews.insert(review);
+    const note = { repertoireId: white.id, epd: disabled.epd, uci: disabled.uci, text: 'Develop' };
+    await notes.save(note);
+    const app = repertoiresApp(db);
+
+    const removed = await app.request('/white-1/moves', json('DELETE', { epd: disabled.epd, uci: disabled.uci }));
+    const removedBody = (await removed.json()) as { undoToken: string };
+    const restored = await app.request('/white-1/moves/restore', json('POST', { token: removedBody.undoToken }));
+
+    expect({
+      removed: removedBody,
+      restored: { status: restored.status, body: await restored.json() },
+      moves: await moves.listByRepertoire(white.id),
+      card: await cards.findByMoveId(disabled.id),
+      reviews: await reviews.listByMove(disabled.id),
+      notes: await notes.listByRepertoire(white.id),
+    }).toEqual({
+      removed: { added: 0, removed: 1, undoToken: 'undo-1' },
+      restored: { status: 200, body: { added: 1, removed: 0 } },
+      moves: [e4, e5, disabled],
+      card: reviewedCard(disabled.id, NOW),
+      reviews: [review],
+      notes: [note],
+    });
+  });
+
+  it('should fail to restore a removed move twice', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, 'e2e4,e7e5'));
+    const app = repertoiresApp(db);
+
+    await app.request('/white-1/moves', json('DELETE', { epd: epdOf('e2e4'), uci: 'e7e5' }));
+    const first = await app.request('/white-1/moves/restore', json('POST', { token: 'undo-1' }));
+    const second = await app.request('/white-1/moves/restore', json('POST', { token: 'undo-1' }));
+
+    expect({ first: first.status, second: { status: second.status, body: await second.json() } }).toEqual({
+      first: 200,
+      second: { status: 409, body: { error: 'Nothing to undo: the removal expired' } },
+    });
+  });
+
+  it('should fail to restore a removed move that was saved again', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    const moves = createSqliteRepertoireMoveRepository(db);
+    await moves.insert(lineMoves(white, 'e2e4,e7e5', 'w', 'autofill'));
+    const app = repertoiresApp(db);
+
+    await app.request('/white-1/moves', json('DELETE', { epd: epdOf('e2e4'), uci: 'e7e5' }));
+    await app.request('/white-1/moves', json('POST', { line: ['e2e4', 'e7e5'] }));
+    const restored = await app.request('/white-1/moves/restore', json('POST', { token: 'undo-1' }));
+
+    expect({
+      status: restored.status,
+      sources: (await moves.listByRepertoire(white.id)).map((move) => move.source),
+    }).toEqual({ status: 409, sources: ['autofill', 'manual'] });
+  });
+
+  it('should fail to restore a removed move after it expired', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, 'e2e4,e7e5'));
+    const clock = fixedClock(NOW);
+    const app = repertoiresApp(db, { clock });
+
+    await app.request('/white-1/moves', json('DELETE', { epd: epdOf('e2e4'), uci: 'e7e5' }));
+    clock.advance(REMOVED_MOVE_TTL_MS);
+    const restored = await app.request('/white-1/moves/restore', json('POST', { token: 'undo-1' }));
+
+    expect(restored.status).toEqual(409);
+  });
+
+  it('should delete the notes of removed moves', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, 'e2e4,e7e5,g1f3'));
+    const notes = createSqliteNoteRepository(db);
+    const kept = { repertoireId: white.id, epd: epdOf(''), uci: 'e2e4' as Uci, text: 'Best by test' };
+    await notes.save(kept);
+    await notes.save({ repertoireId: white.id, epd: epdOf('e2e4,e7e5'), uci: 'g1f3' as Uci, text: 'Develop' });
+    const app = repertoiresApp(db);
+
+    await app.request('/white-1/moves', json('DELETE', { epd: epdOf('e2e4'), uci: 'e7e5' }));
+    await app.request('/white-1/moves', json('POST', { line: ['e2e4', 'e7e5', 'g1f3'] }));
+
+    expect(await notes.listByRepertoire(white.id)).toEqual([kept]);
   });
 
   it('should fail to remove a move not in the repertoire', async () => {
@@ -757,6 +878,7 @@ function repertoiresApp(
       moves,
       notes: createSqliteNoteRepository(db),
       transactor: createSqliteTransactor(db),
+      stash: createInMemoryRemovedMoveStash({ ids: sequentialIds('undo'), clock }),
       ids,
       clock,
     }),

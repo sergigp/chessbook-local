@@ -24,7 +24,7 @@ import { Icon } from '../../ui/icon';
 import { PanelSection } from '../../ui/panel';
 import { useToast } from '../../ui/toast';
 import { Toggle } from '../../ui/toggle';
-import { answeredReplies, chooseAutoReply, nextTrail, replyStatus } from './builder-logic';
+import { answeredReplies, chooseAutoReply, nextTrail, replaceMove, replyStatus } from './builder-logic';
 import { ReplaceMoveDialog } from './replace-move-dialog';
 import { CandidateList, CandidateSkeleton } from './candidate-list';
 import { PlansList } from './plans-list';
@@ -36,6 +36,7 @@ import {
   usePlans,
   usePositionReport,
   usePrefetchReport,
+  useRestoreMove,
   useSaveLine,
 } from './use-position-report';
 import styles from './builder.module.css';
@@ -111,6 +112,7 @@ export function BuilderView(props: BuilderViewProps) {
   const prefetch = usePrefetchReport(repertoireId);
   const saveLine = useSaveLine(repertoireId);
   const moveAction = useMoveAction(repertoireId, line);
+  const restoreMove = useRestoreMove(repertoireId);
 
   const engine = useStockfish(epd, { enabled: engineOn });
   const recorded = useRef(new Set<string>());
@@ -163,23 +165,27 @@ export function BuilderView(props: BuilderViewProps) {
     else saveOwnMove(uci);
   };
 
-  /** Removes `oldUci` and everything saved after it, then saves `newUci` in its place. */
-  const replaceOwnMove = (oldUci: Uci, newUci: Uci) => {
+  /**
+   * Saves `newUci`, then removes `oldUci` and everything saved after it. Saving first means a failed save leaves the
+   * old move untouched; a failed removal leaves both moves saved.
+   */
+  const replaceOwnMove = async (oldUci: Uci, newUci: Uci) => {
     setReplacing(undefined);
-    const oldSan = savedMine.find((move) => move.uci === oldUci)?.san ?? oldUci;
-    const newSan = playLine([...line, newUci])?.at(-1)?.san ?? newUci;
-    moveAction.mutate(
-      { kind: 'remove', epd: report?.epd ?? epd, uci: oldUci },
-      {
-        onSuccess: () => {
-          saveOwnMove(newUci);
-          toast.show(`Replaced ${moveLabel(line.length, oldSan)} with ${moveLabel(line.length, newSan)}`, {
-            tone: 'success',
-          });
-        },
-        onError: (error) => toast.show(`Could not replace the move: ${error.message}`, { tone: 'danger' }),
-      },
-    );
+    const next = [...line, newUci];
+    const oldLabel = moveLabel(line.length, savedMine.find((move) => move.uci === oldUci)?.san ?? oldUci);
+    const newLabel = moveLabel(line.length, playLine(next)?.at(-1)?.san ?? newUci);
+    const outcome = await replaceMove({
+      save: () => saveLine.mutateAsync(next),
+      remove: () => moveAction.mutateAsync({ kind: 'remove', epd: report?.epd ?? epd, uci: oldUci }),
+    });
+    if (outcome.kind === 'save-failed') {
+      toast.show(`Could not replace the move: ${outcome.error.message}`, { tone: 'danger' });
+      return;
+    }
+    props.onSaved?.(next);
+    if (outcome.kind === 'replaced') toast.show(`Replaced ${oldLabel} with ${newLabel}`, { tone: 'success' });
+    else toast.show(`Saved ${newLabel} but could not remove ${oldLabel}: ${outcome.error.message}`, { tone: 'danger' });
+    go(next, true);
   };
 
   const onBoardMove = (uci: Uci) => (myTurn ? chooseOwnMove(uci) : go([...line, uci]));
@@ -199,10 +205,18 @@ export function BuilderView(props: BuilderViewProps) {
     moveAction.mutate(
       { kind: 'remove', epd: report?.epd ?? epd, uci },
       {
-        onSuccess: (removed) =>
+        onSuccess: ({ removed, undoToken }) =>
           toast.show(removed > 1 ? `Removed ${san} and ${plural(removed - 1, 'move')} after it` : `Removed ${san}`, {
             duration: 6000,
-            action: removed === 1 ? { label: 'Undo', onClick: () => saveLine.mutate([...line, uci]) } : undefined,
+            action: undoToken
+              ? {
+                  label: 'Undo',
+                  onClick: () =>
+                    restoreMove.mutate(undoToken, {
+                      onError: (error) => toast.show(error.message, { tone: 'danger' }),
+                    }),
+                }
+              : undefined,
           }),
         onError: (error) => toast.show(error.message, { tone: 'danger' }),
       },
@@ -442,7 +456,7 @@ export function BuilderView(props: BuilderViewProps) {
           newUci={replacing}
           saved={savedMine}
           tree={tree.data ?? []}
-          onReplace={(oldUci) => replaceOwnMove(oldUci, replacing)}
+          onReplace={(oldUci) => void replaceOwnMove(oldUci, replacing)}
           onAddAlternative={() => {
             setReplacing(undefined);
             saveOwnMove(replacing);

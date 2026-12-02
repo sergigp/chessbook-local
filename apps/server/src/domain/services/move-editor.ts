@@ -1,31 +1,45 @@
 import { Result } from 'better-result';
-import type { Epd } from '@chessbook/domain/chess/epd';
+import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playLine } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
-import { IllegalLine, MoveNotFound, type RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import {
+  IllegalLine,
+  MoveNotFound,
+  UndoUnavailable,
+  type RepertoireNotFound,
+} from '@chessbook/domain/repertoire/errors';
+import type { RemoveMoveResult } from '@chessbook/domain/repertoire/remove-move-result';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { withDisabled, type RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import { newRepertoireMove } from '../repertoire/new-move';
+import type { RemovedMove } from '../repertoire/removed-move';
 import { buildRepertoireGraph, withOrphans } from '../repertoire/repertoire-graph';
+import type { RemovedMoveStash } from '../../infrastructure/repositories/in-memory-removed-move-stash';
 import type { NoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
-import type { Transactor } from '../../infrastructure/shared/transactor';
+import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
 import { findRepertoire } from './repertoire-finder';
 
 export type AddLineError = RepertoireNotFound | IllegalLine;
 export type EditMoveError = RepertoireNotFound | MoveNotFound;
+export type RestoreMoveError = RepertoireNotFound | UndoUnavailable;
 
 export interface MoveEditor {
   /** Plays `line` from the start and saves every ply not stored yet (manual). A new own move is an alternative. */
   addLine(id: RepertoireId, line: Line): Promise<Result<RepertoireDelta, AddLineError>>;
-  /** Removes the move and every move no longer reachable from the start. */
-  removeMove(id: RepertoireId, epd: Epd, uci: Uci): Promise<Result<RepertoireDelta, EditMoveError>>;
+  /**
+   * Removes the move and every move no longer reachable from the start. A single removed move is stashed with its
+   * card, reviews and note, and `undoToken` restores it.
+   */
+  removeMove(id: RepertoireId, epd: Epd, uci: Uci): Promise<Result<RemoveMoveResult, EditMoveError>>;
+  /** Puts back the move removed with `token` exactly as it was. */
+  restoreMove(id: RepertoireId, token: string): Promise<Result<RepertoireDelta, RestoreMoveError>>;
   setDisabled(id: RepertoireId, epd: Epd, uci: Uci, disabled: boolean): Promise<Result<RepertoireMove, EditMoveError>>;
   /** Empty text deletes the note. */
   saveNote(id: RepertoireId, epd: Epd, uci: Uci, text: string): Promise<Result<void, EditMoveError>>;
@@ -37,6 +51,8 @@ export function createMoveEditor(deps: {
   readonly notes: NoteRepository;
   /** Reads the stored moves and inserts the new ones in one transaction, so overlapping saves do not collide. */
   readonly transactor: Transactor;
+  /** Snapshots of single removed moves for Undo. */
+  readonly stash: RemovedMoveStash;
   readonly ids: IdGenerator;
   readonly clock: Clock;
 }): MoveEditor {
@@ -62,10 +78,27 @@ export function createMoveEditor(deps: {
       Result.gen(async function* () {
         const repertoire = yield* await findRepertoire(deps.repertoires, id);
         const move = yield* await findMove(repertoire, epd, uci);
-        const graph = buildRepertoireGraph(repertoire.side, await deps.moves.listByRepertoire(id));
-        const removed = withOrphans(graph, new Set([move.id]));
-        await deps.moves.delete(removed.map((candidate) => candidate.id));
-        return Result.ok({ added: 0, removed: removed.length });
+        const { removed, snapshot } = await deps.transactor.run(async (scope) => {
+          const graph = buildRepertoireGraph(repertoire.side, await scope.moves.listByRepertoire(id));
+          const doomed = withOrphans(graph, new Set([move.id]));
+          const single = doomed.length === 1 ? await snapshotOf(scope, move) : undefined;
+          await scope.moves.delete(doomed.map((candidate) => candidate.id));
+          return { removed: doomed.length, snapshot: single };
+        });
+        const undoToken = snapshot && deps.stash.put(snapshot);
+        return Result.ok({ added: 0, removed, ...(undoToken ? { undoToken } : {}) });
+      }),
+    restoreMove: (id, token) =>
+      Result.gen(async function* () {
+        const repertoire = yield* await findRepertoire(deps.repertoires, id);
+        const snapshot = deps.stash.take(token);
+        if (!snapshot || snapshot.move.repertoireId !== repertoire.id) {
+          return Result.err(new UndoUnavailable({ message: 'Nothing to undo: the removal expired' }));
+        }
+        const restored = await deps.transactor.run(async (scope) => restore(scope, repertoire, snapshot));
+        return restored
+          ? Result.ok({ added: 1, removed: 0 })
+          : Result.err(new UndoUnavailable({ message: 'Cannot undo: the line changed since the move was removed' }));
       }),
     setDisabled: (id, epd, uci, disabled) =>
       Result.gen(async function* () {
@@ -82,6 +115,30 @@ export function createMoveEditor(deps: {
         return Result.ok(undefined);
       }),
   };
+}
+
+async function snapshotOf(scope: TransactionScope, move: RepertoireMove): Promise<RemovedMove> {
+  const notes = await scope.notes.listByRepertoire(move.repertoireId);
+  return {
+    move,
+    card: await scope.cards.findByMoveId(move.id),
+    reviews: await scope.logs.listByMove(move.id),
+    note: notes.find((note) => note.epd === move.epd && note.uci === move.uci),
+  };
+}
+
+/** Restores the snapshot unless its move was saved again or the position it is played from is gone. */
+async function restore(scope: TransactionScope, repertoire: Repertoire, snapshot: RemovedMove): Promise<boolean> {
+  const { move } = snapshot;
+  const stored = await scope.moves.listByRepertoire(repertoire.id);
+  const saved = stored.some((candidate) => candidate.epd === move.epd && candidate.uci === move.uci);
+  const reachable = move.epd === START_EPD || stored.some((candidate) => candidate.epdAfter === move.epd);
+  if (saved || !reachable) return false;
+  await scope.moves.insert([move]);
+  if (snapshot.card) await scope.cards.save(snapshot.card);
+  for (const review of snapshot.reviews) await scope.logs.insert(review);
+  if (snapshot.note) await scope.notes.save(snapshot.note);
+  return true;
 }
 
 function playable(line: Line) {

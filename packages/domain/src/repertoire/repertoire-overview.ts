@@ -8,7 +8,10 @@ export const RepertoireOverview = z.object({
   id: RepertoireId,
   name: z.string(),
   side: Side,
+  /** effective coverage threshold (own, else global) */
   threshold: z.number(),
+  /** the repertoire's own threshold; absent when it follows the global setting */
+  ownThreshold: z.number().optional(),
   coverage: z.number().optional(),
   mastery: z.number(),
   savedCount: z.number().int(),
