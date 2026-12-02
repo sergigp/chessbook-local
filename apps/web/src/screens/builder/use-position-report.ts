@@ -139,9 +139,11 @@ export function recordBrowserEvaluation(evaluation: {
     .catch(() => undefined);
 }
 
-/** True while the server is still filling the report in (stats or candidate evals). */
+/** True while the server is still filling the report in (stats, position eval or candidate evals). */
 export function isStreaming(report: PositionReport): boolean {
-  return report.pending || report.candidates.some((candidate) => candidate.evaluationPending);
+  return (
+    report.pending || report.evaluationPending || report.candidates.some((candidate) => candidate.evaluationPending)
+  );
 }
 
 async function fetchReport(repertoireId: string, line: readonly Uci[]): Promise<PositionReport> {

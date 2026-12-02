@@ -43,8 +43,8 @@ export interface PositionReporterDeps {
 export interface PositionReporter {
   /**
    * Everything the builder shows at the position reached by `line` in a repertoire (PLAN §5.1). Cached explorer and
-   * eval data is used first; a miss waits for Lichess up to the network budget, then answers with `pending` and keeps
-   * fetching in the background. Candidate evaluations missing from the cache are queued (`evaluationPending`).
+   * eval data is used first; a miss waits for Lichess up to the network budget, then answers with `pending` /
+   * `evaluationPending` and keeps fetching in the background. Candidate evaluations missing from the cache are queued (`evaluationPending`).
    */
   report(repertoireId: RepertoireId, line: Line): Promise<Result<PositionReport, PositionReportError>>;
 }
@@ -58,6 +58,7 @@ interface PositionSources {
   readonly lichess?: ExplorerPosition | undefined;
   readonly masters?: ExplorerPosition | undefined;
   readonly evaluation?: Evaluation | undefined;
+  readonly evaluationPending: boolean;
   readonly pending: boolean;
 }
 
@@ -87,6 +88,7 @@ export function createPositionReporter(deps: PositionReporterDeps): PositionRepo
           results: sources.lichess?.results ?? EMPTY_RESULTS,
           masterResults: sources.masters?.results ?? EMPTY_RESULTS,
           evaluation: sources.evaluation,
+          evaluationPending: sources.evaluationPending,
           savedMoves,
           candidates: withBadges(candidates, side),
           pending: sources.pending,
@@ -131,7 +133,14 @@ async function loadSources(deps: PositionReporterDeps, epd: Epd): Promise<Positi
     ] as const
   ).flatMap(([position, request]): ExplorerRequest[] => (position ? [] : [request]));
   deps.explorer.prefetch(missing);
-  return { lichess, masters, evaluation, pending: missing.some((request) => deps.explorer.isPending(request)) };
+  if (!evaluation) deps.evaluator.prefetch([epd]);
+  return {
+    lichess,
+    masters,
+    evaluation,
+    evaluationPending: !evaluation && deps.evaluator.isPending(epd),
+    pending: missing.some((request) => deps.explorer.isPending(request)),
+  };
 }
 
 async function listSavedMoves(deps: PositionReporterDeps, repertoireId: RepertoireId, epd: Epd): Promise<SavedMove[]> {

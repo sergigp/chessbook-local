@@ -99,6 +99,7 @@ describe('positions routes', () => {
         results: { white: 50_000, draws: 10_000, black: 42_000 },
         masterResults: { white: 4_000, draws: 4_000, black: 2_000 },
         evaluation: cloud(35),
+        evaluationPending: false,
         savedMoves: [
           {
             uci: 'g1f3',
@@ -272,6 +273,7 @@ describe('positions routes', () => {
         results: { white: 0, draws: 0, black: 0 },
         masterResults: { white: 0, draws: 0, black: 0 },
         evaluation: cloud(20),
+        evaluationPending: false,
         savedMoves: [],
         candidates: [],
         pending: false,
@@ -303,6 +305,32 @@ describe('positions routes', () => {
       ['lichess', START_EPD, '1400,1600|blitz,rapid'],
       ['masters', START_EPD, undefined],
     ]);
+  });
+
+  it('should report a pending position evaluation when it misses the network budget', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, { side: 'white' });
+    const afterE4 = epd(['e2e4']);
+    const slow = slowEvaluator();
+    const app = createRouter({
+      db,
+      explorer: fakeExplorerClient({
+        lichess: { [afterE4]: emptyPosition() },
+        masters: { [afterE4]: emptyPosition() },
+      }),
+      evaluator: slow,
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4`);
+
+    const body = (await response.json()) as PositionReport;
+    expect({
+      status: response.status,
+      evaluation: body.evaluation,
+      evaluationPending: body.evaluationPending,
+      pending: body.pending,
+    }).toEqual({ status: 200, evaluation: undefined, evaluationPending: true, pending: false });
   });
 
   it('should report the incidence of the position within the repertoire', async () => {
@@ -695,6 +723,21 @@ function move(uci: string, san: string, [white, draws, black]: [number, number, 
 
 function emptyPosition(): ExplorerPosition {
   return { results: { white: 0, draws: 0, black: 0 }, moves: [], topGames: [] };
+}
+
+/** Evaluator with nothing cached whose network evaluations never finish (in flight until the test ends). */
+function slowEvaluator(): Evaluator {
+  const inflight = new Set<string>();
+  return {
+    ...fakeEvaluator(),
+    evaluate: (epd, options) => {
+      if (options?.cacheOnly) return Promise.resolve(undefined);
+      inflight.add(epd);
+      return new Promise(() => undefined);
+    },
+    prefetch: () => undefined,
+    isPending: (epd) => inflight.has(epd),
+  };
 }
 
 function cloud(cp: number): Evaluation {
