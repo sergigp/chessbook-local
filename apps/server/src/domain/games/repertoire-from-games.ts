@@ -4,7 +4,7 @@ import type { Side } from '@chessbook/domain/chess/side';
 
 export const IMPORT_MAX_PLIES = 20;
 
-/** How often each move was played from each position (first `IMPORT_MAX_PLIES` plies of every game). */
+/** In how many games each move was played from each position (first `IMPORT_MAX_PLIES` plies of every game). */
 export type MoveTally = ReadonlyMap<Epd, ReadonlyMap<string, { readonly count: number; readonly move: PlayedMove }>>;
 
 export interface ImportedMove {
@@ -14,10 +14,16 @@ export interface ImportedMove {
 
 export function tallyMoves(games: readonly (readonly PlayedMove[])[]): MoveTally {
   const tally = new Map<Epd, Map<string, { count: number; move: PlayedMove }>>();
-  for (const move of games.flatMap((plies) => plies.slice(0, IMPORT_MAX_PLIES))) {
-    const moves = tally.get(move.epdBefore) ?? new Map<string, { count: number; move: PlayedMove }>();
-    moves.set(move.uci, { count: (moves.get(move.uci)?.count ?? 0) + 1, move });
-    tally.set(move.epdBefore, moves);
+  for (const plies of games) {
+    const counted = new Set<string>();
+    for (const move of plies.slice(0, IMPORT_MAX_PLIES)) {
+      const key = `${move.epdBefore}|${move.uci}`;
+      if (counted.has(key)) continue;
+      counted.add(key);
+      const moves = tally.get(move.epdBefore) ?? new Map<string, { count: number; move: PlayedMove }>();
+      moves.set(move.uci, { count: (moves.get(move.uci)?.count ?? 0) + 1, move });
+      tally.set(move.epdBefore, moves);
+    }
   }
   return tally;
 }

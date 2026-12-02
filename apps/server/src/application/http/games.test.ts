@@ -626,6 +626,25 @@ describe('games routes', () => {
     expect((await moves.listByRepertoire(WHITE_REPERTOIRE)).map((move) => move.uci)).toEqual(['e2e4', 'e7e5', 'g1f3']);
   });
 
+  it('should count a move repeated within one game as one game', async () => {
+    const db = await testDatabase();
+    const moves = createSqliteRepertoireMoveRepository(db);
+    await seedRepertoire(db, WHITE_REPERTOIRE, 'white', []);
+    const shuffle = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
+    await createSqliteGameRepository(db).insert([
+      storedGame(importedGame('chesscom', '1', { sans: [...shuffle, ...shuffle, ...shuffle] }), 'white'),
+    ]);
+    const app = gamesApp(db, {});
+
+    const response = await app.request('/import-repertoire', postJson({ repertoireId: WHITE_REPERTOIRE }));
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { added: 0, removed: 0 },
+    });
+    expect(await moves.listByRepertoire(WHITE_REPERTOIRE)).toEqual([]);
+  });
+
   it('should fail to import into an unknown repertoire', async () => {
     const app = gamesApp(await testDatabase(), {});
 

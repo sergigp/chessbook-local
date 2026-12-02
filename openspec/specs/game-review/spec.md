@@ -166,10 +166,10 @@ The system SHALL expose `POST /api/games/import-repertoire` with `{ repertoireId
 - **THEN** the response is `400`
 
 ### Requirement: Repertoire built from most played moves
-The system SHALL count the moves played from each position within the first 20 plies of the stored games of the
-repertoire's side (and of the requested source), then walk from the start up to 20 plies deep, visiting each position
-once: at my turn it adds my single most played move (ties by UCI order) if played at least `minGames` times, at the
-opponent's turn every reply played at least `minGames` times.
+The system SHALL count, per position, in how many distinct games each move was played within the first 20 plies (a
+repeat inside one game counts once), over the stored games of the repertoire's side and requested source, then walk
+from the start up to 20 plies deep, visiting each position once: at my turn it adds my single most played move (ties
+by UCI order), at the opponent's turn every reply, each only if played in at least `minGames` games.
 
 #### Scenario: Default minimum
 - **WHEN** a White repertoire holds `1.e4` and five White games went `1.e4 e5 2.Nf3 Nc6 3.Bc4`, `…3.Bb5`, `…3.d4`,
@@ -184,6 +184,11 @@ opponent's turn every reply played at least `minGames` times.
 #### Scenario: Nothing new
 - **WHEN** no move reaches the minimum
 - **THEN** the response is `{ added: 0, removed: 0 }`
+
+#### Scenario: Repetition inside one game
+- **WHEN** an empty White repertoire is built with the default minimum from a single game that went
+  `1.Nf3 Nf6 2.Ng1 Ng8` three times
+- **THEN** nothing is added (`added: 0`)
 
 ### Requirement: Imported moves
 The system SHALL skip moves already in the repertoire (same position and move) while still walking through them, and
