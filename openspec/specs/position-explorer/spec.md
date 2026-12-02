@@ -17,7 +17,7 @@ initial position).
 #### Scenario: Report a position
 - **WHEN** a client requests the report for an existing repertoire and a legal line
 - **THEN** the response is 200 with `epd`, `line`, `sanLine`, `sideToMove`, `myTurn`, `openingName`, `eco`,
-  `incidence`, `results`, `masterResults`, `evaluation`, `savedMoves`, `candidates` and `pending`
+  `incidence`, `results`, `masterResults`, `evaluation`, `evaluationPending`, `savedMoves`, `candidates` and `pending`
 - **AND** `myTurn` is true exactly when the side to move equals the repertoire side
 
 #### Scenario: Unknown repertoire
@@ -334,9 +334,29 @@ candidate; a candidate has at most one badge.
 - **THEN** it is badged dubious only
 
 ### Requirement: Report polling in the web app
-The web app SHALL refetch a position report every 1.5 seconds while it is `pending` or any candidate is
-`evaluationPending`, for at most 40 refetches per position.
+The web app SHALL refetch a position report every 1.5 seconds while it is `pending`, `evaluationPending` or any
+candidate is `evaluationPending`, for at most 40 refetches per position.
 
 #### Scenario: Streaming report
 - **WHEN** the report comes back pending
 - **THEN** the builder refetches it every 1.5 s until nothing is pending or 40 refetches have happened
+
+#### Scenario: Position evaluation still computing
+- **WHEN** the report comes back with `pending: false` and `evaluationPending: true`
+- **THEN** the builder keeps refetching it until the evaluation arrives or 40 refetches have happened
+
+### Requirement: Pending position evaluation
+The system SHALL queue a background evaluation of the reported position when the report has no evaluation for it,
+and SHALL set `evaluationPending` to true while that evaluation is queued or in flight.
+
+#### Scenario: Evaluation slower than the budget
+- **WHEN** band and masters data are cached but the position's evaluation is not ready within the network budget
+- **THEN** the report has no `evaluation`, `pending: false` and `evaluationPending: true`
+
+#### Scenario: Evaluation cached
+- **WHEN** the position's evaluation is cached
+- **THEN** the report has that `evaluation` and `evaluationPending: false`
+
+#### Scenario: Evaluation unknown
+- **WHEN** no evaluation of the position can be obtained and none is queued or in flight
+- **THEN** the report has no `evaluation` and `evaluationPending: false`

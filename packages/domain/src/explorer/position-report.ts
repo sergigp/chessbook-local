@@ -22,6 +22,8 @@ export const PositionReport = z.object({
   results: Results,
   masterResults: Results,
   evaluation: Evaluation.optional(),
+  /** the position's evaluation is still being computed in the background; refetch shortly */
+  evaluationPending: z.boolean(),
   /** moves saved in the repertoire at this position */
   savedMoves: z.array(SavedMove),
   /** sorted by moveProbability desc */
