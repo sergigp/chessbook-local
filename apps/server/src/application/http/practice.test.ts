@@ -33,6 +33,7 @@ import { fixedClock, type Clock } from '../../infrastructure/shared/clock';
 import type { Database } from '../../infrastructure/shared/database';
 import { sequentialIds } from '../../infrastructure/shared/id-generator';
 import { testDatabase } from '../../infrastructure/shared/test-database';
+import { createSqliteTransactor } from '../../infrastructure/shared/transactor';
 import { fakeExplorerClient } from '../../infrastructure/testing/fake-explorer-client';
 import { fakeOpeningBook } from '../../infrastructure/testing/fake-opening-book';
 import { practiceRouter } from './practice';
@@ -267,6 +268,28 @@ describe('practice routes', () => {
     const response = await post(app, '/sessions/id-1/answers', { uci: 'g1f3' });
 
     expect(response).toMatchObject({ status: 200, body: { status: 'done', wrong: 0 } });
+  });
+
+  it('should grade and count a move once when the same answer is posted twice at the same time', async () => {
+    const db = await testDatabase();
+    await seedRepertoire(db, 'white', 'white', [['e2e4', 'e7e5', 'g1f3']]);
+    const app = practiceApp(db);
+    await post(app, '/sessions', {});
+
+    await Promise.all([
+      post(app, '/sessions/id-1/answers', { uci: 'e2e4' }),
+      post(app, '/sessions/id-1/answers', { uci: 'e2e4' }),
+    ]);
+
+    expect({
+      cards: (await createSqliteSrsCardRepository(db).listAll()).map(({ moveId }) => moveId),
+      logs: await createSqliteReviewLogRepository(db).list(),
+      activity: await createSqliteDailyActivityRepository(db).list(),
+    }).toEqual({
+      cards: ['white:e2e4'],
+      logs: [log('white:e2e4', 'correct'), log('white:e2e4 e7e5 g1f3', 'wrong')],
+      activity: [{ date: '2026-11-30', movesPracticed: 1 }],
+    });
   });
 
   it('should prompt every own move of a complete line', async () => {
@@ -509,7 +532,14 @@ function practiceApp(
       ids: sequentialIds(),
       random,
     }),
-    answerer: createPracticeAnswerer({ scopes, sessions, cards, logs, activity, openingBook, clock, random }),
+    answerer: createPracticeAnswerer({
+      scopes,
+      sessions,
+      transactor: createSqliteTransactor(db),
+      openingBook,
+      clock,
+      random,
+    }),
     hinter: createPracticeHinter({ scopes, sessions, notes: createSqliteNoteRepository(db), openingBook }),
     reader: createPracticeSessionReader({ sessions, openingBook }),
     overview: createPracticeOverviewReader({ scopes, activity, settings, clock }),
