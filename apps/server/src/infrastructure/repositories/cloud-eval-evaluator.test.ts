@@ -109,6 +109,24 @@ describe('cloud eval evaluator', () => {
     expect({ evaluation, cached }).toEqual({ evaluation: local, cached: local });
   });
 
+  it('should keep a deeper evaluation saved while the position was being evaluated', async () => {
+    const server = await start(() => ({ status: 404, body: { error: 'Not found' } }));
+    const local: Evaluation = { cp: -12, depth: 16, bestUci: 'e7e5' as Uci, source: 'local' };
+    const browser: Evaluation = { cp: -20, depth: 24, bestUci: 'c7c5' as Uci, source: 'browser' };
+    const localEngine: LocalEngine = {
+      evaluate: async (position) => {
+        await evaluator.save(position, browser);
+        return local;
+      },
+    };
+    const evaluator = await createEvaluator(server.baseUrl, { localEngine });
+
+    const evaluation = await evaluator.evaluate(AFTER_E4);
+    const cached = await evaluator.evaluate(AFTER_E4, { cacheOnly: true });
+
+    expect({ evaluation, cached }).toEqual({ evaluation: browser, cached: browser });
+  });
+
   it('should fail soft and log once if the cloud is unreachable', async () => {
     const server = await start(() => ({ body: cloudEval() }));
     await server.close();
