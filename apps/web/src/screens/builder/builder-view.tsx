@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { START_EPD } from '@chessbook/domain/chess/epd';
 import { playLine, sideToMove } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Gap } from '@chessbook/domain/repertoire/gap';
+import { routes } from '../../app/routes';
 import { useSettings } from '../../app/use-settings';
-import { BoardLayout, SidePanel } from '../../board/board-layout';
+import { BoardLayout, ModeBanner, SidePanel } from '../../board/board-layout';
 import { Chessboard, type BoardArrow } from '../../board/chessboard';
 import { EvalBar } from '../../board/eval-bar';
 import { MoveList } from '../../board/move-list';
@@ -211,6 +213,13 @@ export function BuilderView(props: BuilderViewProps) {
 
   const panel = (
     <SidePanel
+      banner={
+        <ModeBanner
+          mode="build"
+          hint="Moves you choose are saved to your repertoire."
+          action={tools ? <Link to={routes.practice({ repertoireId })}>Practice it</Link> : undefined}
+        />
+      }
       title={title}
       subtitle={subtitle}
       backTo={props.backTo}

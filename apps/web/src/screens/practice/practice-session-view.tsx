@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { epdAfterLine, playLine } from '@chessbook/domain/chess/position';
 import type { PracticeMode } from '@chessbook/domain/practice/practice-mode';
 import type { Settings } from '@chessbook/domain/settings/settings';
-import { BoardLayout, SidePanel } from '../../board/board-layout';
+import { BoardLayout, ModeBanner, SidePanel } from '../../board/board-layout';
 import { Chessboard, type BoardArrow } from '../../board/chessboard';
 import { MoveList } from '../../board/move-list';
 import { useSteppedLine } from '../../board/use-stepped-line';
@@ -102,6 +102,7 @@ export function PracticeSessionView(props: PracticeSessionViewProps) {
         underBoard={<ShortcutBar phase={state.phase} />}
         panel={
           <SidePanel
+            banner={<ModeBanner mode="practice" hint="Play the moves you saved. Your repertoire is not changed." />}
             title={state.phase === 'done' ? 'Practice' : 'Practicing moves'}
             subtitle={state.board ? props.scopeLabel(state.board.repertoireId) : undefined}
             onBack={exit}
