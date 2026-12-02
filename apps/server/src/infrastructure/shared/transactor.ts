@@ -1,14 +1,31 @@
+import {
+  createSqliteDailyActivityRepository,
+  type DailyActivityRepository,
+} from '../repositories/sqlite-daily-activity-repository';
 import { createSqliteNoteRepository, type NoteRepository } from '../repositories/sqlite-note-repository';
+import {
+  createSqlitePracticeSessionRepository,
+  type PracticeSessionRepository,
+} from '../repositories/sqlite-practice-session-repository';
 import {
   createSqliteRepertoireMoveRepository,
   type RepertoireMoveRepository,
 } from '../repositories/sqlite-repertoire-move-repository';
+import {
+  createSqliteReviewLogRepository,
+  type ReviewLogRepository,
+} from '../repositories/sqlite-review-log-repository';
+import { createSqliteSrsCardRepository, type SrsCardRepository } from '../repositories/sqlite-srs-card-repository';
 import type { Database } from './database';
 
 /** Repositories bound to one transaction. */
 export interface TransactionScope {
   readonly moves: RepertoireMoveRepository;
   readonly notes: NoteRepository;
+  readonly sessions: PracticeSessionRepository;
+  readonly cards: SrsCardRepository;
+  readonly logs: ReviewLogRepository;
+  readonly activity: DailyActivityRepository;
 }
 
 export interface Transactor {
@@ -22,10 +39,15 @@ export interface Transactor {
 export function createSqliteTransactor(db: Database): Transactor {
   return {
     run: (work) =>
-      db
-        .transaction()
-        .execute((trx) =>
-          work({ moves: createSqliteRepertoireMoveRepository(trx), notes: createSqliteNoteRepository(trx) }),
-        ),
+      db.transaction().execute((trx) =>
+        work({
+          moves: createSqliteRepertoireMoveRepository(trx),
+          notes: createSqliteNoteRepository(trx),
+          sessions: createSqlitePracticeSessionRepository(trx),
+          cards: createSqliteSrsCardRepository(trx),
+          logs: createSqliteReviewLogRepository(trx),
+          activity: createSqliteDailyActivityRepository(trx),
+        }),
+      ),
   };
 }

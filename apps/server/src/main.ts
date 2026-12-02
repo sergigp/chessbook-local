@@ -211,9 +211,7 @@ const practice = {
   answerer: createPracticeAnswerer({
     scopes: practiceScopes,
     sessions: practiceSessions,
-    cards: practiceCards,
-    logs: practiceLogs,
-    activity: practiceActivity,
+    transactor: createSqliteTransactor(db),
     openingBook: openingBook,
     clock: systemClock,
     random: Math.random,
