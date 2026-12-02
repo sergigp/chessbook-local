@@ -1,0 +1,26 @@
+{
+  "id": "hero",
+  "username": "hero",
+  "perfs": {
+    "bullet": {
+      "games": 10,
+      "rating": 1450,
+      "rd": 80
+    },
+    "blitz": {
+      "games": 200,
+      "rating": 1510,
+      "rd": 50
+    },
+    "rapid": {
+      "games": 40,
+      "rating": 1580,
+      "rd": 60
+    },
+    "classical": {
+      "games": 2,
+      "rating": 1500,
+      "rd": 200
+    }
+  }
+}
