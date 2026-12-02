@@ -35,6 +35,7 @@ import {
   type PerformanceRow,
 } from './game-review-rows';
 import styles from './games.module.css';
+import { syncMessage } from './sync-message';
 
 type GamesTab = 'mistakes' | 'gaps' | 'performance';
 
@@ -563,14 +564,4 @@ function useSync() {
       });
     },
   });
-}
-
-function syncMessage(report: SyncReport): string {
-  const games = report.added === 0 ? 'No new games' : `${report.added} new ${report.added === 1 ? 'game' : 'games'}`;
-  const found =
-    report.added === 0
-      ? ''
-      : `: ${report.mistakes} ${report.mistakes === 1 ? 'mistake' : 'mistakes'}, ${report.gaps} ${report.gaps === 1 ? 'gap' : 'gaps'}`;
-  const errors = report.errors.length ? `. ${report.errors.join('. ')}` : '';
-  return `${games}${found}${errors}`;
 }

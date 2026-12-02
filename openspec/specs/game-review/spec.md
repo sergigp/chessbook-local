@@ -166,10 +166,10 @@ The system SHALL expose `POST /api/games/import-repertoire` with `{ repertoireId
 - **THEN** the response is `400`
 
 ### Requirement: Repertoire built from most played moves
-The system SHALL count the moves played from each position within the first 20 plies of the stored games of the
-repertoire's side (and of the requested source), then walk from the start up to 20 plies deep, visiting each position
-once: at my turn it adds my single most played move (ties by UCI order) if played at least `minGames` times, at the
-opponent's turn every reply played at least `minGames` times.
+The system SHALL count, per position, in how many distinct games each move was played within the first 20 plies (a
+repeat inside one game counts once), over the stored games of the repertoire's side and requested source, then walk
+from the start up to 20 plies deep, visiting each position once: at my turn it adds my single most played move (ties
+by UCI order), at the opponent's turn every reply, each only if played in at least `minGames` games.
 
 #### Scenario: Default minimum
 - **WHEN** a White repertoire holds `1.e4` and five White games went `1.e4 e5 2.Nf3 Nc6 3.Bc4`, `…3.Bb5`, `…3.d4`,
@@ -185,13 +185,24 @@ opponent's turn every reply played at least `minGames` times.
 - **WHEN** no move reaches the minimum
 - **THEN** the response is `{ added: 0, removed: 0 }`
 
+#### Scenario: Repetition inside one game
+- **WHEN** an empty White repertoire is built with the default minimum from a single game that went
+  `1.Nf3 Nf6 2.Ng1 Ng8` three times
+- **THEN** nothing is added (`added: 0`)
+
 ### Requirement: Imported moves
 The system SHALL skip moves already in the repertoire (same position and move) while still walking through them, and
-store the other chosen moves as enabled, imported, and marked as mine or the opponent's.
+store the other chosen moves as enabled, imported, and marked as mine or the opponent's. At my turn in a position where
+the repertoire already has an own move (enabled or disabled), the system SHALL add no other own move and SHALL walk on
+only through the stored own moves played at least `minGames` times.
 
 #### Scenario: Stored first move
 - **WHEN** the repertoire already holds `1.e4` and games repeat it
 - **THEN** `1.e4` is not added again but the replies after it are
+
+#### Scenario: Different own move already stored
+- **WHEN** a White repertoire holds `1.e4 e5 2.Nf3` and three games went `1.e4 e5 2.Bc4 Nf6`
+- **THEN** nothing is added (`added: 0`): neither `2.Bc4` nor the reply `2…Nf6`
 
 ### Requirement: Import from games in repertoire settings
 The system SHALL let the user import moves from their online games from the repertoire settings, using all sources
