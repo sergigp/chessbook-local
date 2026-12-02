@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { playLine, sideToMove } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
@@ -6,6 +6,7 @@ import type { Badge as MoveBadgeKind } from '@chessbook/domain/explorer/badge';
 import type { Results } from '@chessbook/domain/explorer/results';
 import { Breadcrumb } from '../app/breadcrumb';
 import { routes } from '../app/routes';
+import { useSettings } from '../app/use-settings';
 import { Badge, MoveBadge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
@@ -81,6 +82,10 @@ export function BoardDemoScreen() {
   const [soundOn, setSoundOn] = useState(true);
   const [rejected, setRejected] = useState<RejectedMove | undefined>(undefined);
   const [score, setScore] = useState({ correct: 0, wrong: 0 });
+  const { settings } = useSettings();
+
+  // The Sound toggle mutes the app-wide player for the demo only: hand it back to the `sound` setting on leaving.
+  useEffect(() => () => setSoundEnabled(settings.sound), [settings.sound]);
 
   const { line: shown, animating } = useSteppedLine(line);
   const ply = Math.min(viewPly ?? shown.length, shown.length);
