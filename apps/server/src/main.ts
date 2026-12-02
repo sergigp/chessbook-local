@@ -25,6 +25,7 @@ import { systemClock } from './infrastructure/shared/clock';
 import { openDatabase } from './infrastructure/shared/database';
 import { randomIds } from './infrastructure/shared/id-generator';
 import { createRateLimiter } from './infrastructure/shared/rate-limiter';
+import { createSqliteTransactor } from './infrastructure/shared/transactor';
 import type { PositionsRouterDeps } from './application/http/positions';
 import { createEvaluationFinder } from './domain/services/evaluation-finder';
 import { createEvaluationRecorder } from './domain/services/evaluation-recorder';
@@ -90,7 +91,13 @@ const openingBook = await loadTsvOpeningBook();
 // --- domain services --------------------------------------------------------------------------------------------
 const settings = createSettingsManager(settingsRepository);
 const pgnRepositories = { repertoires: repertoireRepository, moves: repertoireMoveRepository, notes: noteRepository };
-const pgnImporter = createPgnImporter({ ...pgnRepositories, studies: studyClient, clock: systemClock, ids: randomIds });
+const pgnImporter = createPgnImporter({
+  repertoires: repertoireRepository,
+  transactor: createSqliteTransactor(db),
+  studies: studyClient,
+  clock: systemClock,
+  ids: randomIds,
+});
 const pgnExporter = createPgnExporter(pgnRepositories);
 const gameReviewer = createGameReviewer({
   games: gameRepository,
