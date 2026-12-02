@@ -12,6 +12,11 @@
 #   --all        every suite above but --coverage
 #   --ci         what CI runs: every suite, unit and web with coverage,
 #                failing end-to-end tests retried twice
+#   --mutation   mutation testing (StrykerJS, stryker.config.mjs) of the
+#                shared domain and the server's domain layer, failing below
+#                its break threshold; incremental, so only mutants in code or
+#                tests changed since the last run (reports/, gitignored) rerun
+#                (report in reports/mutation/). Slow: not part of --all/--ci
 #
 # Usage: scripts/run-tests.sh <suite flag>...
 #
@@ -33,6 +38,7 @@ usage() {
 
 CI_MODE=false
 COVERAGE=false
+MUTATION=false
 REQUESTED=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -42,6 +48,7 @@ while [[ $# -gt 0 ]]; do
       REQUESTED+=(unit web)
       ;;
     --all) REQUESTED+=("${ALL_SUITES[@]}") ;;
+    --mutation) MUTATION=true ;;
     --ci)
       CI_MODE=true
       COVERAGE=true
@@ -59,9 +66,9 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-if [[ ${#REQUESTED[@]} -eq 0 ]]; then
-  echo "no suite selected: pass --all, --ci, --coverage or one or more of" >&2
-  echo "--lint, --unit, --web, --e2e (see --help)" >&2
+if [[ ${#REQUESTED[@]} -eq 0 && "$MUTATION" == false ]]; then
+  echo "no suite selected: pass --all, --ci, --coverage, --mutation or one or" >&2
+  echo "more of --lint, --unit, --web, --e2e (see --help)" >&2
   exit 1
 fi
 
@@ -176,6 +183,9 @@ phase_progress() {
         /^ +[✓✘-] +[0-9]+ / { done++ }
         END { if (total) printf "%d/%d tests", done, total }'
       ;;
+    stryker)
+      strip_colors "$PHASE_LOG" | sed -nE 's/.*Mutation testing +([0-9]+%).* ([0-9]+\/[0-9]+) tested \(([0-9]+) survived.*/\2 mutants (\1), \3 survived/p' | tail -1
+      ;;
   esac
 }
 
@@ -183,6 +193,7 @@ phase_tests() {
   case "$PHASE_KIND" in
     vitest) count_vitest ;;
     playwright) count_playwright ;;
+    stryker) mutation_score ;;
   esac
 }
 
@@ -204,6 +215,11 @@ count_playwright() {
     END { for (i = 1; i <= kinds; i++) printf "%s%d %s", (i > 1 ? ", " : ""), count[order[i]], order[i] }'
 }
 
+# "mutation score 71.23% (break 70)", from Stryker's closing line.
+mutation_score() {
+  strip_colors "$PHASE_LOG" | sed -nE 's/.*Final mutation score of ([0-9.]+) .*threshold ([0-9.]+).*/mutation score \1% (break \2)/p' | tail -1
+}
+
 # The failed phase's failing tests, each with its error's first line; when
 # none can be picked out (typecheck, lint, coverage thresholds...), the log's
 # tail.
@@ -221,12 +237,30 @@ print_failures() {
         /^ +[0-9]+\) \[/ { sub(/^ +[0-9]+\) /, ""); sub(/ *─+ *$/, ""); print "    ✗ " $0; want = 1; next }
         want && /Error/ { sub(/^ +/, ""); print "        " $0; want = 0 }')
       ;;
+    stryker) failures=$(mutation_failures) ;;
   esac
   if [[ -n "$failures" ]]; then
     echo "$failures"
   else
     strip_colors "$PHASE_LOG" | tail -40 | sed 's/^/    /'
   fi
+}
+
+# Below the break threshold: the score, the surviving and uncovered mutants
+# per file (worst first) and where the report is; otherwise (Stryker itself
+# failed) nothing, so the log's tail is shown.
+mutation_failures() {
+  local score
+  score=$(strip_colors "$PHASE_LOG" | sed -nE 's/.*Final mutation score (of )?([0-9.]+) under breaking threshold ([0-9.]+).*/mutation score \2% is below the break threshold \3%/p' | tail -1)
+  if [[ -z "$score" ]]; then
+    return
+  fi
+  echo "    ✗ $score; surviving + uncovered mutants per file:"
+  strip_colors "$PHASE_LOG" | awk '
+      /^\[(Survived|NoCoverage)\] / { want = 1; next }
+      want { sub(/:[0-9]+:[0-9]+$/, ""); n[$0]++; want = 0 }
+      END { for (f in n) printf "%6d  %s\n", n[f], f }' | sort -rn | head -20 | sed 's/^/    /'
+  echo "    report: $REPO_ROOT/reports/mutation/index.html"
 }
 
 duration() {
@@ -343,6 +377,11 @@ print_plan() {
   else
     printf '  %-10s %s\n' "CI mode" "off (--ci: every suite, coverage, e2e retries)"
   fi
+  if [[ "$MUTATION" == true ]]; then
+    printf '  %-10s %s\n' "mutation" "on: shared + server domain, incremental, break threshold enforced"
+  else
+    printf '  %-10s %s\n' "mutation" "off (--mutation)"
+  fi
   if selected e2e && [[ -n "$E2E_SKIPPED_BECAUSE" ]]; then
     printf '  %-10s %s\n' "e2e" "skipped: $E2E_SKIPPED_BECAUSE"
   fi
@@ -378,6 +417,11 @@ run_coverage() {
   run_phase "domain + server + web" vitest vitest_run --coverage
 }
 
+run_mutation() {
+  step "mutation testing"
+  run_phase "domain + server domain" stryker pnpm exec stryker run
+}
+
 run_e2e() {
   step "end-to-end"
   if [[ -n "$E2E_SKIPPED_BECAUSE" ]]; then
@@ -407,3 +451,7 @@ for suite in "${ALL_SUITES[@]}"; do
     e2e) run_e2e ;;
   esac
 done
+if [[ "$MUTATION" == true ]]; then
+  SUITE="mutation"
+  run_mutation
+fi

@@ -57,5 +57,6 @@ services:
 
 ## Development
 `pnpm check` runs typecheck, lint and tests. `scripts/run-tests.sh --all` runs every suite with compact output, the
-same way CI does (`--lint`, `--unit`, `--web`, `--e2e`, `--coverage`, `--ci`; see `--help`). Architecture and the
-original spec are in `PLAN.md`; conventions in `CLAUDE.md`.
+same way CI does (`--lint`, `--unit`, `--web`, `--e2e`, `--coverage`, `--ci`; see `--help`). `--mutation` runs
+mutation testing (StrykerJS) of the domain code, incrementally; slow, so not part of `--all`/`--ci` (weekly CI job).
+Architecture and the original spec are in `PLAN.md`; conventions in `CLAUDE.md`.

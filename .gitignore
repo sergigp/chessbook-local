@@ -12,3 +12,6 @@ apps/web/public/sounds/
 coverage/
 smoke-tests/test-results/
 smoke-tests/report/
+# mutation reports and Stryker's incremental baseline (4 MB, rewritten every run; CI caches it instead)
+reports/
+.stryker-tmp/
