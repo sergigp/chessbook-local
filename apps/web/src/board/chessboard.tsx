@@ -164,7 +164,7 @@ export function Chessboard(props: ChessboardProps) {
     const rejected = latest.current.rejectedMove;
     if (!instance || !rejected || !rejectedKey) return;
     const [from, to] = uciSquares(rejected.uci);
-    return runRejection({
+    const cancel = runRejection({
       show: () => {
         rejecting.current = true;
         const { epd } = latest.current;
@@ -196,6 +196,19 @@ export function Chessboard(props: ChessboardProps) {
         latest.current.onRejectionEnd?.();
       },
     });
+    return () => {
+      cancel();
+      if (!rejecting.current) return;
+      // cancelled mid-flash (cleared, replaced or unmounted): unlock and catch up with the current props
+      rejecting.current = false;
+      if (api.current !== instance) return;
+      previousEpd.current = latest.current.epd;
+      instance.set({
+        ...configFor(latest.current, { locked: promotionPending.current }),
+        fen: describeBoard(latest.current.epd)?.fen,
+        highlight: { custom: new Map() },
+      });
+    };
   }, [rejectedKey]);
 
   const choosePromotion = (role: PromotionRole | undefined) => {
