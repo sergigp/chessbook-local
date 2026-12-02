@@ -605,6 +605,56 @@ describe('positions routes', () => {
       body: { error: 'Model game not found' },
     });
   });
+
+  it('should answer 503 when a model game cannot be fetched', async () => {
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient({ unavailableMasterGames: ['zEaZZlau'] }),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/model-games/zEaZZlau');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 503,
+      body: { error: 'Model game is unavailable' },
+    });
+  });
+
+  it('should answer 503 when a model game takes longer than the network budget', async () => {
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: { ...fakeExplorerClient(), masterGamePgn: () => new Promise<never>(() => undefined) },
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/model-games/zEaZZlau');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 503,
+      body: { error: 'Model game is unavailable' },
+    });
+  });
+
+  it('should list no model games when masters data takes longer than the network budget', async () => {
+    const explorer = fakeExplorerClient();
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: {
+        ...explorer,
+        masters: (epd, options) =>
+          options?.cacheOnly ? explorer.masters(epd, options) : new Promise<never>(() => undefined),
+      },
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/model-games?line=');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: [] });
+  });
 });
 
 /** Builds every positions service over the given ports (each test observes the ones it passes). */
@@ -630,7 +680,7 @@ function createRouter(deps: {
     evaluations: createEvaluationFinder(deps.evaluator),
     evaluationRecorder: createEvaluationRecorder(deps.evaluator),
     plans: createPlanFinder({ explorer: deps.explorer, networkBudgetMs: 50 }),
-    modelGames: createModelGameFinder(deps.explorer),
+    modelGames: createModelGameFinder({ explorer: deps.explorer, networkBudgetMs: 50 }),
   });
 }
 

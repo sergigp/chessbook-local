@@ -241,7 +241,7 @@ const positions: PositionsRouterDeps = {
   evaluations: createEvaluationFinder(evaluator),
   evaluationRecorder: createEvaluationRecorder(evaluator),
   plans: createPlanFinder({ explorer }),
-  modelGames: createModelGameFinder(explorer),
+  modelGames: createModelGameFinder({ explorer }),
 };
 
 // --- http -------------------------------------------------------------------------------------------------------

@@ -28,8 +28,11 @@ export interface ExplorerLookupOptions {
 export interface ExplorerClient {
   lichess(epd: Epd, band: RatingBand, options?: ExplorerLookupOptions): Promise<ExplorerPosition | undefined>;
   masters(epd: Epd, options?: ExplorerLookupOptions): Promise<ExplorerPosition | undefined>;
-  /** PGN of a masters game (cached forever); undefined when unknown or unavailable. */
-  masterGamePgn(id: string, options?: ExplorerLookupOptions): Promise<string | undefined>;
+  /**
+   * PGN of a masters game (cached forever); null when Lichess does not know the game, undefined when unavailable
+   * (offline, error status, cache-only miss).
+   */
+  masterGamePgn(id: string, options?: ExplorerLookupOptions): Promise<string | null | undefined>;
   /** Enqueue background fetches (deduplicated, skipped when cached). Returns immediately. */
   prefetch(requests: readonly ExplorerRequest[]): void;
   /** A fetch for this request is queued or in flight. */
@@ -95,7 +98,10 @@ export function createLichessExplorerClient(deps: LichessExplorerClientDeps): Ex
   const download = async (resource: Resource): Promise<unknown> => {
     try {
       const response = await rateLimitedGet(deps.rateLimiter, fetch, `${baseUrl}${resource.path}`, bearer(deps.token));
-      if (response.status === 404 && resource.source === 'masters-pgn') return undefined;
+      if (response.status === 404 && resource.source === 'masters-pgn') {
+        await response.body?.cancel();
+        return null;
+      }
       if (!response.ok) {
         await response.body?.cancel();
         warnOnce.warn(
@@ -151,7 +157,7 @@ export function createLichessExplorerClient(deps: LichessExplorerClientDeps): Ex
     masters: (epd, options) => position(positionResource({ source: 'masters', epd }), epd, options),
     masterGamePgn: async (id, options) => {
       const raw = await load({ source: 'masters-pgn', key: id, band: '', path: `/masters/pgn/${id}` }, options);
-      return typeof raw === 'string' ? raw : undefined;
+      return typeof raw === 'string' || raw === null ? raw : undefined;
     },
     prefetch: (requests) => {
       requests.map(positionResource).forEach((resource) => {
