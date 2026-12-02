@@ -133,8 +133,13 @@ export function createLichessExplorerClient(deps: LichessExplorerClientDeps): Ex
     draining = true;
     try {
       for (let resource = queue.shift(); resource; resource = queue.shift()) {
-        if ((await readCache(resource)) === undefined) await fetchOnce(resource);
-        queued.delete(cacheKey(resource));
+        try {
+          if ((await readCache(resource)) === undefined) await fetchOnce(resource);
+        } catch (error) {
+          warnOnce.warn(`explorer prefetch failed: ${String(error)}`);
+        } finally {
+          queued.delete(cacheKey(resource));
+        }
       }
     } finally {
       draining = false;
