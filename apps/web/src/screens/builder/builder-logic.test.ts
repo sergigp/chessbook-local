@@ -8,12 +8,35 @@ import {
   candidateOpeningLabel,
   chooseAutoReply,
   findTreeNode,
+  formatSansFrom,
   nextTrail,
+  replacedLine,
   replyStatus,
   visibleRows,
 } from './builder-logic';
 
 describe('builder logic', () => {
+  it('should describe the saved line a replacement would remove', () => {
+    const tree = [
+      node('d2d4', true, [
+        node('d7d5', false, [
+          node('c1f4', true, [node('e7e6', false, [node('e2e3', true)]), node('c7c5', false, [node('e2e3', true)])]),
+        ]),
+      ]),
+    ];
+    expect([replacedLine(tree, ['d2d4', 'd7d5'], 'c1f4'), replacedLine(tree, ['d2d4', 'd7d5'], 'g1f3')]).toEqual([
+      { sans: ['c1f4', 'e7e6', 'e2e3'], ownMoves: 3 },
+      undefined,
+    ]);
+  });
+
+  it('should number a SAN line from any ply', () => {
+    expect([formatSansFrom(4, ['Bf4', 'e6', 'e3']), formatSansFrom(5, ['e6', 'e3', 'Nf6'])]).toEqual([
+      '3.Bf4 e6 4.e3',
+      '3…e6 4.e3 Nf6',
+    ]);
+  });
+
   it('should find the tree node reached by a line', () => {
     const tree = [node('e2e4', true, [node('e7e5', false, [node('g1f3', true)])])];
     expect([

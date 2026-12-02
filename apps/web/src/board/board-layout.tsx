@@ -53,6 +53,8 @@ export interface SidePanelProps {
   readonly actions?: ReactNode;
   /** sticky bottom area (primary actions) */
   readonly footer?: ReactNode;
+  /** strip above the header, usually a `<ModeBanner>` */
+  readonly banner?: ReactNode;
   readonly children?: ReactNode;
 }
 
@@ -61,7 +63,7 @@ export interface SidePanelProps {
  *
  * @example <SidePanel title="Practicing moves" subtitle="12 due" onBack={() => navigate(-1)}>…</SidePanel>
  */
-export function SidePanel({ title, subtitle, onBack, backTo, actions, footer, children }: SidePanelProps) {
+export function SidePanel({ title, subtitle, onBack, backTo, actions, footer, banner, children }: SidePanelProps) {
   const back = backTo ? (
     <Link to={backTo} className={styles.back} aria-label="Back">
       <Icon name="chevron-left" />
@@ -73,6 +75,7 @@ export function SidePanel({ title, subtitle, onBack, backTo, actions, footer, ch
   ) : undefined;
   return (
     <div className={styles.panel}>
+      {banner}
       <header className={styles.panelHeader}>
         {back}
         <div className={styles.titles}>
@@ -83,6 +86,37 @@ export function SidePanel({ title, subtitle, onBack, backTo, actions, footer, ch
       </header>
       <div className={styles.panelBody}>{children}</div>
       {footer && <footer className={styles.panelFooter}>{footer}</footer>}
+    </div>
+  );
+}
+
+export interface ModeBannerProps {
+  /** 'build' edits the repertoire; 'practice' only tests it */
+  readonly mode: 'build' | 'practice';
+  /** one line on what the mode does */
+  readonly hint: ReactNode;
+  /** right side, usually a link to the other mode */
+  readonly action?: ReactNode;
+}
+
+const MODE_LABELS = { build: 'Building', practice: 'Practicing' } as const;
+
+/**
+ * Coloured strip saying whether the board edits the repertoire or tests it.
+ *
+ * @example <SidePanel banner={<ModeBanner mode="build" hint="Moves you choose are saved" />} …>
+ */
+export function ModeBanner({ mode, hint, action }: ModeBannerProps) {
+  return (
+    <div className={styles.modeBanner} data-mode={mode} role="status">
+      <span className={styles.modeIcon} aria-hidden>
+        <Icon name={mode === 'build' ? 'plus' : 'check'} size={14} />
+      </span>
+      <span className={styles.modeText}>
+        <strong className={styles.modeLabel}>{MODE_LABELS[mode]}</strong>
+        <span className={styles.modeHint}>{hint}</span>
+      </span>
+      {action && <span className={styles.modeAction}>{action}</span>}
     </div>
   );
 }
