@@ -142,6 +142,7 @@ export function GamesScreen() {
                   <MistakesTab
                     rows={mistakes}
                     loading={review.isPending}
+                    error={review.error?.message}
                     selectedId={selected?.row.id}
                     onSelect={setSelectedId}
                     onSync={() => sync.mutate()}
@@ -151,6 +152,7 @@ export function GamesScreen() {
                   <GapsTab
                     rows={gaps}
                     loading={review.isPending}
+                    error={review.error?.message}
                     selectedId={selected?.row.id}
                     onSelect={setSelectedId}
                   />
@@ -159,6 +161,7 @@ export function GamesScreen() {
                   <PerformanceTab
                     rows={performanceRows}
                     loading={performance.isPending}
+                    error={performance.error?.message}
                     selectedId={selected?.row.id}
                     onSelect={setSelectedId}
                   />
@@ -175,11 +178,13 @@ export function GamesScreen() {
 function MistakesTab(props: {
   readonly rows: readonly MistakeRow[];
   readonly loading: boolean;
+  readonly error?: string | undefined;
   readonly selectedId?: string;
   readonly onSelect: (id: string) => void;
   readonly onSync: () => void;
 }) {
   if (props.loading) return <ListSkeleton />;
+  if (props.error !== undefined) return <LoadError message={props.error} />;
   return (
     <>
       <div className={styles.intro}>
@@ -232,10 +237,12 @@ function MistakesTab(props: {
 function GapsTab(props: {
   readonly rows: readonly GapRow[];
   readonly loading: boolean;
+  readonly error?: string | undefined;
   readonly selectedId?: string;
   readonly onSelect: (id: string) => void;
 }) {
   if (props.loading) return <ListSkeleton />;
+  if (props.error !== undefined) return <LoadError message={props.error} />;
   return (
     <>
       <div className={styles.intro}>
@@ -278,10 +285,12 @@ function GapsTab(props: {
 function PerformanceTab(props: {
   readonly rows: readonly PerformanceRow[];
   readonly loading: boolean;
+  readonly error?: string | undefined;
   readonly selectedId?: string;
   readonly onSelect: (id: string) => void;
 }) {
   if (props.loading) return <ListSkeleton />;
+  if (props.error !== undefined) return <LoadError message={props.error} />;
   return (
     <>
       <div className={styles.intro}>
@@ -531,6 +540,10 @@ function SyncIcon({ spinning }: { readonly spinning: boolean }) {
       <path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2" />
     </svg>
   );
+}
+
+function LoadError({ message }: { readonly message: string }) {
+  return <EmptyState title="Could not load your games" description={message} />;
 }
 
 function ListSkeleton() {
