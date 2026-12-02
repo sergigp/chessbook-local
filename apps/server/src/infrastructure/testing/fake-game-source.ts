@@ -12,7 +12,12 @@ export function fakeGameSource(
     requests,
     recentGames: async (username, options) => {
       requests.push(username);
-      return games.filter((game) => !options.since || new Date(game.playedAt) > options.since).slice(0, options.max);
+      // like the real sources: newest games on a first sync, oldest games after `since` on an incremental one
+      const { since, max } = options;
+      return games
+        .filter((game) => !since || new Date(game.playedAt) > since)
+        .toSorted((a, b) => (since ? a.playedAt.localeCompare(b.playedAt) : b.playedAt.localeCompare(a.playedAt)))
+        .slice(0, max);
     },
     ratings: async () => ratings,
   };

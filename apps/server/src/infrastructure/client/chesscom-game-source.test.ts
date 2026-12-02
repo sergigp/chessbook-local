@@ -87,6 +87,21 @@ describe('chess.com game source', () => {
     expect(requests.map((request) => request.url)).toEqual(['/pub/player/hero/games/archives', '/archive/2026/11']);
   });
 
+  it('should fetch the oldest games since the given date first', async () => {
+    const { baseUrl, requests } = await fakeChesscom((url, base) => {
+      if (url.endsWith('/games/archives')) {
+        return { archives: ['2026/10', '2026/11', '2026/12'].map((m) => `${base}/archive/${m}`) };
+      }
+      return url === '/archive/2026/11' ? archive : { games: [] };
+    });
+    const source = createChesscomGameSource({ baseUrl });
+
+    const games = await source.recentGames('hero', { since: new Date('2026-11-01T00:00:00Z'), max: 2 });
+
+    expect(games.map((game) => game.playedAt)).toEqual(['2026-11-30T15:16:44.000Z', '2026-11-30T15:21:43.000Z']);
+    expect(requests.map((request) => request.url)).toEqual(['/pub/player/hero/games/archives', '/archive/2026/11']);
+  });
+
   it('should fail to fetch games of an unknown player', async () => {
     const { baseUrl } = await fakeChesscom(() => undefined);
     const source = createChesscomGameSource({ baseUrl });

@@ -41,14 +41,18 @@ export function createChesscomGameSource(options: ChesscomGameSourceOptions = {}
       const player = `${baseUrl}/pub/player/${encodeURIComponent(username.toLowerCase())}`;
       const archives = await fetchJson<{ archives: string[] }>(`${player}/games/archives`);
       if (!archives) throw new Error(`Chess.com player ${username} not found`);
+      // first sync: newest games; incremental: oldest games after `since`, so a backlog over `max` is caught up later
+      const toFetch = archivesToFetch(archives.archives, since);
       const games: ImportedGame[] = [];
-      for (const archive of archivesToFetch(archives.archives, since).toReversed()) {
+      for (const archive of since ? toFetch : toFetch.toReversed()) {
         const month = await fetchJson<{ games: ChesscomGame[] }>(archive);
         const imported = (month?.games ?? []).flatMap((game) => toImportedGame(game) ?? []);
         games.push(...imported.filter((game) => !since || new Date(game.playedAt) > since));
         if (games.length >= max) break;
       }
-      return games.toSorted((a, b) => b.playedAt.localeCompare(a.playedAt)).slice(0, max);
+      return games
+        .toSorted((a, b) => (since ? a.playedAt.localeCompare(b.playedAt) : b.playedAt.localeCompare(a.playedAt)))
+        .slice(0, max);
     },
     ratings: async (username) => {
       const stats = await fetchJson<ChesscomStats>(

@@ -66,7 +66,10 @@ describe('lichess game source', () => {
 
     expect(games).toEqual([]);
     expect(requests.map((request) => [request.url, request.headers.authorization])).toEqual([
-      ['/api/games/user/Me?max=5&pgnInJson=true&opening=false&clocks=false&evals=false&since=1795946700000', undefined],
+      [
+        '/api/games/user/Me?max=5&pgnInJson=true&opening=false&clocks=false&evals=false&since=1795946700000&sort=dateAsc',
+        undefined,
+      ],
     ]);
   });
 
