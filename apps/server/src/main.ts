@@ -267,12 +267,10 @@ serve({ fetch: root.fetch, port, hostname }, () => {
 });
 
 async function seedUsernames(): Promise<void> {
-  const current = await settings.get();
-  // Only before onboarding, so a username the user cleared later is not brought back.
-  if (current.onboarded) return;
-  const chesscomUsername = current.chesscomUsername ?? process.env.CHESSCOM_USERNAME;
-  const lichessUsername = current.lichessUsername ?? process.env.LICHESS_USERNAME;
-  if (chesscomUsername !== current.chesscomUsername || lichessUsername !== current.lichessUsername) {
-    await settings.update({ chesscomUsername, lichessUsername });
-  }
+  const { ignored } = await settings.seedUsernames({
+    chesscomUsername: process.env.CHESSCOM_USERNAME,
+    lichessUsername: process.env.LICHESS_USERNAME,
+  });
+  const envNames = { chesscomUsername: 'CHESSCOM_USERNAME', lichessUsername: 'LICHESS_USERNAME' } as const;
+  for (const key of ignored) console.warn(`ignoring ${envNames[key]}: not a valid username`);
 }
