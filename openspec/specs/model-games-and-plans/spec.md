@@ -45,13 +45,15 @@ the game's metadata read from its PGN tags and the PGN itself, cached locally wi
 - **THEN** the response is 400
 
 ### Requirement: Plans endpoint
-The system SHALL expose `GET /api/positions/plans?line=<uci,...>&side=<white|black>` answering 200 with the typical
-plans of `side` from the position reached by `line`.
+The system SHALL expose `GET /api/positions/plans?line=<uci,...>&side=<white|black>` answering 200 with
+`{ plans, pending }`: the typical plans of `side` from the position reached by `line`, and whether they were derived
+from incomplete masters data that is still being fetched.
 
 #### Scenario: Plans after 1.e4 c5
 - **WHEN** plans are requested for White after 1.e4 c5
 - **THEN** the response lists plans such as "The kingside knight usually develops to f3", "A common pawn move is d4"
   and "The knight on f3 generally recaptures the pawn on d4"
+- **AND** `pending` is `false`
 
 #### Scenario: Missing side
 - **WHEN** `side` is missing or invalid
@@ -73,6 +75,7 @@ games.
 #### Scenario: Network budget
 - **WHEN** following the line over the network takes longer than 2.5 seconds
 - **THEN** plans are derived from the part of the line that is cached, while the fetches continue in the background
+- **AND** the response has `pending` set to `true`
 
 ### Requirement: Plan weighting
 The system SHALL consider, at each main-line position where `side` is to move, every masters move there with weight
@@ -133,11 +136,16 @@ to <to>", and otherwise "The <piece> on <from> often goes to <to>".
 
 ### Requirement: Plans in the web app
 The web app SHALL request plans for the repertoire side at the current builder position only while plans are shown,
-and SHALL keep a fetched answer for the rest of the session.
+SHALL refetch them every 1.5 seconds while the answer is pending (at most 40 times), and SHALL keep a complete
+(non-pending) answer for the rest of the session.
 
 #### Scenario: Plans toggled on
 - **WHEN** the user enables plans in the builder
 - **THEN** plans for the repertoire side are fetched once per position
+
+#### Scenario: Partial plans
+- **WHEN** the plans answer for a position is pending
+- **THEN** the builder shows the partial plans and refetches them until an answer is no longer pending
 
 ### Requirement: Model games panel
 The web app SHALL show a "Model games" panel listing the master games that reached the current position, with both
