@@ -215,6 +215,20 @@ describe('repertoire routes', () => {
     });
   });
 
+  it('should give the own threshold of a repertoire even when it equals the global setting', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: 1 / 150 });
+    const app = repertoiresApp(db);
+
+    const response = await app.request('/white-1/overview');
+
+    const body = (await response.json()) as { threshold: number; ownThreshold?: number };
+    expect({ threshold: body.threshold, ownThreshold: body.ownThreshold }).toEqual({
+      threshold: 1 / 150,
+      ownThreshold: 1 / 150,
+    });
+  });
+
   it('should report updating and prefetch positions missing from the explorer cache', async () => {
     const db = await testDatabase();
     await createSqliteRepertoireRepository(db).insert(white);

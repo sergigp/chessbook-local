@@ -73,6 +73,7 @@ export function createRepertoireOverviewer(deps: {
           name: repertoire.name,
           side: repertoire.side,
           threshold: analysed.threshold,
+          ownThreshold: repertoire.coverageThreshold,
           coverage: analysed.analysis.coverage,
           ...progress,
           biggestGap: biggestGap && deps.coverage.describeGap(biggestGap),

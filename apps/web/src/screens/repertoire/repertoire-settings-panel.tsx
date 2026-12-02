@@ -28,8 +28,6 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
   const invalidate = useInvalidateRepertoire();
   const { settings } = useSettings();
   const [confirm, setConfirm] = useState<Confirm | undefined>(undefined);
-  const globalOneIn = Math.round(1 / settings.coverageThreshold);
-  const ownThreshold = Math.round(1 / overview.threshold) === globalOneIn ? undefined : overview.threshold;
 
   const update = useMutation({
     mutationFn: (patch: { name?: string; coverageThreshold?: number | null }) =>
@@ -107,7 +105,7 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
           Which positions need an answer. Deeper coverage means fewer surprises and more moves to learn.
         </p>
         <CoverageDepthPicker
-          value={ownThreshold}
+          value={overview.ownThreshold}
           globalThreshold={settings.coverageThreshold}
           onChange={(threshold) => update.mutate({ coverageThreshold: threshold ?? null })}
         />
