@@ -13,6 +13,7 @@ import { NumberStepper } from '../../ui/number-stepper';
 import { Segmented } from '../../ui/tabs';
 import { importFromGames, importPgn, importStudy, type GamesSource, type ImportOutcome } from './import-api';
 import styles from './import.module.css';
+import { invalidateAfterImport } from './invalidate-after-import';
 
 type Source = 'pgn' | 'study' | 'games';
 
@@ -37,11 +38,7 @@ export function ImportScreen() {
 
   const run = useMutation({
     mutationFn: (task: () => Promise<ImportOutcome>) => task(),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: queryKeys.repertoires() });
-      void client.invalidateQueries({ queryKey: queryKeys.practiceOverview() });
-      void client.invalidateQueries({ queryKey: queryKeys.gamesReview() });
-    },
+    onSuccess: () => void invalidateAfterImport(client, id),
     onSettled: () => setPhase(undefined),
   });
 
