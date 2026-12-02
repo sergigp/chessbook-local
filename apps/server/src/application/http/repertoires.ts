@@ -3,6 +3,7 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { Epd } from '@chessbook/domain/chess/epd';
 import { Line } from '@chessbook/domain/chess/line';
+import { toEpd } from '@chessbook/domain/chess/position';
 import { Side } from '@chessbook/domain/chess/side';
 import { Uci } from '@chessbook/domain/chess/uci';
 import { AutofillWeights } from '@chessbook/domain/repertoire/autofill-weights';
@@ -42,14 +43,16 @@ const UpdateRequest = z.object({
   coverageThreshold: CoverageThreshold.nullable().optional(),
 });
 const AddLineRequest = z.object({ line: Line });
-const MoveRequest = z.object({ epd: Epd, uci: Uci });
+/** Positions are keyed by normalised EPD; an illegal one is kept as sent and simply matches nothing. */
+const PositionEpd = Epd.transform((epd) => toEpd(epd) ?? epd);
+const MoveRequest = z.object({ epd: PositionEpd, uci: Uci });
 const RestoreRequest = z.object({ token: z.string().min(1).max(200) });
 const DisableRequest = MoveRequest.extend({ disabled: z.boolean() });
 const NoteRequest = MoveRequest.extend({ text: NoteText });
 const GapsQuery = z.object({ limit: z.coerce.number().int().min(1).max(500).default(DEFAULT_GAP_LIMIT) });
 const AutofillRequest = z.object({
   weights: AutofillWeights,
-  gapEpd: Epd.optional(),
+  gapEpd: PositionEpd.optional(),
   maxLookups: z.number().int().min(1).max(1000).optional(),
 });
 const TrimRequest = z.object({ dryRun: z.boolean() });

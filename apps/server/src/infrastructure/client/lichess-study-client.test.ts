@@ -60,6 +60,15 @@ describe('lichess study client', () => {
       'Lichess study export failed with status 500',
     );
   });
+
+  it('should fail when lichess does not answer in time', async () => {
+    const { baseUrl } = await fakeLichess(200, STUDY_PGN, 1_000);
+    const client = createLichessStudyClient({ baseUrl, timeoutMs: 50 });
+
+    await expect(client.fetchPgn(LichessStudy.parse('https://lichess.org/study/AbCd1234'))).rejects.toThrow(
+      'Lichess study export timed out',
+    );
+  });
 });
 
 interface RecordedRequest {
@@ -68,11 +77,19 @@ interface RecordedRequest {
   readonly accept: IncomingHttpHeaders['accept'];
 }
 
-async function fakeLichess(status: number, body: string): Promise<{ baseUrl: string; requests: RecordedRequest[] }> {
+async function fakeLichess(
+  status: number,
+  body: string,
+  delayMs = 0,
+): Promise<{ baseUrl: string; requests: RecordedRequest[] }> {
   const requests: RecordedRequest[] = [];
   server = createServer((request, response) => {
     requests.push({ path: request.url, authorization: request.headers.authorization, accept: request.headers.accept });
-    response.writeHead(status, { 'content-type': 'application/x-chess-pgn' }).end(body);
+    const timer = setTimeout(
+      () => response.writeHead(status, { 'content-type': 'application/x-chess-pgn' }).end(body),
+      delayMs,
+    );
+    response.on('close', () => clearTimeout(timer));
   });
   await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;

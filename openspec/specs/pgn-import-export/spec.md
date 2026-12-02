@@ -155,7 +155,7 @@ The system SHALL accept a study URL of the form `http(s)://[www.]lichess.org/stu
 - **THEN** it is sent as bearer token, so private studies of its owner can be imported
 
 ### Requirement: Study errors
-The system SHALL answer 422 with `{ error: "Lichess study <url> not found" }` when Lichess reports the study as missing (404) or forbidden (403), and SHALL fail the request with a 500 when Lichess answers any other error status.
+The system SHALL answer 422 with `{ error: "Lichess study <url> not found" }` when Lichess reports the study as missing (404) or forbidden (403), and SHALL fail the request as an unexpected failure (500 with `{ error: "Internal server error" }`) when Lichess answers any other error status.
 
 #### Scenario: Unknown study
 - **WHEN** Lichess returns 404 for the study
@@ -163,7 +163,7 @@ The system SHALL answer 422 with `{ error: "Lichess study <url> not found" }` wh
 
 #### Scenario: Lichess failure
 - **WHEN** Lichess returns 500
-- **THEN** the response is 500 with `{ error: "Lichess study export failed with status 500" }`
+- **THEN** the response is 500 with `{ error: "Internal server error" }` and nothing is imported
 
 ### Requirement: Export endpoint
 The system SHALL expose `GET /api/repertoires/:id/export` answering 200 with the repertoire as plain-text PGN and a `content-disposition: attachment; filename="<name>.pgn"` header where quotes, backslashes, control and non-ASCII characters of the name are replaced by `_`, and 404 with `{ error: "Repertoire <id> not found" }` for an unknown repertoire.

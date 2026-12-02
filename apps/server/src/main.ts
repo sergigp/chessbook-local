@@ -73,7 +73,7 @@ const gameRepository = createSqliteGameRepository(db);
 // --- infrastructure clients -------------------------------------------------------------------------------------
 const studyClient = createLichessStudyClient({ token: process.env.LICHESS_TOKEN });
 const gameSources = [createLichessGameSource({ token: process.env.LICHESS_TOKEN }), createChesscomGameSource()];
-/** Lichess explorer / cloud eval: one request in flight, at least this far apart. */
+/** Lichess explorer and cloud eval: one queue each, one request in flight per queue, at least this far apart. */
 const LICHESS_SPACING_MS = 300;
 const explorer = createLichessExplorerClient({
   db,

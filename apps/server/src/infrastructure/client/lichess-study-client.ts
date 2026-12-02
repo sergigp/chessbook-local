@@ -11,17 +11,27 @@ export interface LichessStudyClientOptions {
   readonly token?: string | undefined;
   readonly baseUrl?: string | undefined;
   readonly fetch?: typeof fetch | undefined;
+  /** Time allowed for the whole export (response and body), so a stalled Lichess cannot hang an import. */
+  readonly timeoutMs?: number | undefined;
 }
+
+const STUDY_TIMEOUT_MS = 20_000;
 
 export function createLichessStudyClient(options: LichessStudyClientOptions = {}): StudyClient {
   const baseUrl = options.baseUrl ?? 'https://lichess.org';
   const doFetch = options.fetch ?? fetch;
   return {
     fetchPgn: async (study) => {
-      const response = await doFetch(`${baseUrl}${studyPath(study)}`, { headers: headers(options.token) });
-      if (response.status === 404 || response.status === 403) return undefined;
-      if (!response.ok) throw new Error(`Lichess study export failed with status ${response.status}`);
-      return response.text();
+      const signal = AbortSignal.timeout(options.timeoutMs ?? STUDY_TIMEOUT_MS);
+      try {
+        const response = await doFetch(`${baseUrl}${studyPath(study)}`, { headers: headers(options.token), signal });
+        if (response.status === 404 || response.status === 403) return undefined;
+        if (!response.ok) throw new Error(`Lichess study export failed with status ${response.status}`);
+        return await response.text();
+      } catch (error) {
+        if (signal.aborted) throw new Error('Lichess study export timed out', { cause: error });
+        throw error;
+      }
     },
   };
 }

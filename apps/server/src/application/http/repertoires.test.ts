@@ -547,6 +547,43 @@ describe('repertoire routes', () => {
     expect(await moves.listByRepertoire(white.id)).toEqual([{ ...e4, disabled: true }]);
   });
 
+  it('should find a move by a position written with reordered castling rights', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    const moves = createSqliteRepertoireMoveRepository(db);
+    const [e4] = lineMoves(white, 'e2e4');
+    await moves.insert([e4!]);
+    const app = repertoiresApp(db);
+
+    const response = await app.request(
+      '/white-1/moves',
+      json('PATCH', { epd: epdOf('').replace('KQkq', 'qkQK'), uci: 'e2e4', disabled: true }),
+    );
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { ...e4, disabled: true },
+    });
+  });
+
+  it('should save a note on a position written with a useless en passant square', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, 'e2e4,e7e5'));
+    const notes = createSqliteNoteRepository(db);
+    const app = repertoiresApp(db);
+
+    const response = await app.request(
+      '/white-1/notes',
+      json('PUT', { epd: epdOf('e2e4').replace(/ -$/, ' e3'), uci: 'e7e5', text: 'Symmetric' }),
+    );
+
+    expect({ status: response.status, stored: await notes.listByRepertoire(white.id) }).toEqual({
+      status: 204,
+      stored: [{ repertoireId: 'white-1', epd: epdOf('e2e4'), uci: 'e7e5', text: 'Symmetric' }],
+    });
+  });
+
   it('should save and delete notes', async () => {
     const db = await testDatabase();
     await createSqliteRepertoireRepository(db).insert(white);
