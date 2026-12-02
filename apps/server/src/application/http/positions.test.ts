@@ -465,6 +465,41 @@ describe('positions routes', () => {
     expect(await evaluator.evaluate(START_EPD)).toEqual(cloud(20));
   });
 
+  it('should fail to record a browser evaluation whose best move is illegal in the position', async () => {
+    const evaluator = fakeEvaluator();
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient(),
+      evaluator,
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/evaluation', jsonPost({ epd: START_EPD, cp: 25, depth: 40, bestUci: 'e2e5' }));
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Illegal move' },
+    });
+    expect([...evaluator.evaluations.keys()]).toEqual([]);
+  });
+
+  it('should record a castling best move in standard uci', async () => {
+    const epd = 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq -' as Epd;
+    const evaluator = fakeEvaluator();
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: fakeExplorerClient(),
+      evaluator,
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/evaluation', jsonPost({ epd, cp: 10, depth: 30, bestUci: 'e1h1' }));
+
+    const browser = { cp: 10, depth: 30, bestUci: 'e1g1', source: 'browser' };
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: browser });
+    expect(await evaluator.evaluate(epd)).toEqual(browser);
+  });
+
   it('should fail to record an evaluation with both centipawns and mate', async () => {
     const app = createRouter({
       db: await openDatabaseUnmigrated(),
