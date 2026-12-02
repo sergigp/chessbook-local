@@ -81,7 +81,27 @@ function GuidedBuilder({ onFinish }: { readonly onFinish: (to: string) => void }
   const [line, setLine] = useState<Uci[]>([]);
   const [added, setAdded] = useState(0);
   const overview = useRepertoireOverview(white?.id ?? '');
-  if (!white) return null;
+  if (!white) {
+    const message = repertoires.isPending
+      ? 'Loading your repertoires…'
+      : repertoires.isError
+        ? 'Your repertoires could not be loaded.'
+        : 'You have no White repertoire yet. Create one from home to start building.';
+    return (
+      <div className={styles.center}>
+        <div className={styles.card}>
+          <p className={styles.step}>Step 2 of 2</p>
+          <h1 className={styles.title}>Let’s add your first move</h1>
+          <p className={styles.lead}>{message}</p>
+          <div className={styles.actions}>
+            <Button variant="primary" size="lg" onClick={() => onFinish(routes.home())}>
+              Finish setup
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const reached = added >= FIRST_MOVES_TARGET;
   return (

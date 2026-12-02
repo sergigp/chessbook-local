@@ -85,6 +85,12 @@ export function BrowseScreen() {
             <Skeleton key={width} width={`${width}%`} height={18} />
           ))}
         </div>
+      ) : tree.isError ? (
+        <EmptyState
+          title="Could not load this repertoire"
+          description={tree.error.message}
+          action={<Button onClick={() => void tree.refetch()}>Try again</Button>}
+        />
       ) : nodes.length === 0 ? (
         <EmptyState
           title={
