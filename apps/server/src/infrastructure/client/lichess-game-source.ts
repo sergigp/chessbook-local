@@ -31,6 +31,9 @@ interface LichessUser {
 
 const UNFINISHED = new Set(['created', 'started']);
 
+/** How far before the cursor incremental syncs look for games created earlier but finished later. */
+const LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** Lichess games export (ndjson, PGN in JSON) and public user profile. */
 export function createLichessGameSource(options: LichessGameSourceOptions = {}): GameSource {
   const baseUrl = options.baseUrl ?? 'https://lichess.org';
@@ -41,24 +44,45 @@ export function createLichessGameSource(options: LichessGameSourceOptions = {}):
   });
   return {
     name: 'lichess',
-    recentGames: async (username, { since, max }) => {
-      const query = new URLSearchParams({
-        max: String(max),
-        pgnInJson: 'true',
-        opening: 'false',
-        clocks: 'false',
-        evals: 'false',
-        // incremental syncs take the oldest games after `since` so a backlog over `max` is caught up on the next sync
-        ...(since ? { since: String(since.getTime()), sort: 'dateAsc' } : {}),
-      });
-      const response = await fetcher(`${baseUrl}/api/games/user/${encodeURIComponent(username)}?${query}`, {
-        headers: headers('application/x-ndjson'),
-      });
-      if (response.status === 404) throw new Error(`Lichess player ${username} not found`);
-      if (!response.ok) throw new Error(`Lichess responded ${response.status}`);
-      return parseNdjson<LichessGame>(await response.text())
-        .flatMap((game) => toImportedGame(game) ?? [])
-        .filter((game) => !since || new Date(game.playedAt) > since);
+    recentGames: async (username, { since, max, isStored }) => {
+      const exportGames = async (from?: number): Promise<LichessGame[]> => {
+        const query = new URLSearchParams({
+          max: String(max),
+          pgnInJson: 'true',
+          opening: 'false',
+          clocks: 'false',
+          evals: 'false',
+          // incremental syncs take the oldest games first so a backlog over `max` is caught up on the next sync
+          ...(from === undefined ? {} : { since: String(from), sort: 'dateAsc' }),
+        });
+        const response = await fetcher(`${baseUrl}/api/games/user/${encodeURIComponent(username)}?${query}`, {
+          headers: headers('application/x-ndjson'),
+        });
+        if (response.status === 404) throw new Error(`Lichess player ${username} not found`);
+        if (!response.ok) throw new Error(`Lichess responded ${response.status}`);
+        return parseNdjson<LichessGame>(await response.text());
+      };
+      if (!since) return (await exportGames()).flatMap((game) => toImportedGame(game) ?? []);
+
+      // Lichess filters `since` by creation time but `since` here is a last-move time: look back so games created
+      // before it and finished after it are found, skip stored games, and page on so they never fill the cap.
+      const known = isStored ?? (async (_id: string, playedAt: string) => new Date(playedAt) <= since);
+      const games: ImportedGame[] = [];
+      const seen = new Set<string>();
+      let from = since.getTime() - LOOKBACK_MS;
+      for (;;) {
+        const page = await exportGames(from);
+        for (const game of page) {
+          const imported = seen.has(game.id) ? undefined : toImportedGame(game);
+          seen.add(game.id);
+          if (!imported || (await known(imported.id, imported.playedAt))) continue;
+          games.push(imported);
+          if (games.length >= max) return games;
+        }
+        const last = page.at(-1);
+        if (!last || page.length < max) return games;
+        from = Math.max(last.createdAt, from + 1);
+      }
     },
     ratings: async (username) => {
       const response = await fetcher(`${baseUrl}/api/user/${encodeURIComponent(username)}`, {

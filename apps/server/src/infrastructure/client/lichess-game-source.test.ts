@@ -58,7 +58,7 @@ describe('lichess game source', () => {
     ]);
   });
 
-  it('should only request games since the given date', async () => {
+  it('should request games created up to 30 days before the given date, oldest first', async () => {
     const { baseUrl, requests } = await fakeLichess(() => ({ status: 200, body: JSON.stringify(standardGame) }));
     const source = createLichessGameSource({ baseUrl });
 
@@ -67,9 +67,49 @@ describe('lichess game source', () => {
     expect(games).toEqual([]);
     expect(requests.map((request) => [request.url, request.headers.authorization])).toEqual([
       [
-        '/api/games/user/Me?max=5&pgnInJson=true&opening=false&clocks=false&evals=false&since=1795946700000&sort=dateAsc',
+        '/api/games/user/Me?max=5&pgnInJson=true&opening=false&clocks=false&evals=false&since=1793354700000&sort=dateAsc',
         undefined,
       ],
+    ]);
+  });
+
+  it('should keep a game created before the given date but finished after it', async () => {
+    const correspondence = lichessGame('corr0001', '2026-11-10T10:00:00.000Z', '2026-11-25T10:00:00.000Z');
+    const stored = lichessGame('stored01', '2026-11-20T09:00:00.000Z', '2026-11-20T10:00:00.000Z');
+    const { baseUrl } = await fakeLichess(lichessExport([correspondence, stored]));
+    const source = createLichessGameSource({ baseUrl });
+
+    const games = await source.recentGames('Me', {
+      since: new Date('2026-11-20T10:00:00.000Z'),
+      max: 5,
+      isStored: async (id) => id === 'lichess:stored01',
+    });
+
+    expect(games.map((game) => [game.id, game.playedAt])).toEqual([['lichess:corr0001', '2026-11-25T10:00:00.000Z']]);
+  });
+
+  it('should page past stored games so they do not fill the cap', async () => {
+    const stored = ['s1', 's2', 's3'].map((id, index) =>
+      lichessGame(id, `2026-11-1${index}T10:00:00.000Z`, `2026-11-1${index}T10:10:00.000Z`),
+    );
+    const fresh = ['n1', 'n2', 'n3'].map((id, index) =>
+      lichessGame(id, `2026-11-2${index}T10:00:00.000Z`, `2026-11-2${index}T10:10:00.000Z`),
+    );
+    const { baseUrl, requests } = await fakeLichess(lichessExport([...stored, ...fresh]));
+    const source = createLichessGameSource({ baseUrl });
+
+    const games = await source.recentGames('Me', {
+      since: new Date('2026-11-12T10:10:00.000Z'),
+      max: 2,
+      isStored: async (id) => stored.some((game) => `lichess:${game.id}` === id),
+    });
+
+    expect(games.map((game) => game.id)).toEqual(['lichess:n1', 'lichess:n2']);
+    expect(requests.map((request) => new URL(request.url, 'http://x').searchParams.get('since'))).toEqual([
+      String(Date.parse('2026-10-13T10:10:00.000Z')),
+      String(Date.parse('2026-11-11T10:00:00.000Z')),
+      String(Date.parse('2026-11-12T10:00:00.000Z')),
+      String(Date.parse('2026-11-20T10:00:00.000Z')),
     ]);
   });
 
@@ -134,6 +174,23 @@ const drawGame = {
   players: { white: { user: { name: 'Rival' } }, black: { user: { name: 'Me' }, rating: 1500 } },
   pgn: '1. d4 d5 1/2-1/2\n',
 };
+
+function lichessGame(id: string, createdAt: string, lastMoveAt: string): typeof standardGame {
+  return { ...standardGame, id, createdAt: Date.parse(createdAt), lastMoveAt: Date.parse(lastMoveAt) };
+}
+
+/** Answers like the Lichess export: games created at or after `since`, oldest first, at most `max`. */
+function lichessExport(games: readonly (typeof standardGame)[]): (url: string) => { status: number; body: string } {
+  return (url) => {
+    const params = new URL(url, 'http://lichess.test').searchParams;
+    const since = Number(params.get('since') ?? 0);
+    const page = games
+      .filter((game) => game.createdAt >= since)
+      .toSorted((a, b) => a.createdAt - b.createdAt)
+      .slice(0, Number(params.get('max')));
+    return { status: 200, body: page.map((game) => JSON.stringify(game)).join('\n') };
+  };
+}
 
 async function fakeLichess(
   respond: (url: string) => { status: number; body: string },

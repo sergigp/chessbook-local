@@ -60,7 +60,8 @@ async function syncSource(deps: GameSynchronizerDeps, source: GameSource, userna
   try {
     const latest = await deps.games.findLatest(source.name, username);
     const since = latest && new Date(latest.playedAt);
-    const imported = await source.recentGames(username, { since, max: SYNC_MAX_GAMES });
+    const isStored = async (id: string): Promise<boolean> => (await deps.games.findById(id)) !== undefined;
+    const imported = await source.recentGames(username, { since, max: SYNC_MAX_GAMES, isStored });
     const fresh = await newGames(
       deps.games,
       imported.flatMap((game) => createGame(game, username) ?? []),
