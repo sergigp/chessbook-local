@@ -226,11 +226,18 @@ describe('lichess explorer client', () => {
     });
   });
 
-  it('should skip unknown masters games', async () => {
+  it('should report unknown masters games', async () => {
     const server = await start(() => ({ status: 404, body: 'not found' }));
     const client = await createClient(server.baseUrl);
 
-    expect(await client.masterGamePgn('unknown1')).toBeUndefined();
+    expect(await client.masterGamePgn('unknown1')).toBeNull();
+  });
+
+  it('should report a masters game pgn as unavailable when lichess fails', async () => {
+    const server = await start(() => ({ status: 500, body: 'oops' }));
+    const client = await createClient(server.baseUrl);
+
+    expect(await client.masterGamePgn('zEaZZlau')).toBeUndefined();
   });
 });
 

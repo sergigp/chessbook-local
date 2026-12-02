@@ -4,13 +4,14 @@ import type { ExplorerClient, ExplorerRequest } from '../repositories/lichess-ex
 
 /**
  * In-memory explorer: positions seeded by EPD (band ignored). Records prefetch requests; a prefetched position that is
- * not seeded stays pending.
+ * not seeded stays pending. A master game PGN that is not seeded is unknown (null), unless listed as unavailable.
  */
 export function fakeExplorerClient(
   seed: {
     lichess?: Record<string, ExplorerPosition>;
     masters?: Record<string, ExplorerPosition>;
     masterGamePgns?: Record<string, string>;
+    unavailableMasterGames?: readonly string[];
   } = {},
 ): ExplorerClient & {
   prefetched: ExplorerRequest[];
@@ -28,7 +29,7 @@ export function fakeExplorerClient(
     prefetched,
     lichess: async (epd) => lichess.get(epd),
     masters: async (epd) => masters.get(epd),
-    masterGamePgn: async (id) => pgns.get(id),
+    masterGamePgn: async (id) => (seed.unavailableMasterGames?.includes(id) ? undefined : (pgns.get(id) ?? null)),
     prefetch: (requests) => {
       prefetched.push(...requests);
     },

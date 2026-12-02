@@ -76,7 +76,17 @@ export function positionsRouter(deps: PositionsRouterDeps) {
     })
     .get('/model-games/:id', zValidator('param', ModelGameParams), async (c) => {
       const result = await deps.modelGames.find(c.req.valid('param').id);
-      if (result.isErr()) return c.json({ error: result.error.message }, 404);
-      return c.json(result.value, 200);
+      if (result.isOk()) return c.json(result.value, 200);
+      const error = result.error;
+      switch (error._tag) {
+        case 'ModelGameNotFound':
+          return c.json({ error: error.message }, 404);
+        case 'ModelGameUnavailable':
+          return c.json({ error: error.message }, 503);
+        default: {
+          const never: never = error;
+          return never;
+        }
+      }
     });
 }
