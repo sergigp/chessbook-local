@@ -20,7 +20,7 @@ export interface GameSynchronizerDeps {
 
 export interface GameSynchronizer {
   /**
-   * Fetches games newer than the latest stored one from every source with a configured username, stores the new ones
+   * Fetches games newer than the latest stored one of the username from every source with a configured username, stores the new ones
    * and re-reviews all stored games. A failing source is reported in `errors` without failing the others.
    */
   sync(): Promise<Result<SyncReport, NoUsernameConfigured>>;
@@ -58,7 +58,7 @@ function configuredSources(
 
 async function syncSource(deps: GameSynchronizerDeps, source: GameSource, username: string): Promise<SourceOutcome> {
   try {
-    const latest = await deps.games.findLatest(source.name);
+    const latest = await deps.games.findLatest(source.name, username);
     const since = latest && new Date(latest.playedAt);
     const imported = await source.recentGames(username, { since, max: SYNC_MAX_GAMES });
     const fresh = await newGames(

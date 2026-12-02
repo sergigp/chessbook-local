@@ -102,6 +102,45 @@ describe('games routes', () => {
     expect(await repository.list()).toHaveLength(251);
   });
 
+  it('should sync all games of a new username older than the latest game of the previous username', async () => {
+    const db = await testDatabase();
+    const repository = createSqliteGameRepository(db);
+    await createSqliteSettingsRepository(db).save(settingsWith({ chesscomUsername: 'New' }));
+    const previous = importedGame('chesscom', 'previous', { white: 'old', playedAt: '2026-11-20T00:00:00.000Z' });
+    const older = importedGame('chesscom', 'older', { white: 'new', playedAt: '2026-11-10T00:00:00.000Z' });
+    await repository.insert([storedGame(previous, 'white')]);
+    const app = gamesApp(db, { sources: [fakeGameSource('chesscom', [older])] });
+
+    const response = await app.request('/sync', { method: 'POST' });
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { fetched: 1, added: 1, mistakes: 0, gaps: 0, errors: [] },
+    });
+  });
+
+  it('should ignore games of a previous username in review, performance and import', async () => {
+    const db = await testDatabase();
+    await createSqliteSettingsRepository(db).save(settingsWith({ chesscomUsername: 'new' }));
+    await seedRepertoire(db, WHITE_REPERTOIRE, 'white', [['e2e4', 'e7e5', 'g1f3']]);
+    const previous = (id: string): Game => ({
+      ...storedGame(importedGame('chesscom', id, { white: 'old', sans: ['e4', 'e5', 'Bc4'] }), 'white'),
+      review: { repertoireId: WHITE_REPERTOIRE, kind: 'mistake', ply: 2, expectedUci: 'g1f3' as Uci },
+    });
+    await createSqliteGameRepository(db).insert([previous('1'), previous('2'), previous('3')]);
+    const app = gamesApp(db, {});
+
+    const review = await app.request('/review');
+    const performance = await app.request('/performance');
+    const imported = await app.request('/import-repertoire', postJson({ repertoireId: WHITE_REPERTOIRE, minGames: 1 }));
+
+    expect({
+      review: await review.json(),
+      performance: await performance.json(),
+      imported: await imported.json(),
+    }).toEqual({ review: [], performance: [], imported: { added: 0, removed: 0 } });
+  });
+
   it('should skip games the user did not play or that are unfinished', async () => {
     const db = await testDatabase();
     const repository = createSqliteGameRepository(db);
@@ -286,6 +325,7 @@ describe('games routes', () => {
 
   it('should list review items newest first', async () => {
     const db = await testDatabase();
+    await createSqliteSettingsRepository(db).save(settingsWith({ lichessUsername: 'me', chesscomUsername: 'me' }));
     await seedRepertoire(db, WHITE_REPERTOIRE, 'white', [['e2e4', 'e7e5', 'g1f3']]);
     const mistake: Game = {
       ...storedGame(
@@ -363,6 +403,7 @@ describe('games routes', () => {
 
   it('should list review items of one kind', async () => {
     const db = await testDatabase();
+    await createSqliteSettingsRepository(db).save(settingsWith({ lichessUsername: 'me', chesscomUsername: 'me' }));
     await seedRepertoire(db, WHITE_REPERTOIRE, 'white', [['e2e4', 'e7e5', 'g1f3']]);
     const mistake: Game = {
       ...storedGame(importedGame('chesscom', 'm', { sans: ['e4', 'e5', 'Bc4'] }), 'white'),
@@ -411,6 +452,7 @@ describe('games routes', () => {
 
   it('should report performance by the deepest shared repertoire position', async () => {
     const db = await testDatabase();
+    await createSqliteSettingsRepository(db).save(settingsWith({ lichessUsername: 'me', chesscomUsername: 'me' }));
     await seedRepertoire(db, WHITE_REPERTOIRE, 'white', [['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5']]);
     const reviewed = (id: string, sans: string[], ply: number | undefined, result: ImportedGame['result']): Game => ({
       ...storedGame(importedGame('chesscom', id, { sans, result }), 'white'),
@@ -506,6 +548,7 @@ describe('games routes', () => {
 
   it('should import a repertoire from my most played moves', async () => {
     const db = await testDatabase();
+    await createSqliteSettingsRepository(db).save(settingsWith({ lichessUsername: 'me', chesscomUsername: 'me' }));
     const moves = createSqliteRepertoireMoveRepository(db);
     await seedRepertoire(db, WHITE_REPERTOIRE, 'white', [['e2e4']]);
     const played = (id: string, sans: string[], source: GameSourceName = 'chesscom') =>
@@ -536,6 +579,7 @@ describe('games routes', () => {
 
   it('should import a repertoire from one source with a custom minimum', async () => {
     const db = await testDatabase();
+    await createSqliteSettingsRepository(db).save(settingsWith({ lichessUsername: 'me', chesscomUsername: 'me' }));
     const moves = createSqliteRepertoireMoveRepository(db);
     await seedRepertoire(db, BLACK_REPERTOIRE, 'black', []);
     const played = (id: string, sans: string[], source: GameSourceName) =>
@@ -612,9 +656,16 @@ function gamesApp(
   return gamesRouter({
     synchronizer: createGameSynchronizer({ sources, games, settings, reviewer }),
     reviewer,
-    performance: createGamePerformanceReporter(games, openingBook),
+    performance: createGamePerformanceReporter(games, settings, openingBook),
     ratings: createGameRatingsDetector(sources, settings),
-    importer: createGameRepertoireImporter({ games, repertoires, repertoireMoves, clock, ids: sequentialIds() }),
+    importer: createGameRepertoireImporter({
+      games,
+      repertoires,
+      repertoireMoves,
+      settings,
+      clock,
+      ids: sequentialIds(),
+    }),
   });
 }
 
