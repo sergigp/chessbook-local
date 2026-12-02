@@ -9,12 +9,18 @@ export interface SettingsManager {
 }
 
 export function createSettingsManager(repository: SettingsRepository): SettingsManager {
+  // Updates read, merge and save across awaits: run them one at a time so concurrent patches don't overwrite each other.
+  let queue: Promise<unknown> = Promise.resolve();
   return {
     get: () => repository.get(),
-    update: async (patch) => {
-      const settings = applyPatch(await repository.get(), patch);
-      await repository.save(settings);
-      return Result.ok(settings);
+    update: (patch) => {
+      const next = queue.then(async () => {
+        const settings = applyPatch(await repository.get(), patch);
+        await repository.save(settings);
+        return Result.ok(settings);
+      });
+      queue = next.catch(() => undefined);
+      return next;
     },
   };
 }
