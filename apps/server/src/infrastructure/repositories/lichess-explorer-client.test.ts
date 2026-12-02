@@ -200,6 +200,18 @@ describe('lichess explorer client', () => {
     });
   });
 
+  it('should stop reporting a prefetch pending if the cache cannot be read', async () => {
+    const server = await start(() => ({ body: explorerResponse() }));
+    const db = await testDatabase();
+    await db.schema.dropTable('explorer_cache').execute();
+    const client = await createClient(server.baseUrl, { db });
+
+    client.prefetch([{ source: 'lichess', epd: START_EPD, band: BAND }]);
+
+    await vi.waitFor(() => expect(client.pendingCount()).toEqual(0));
+    expect(client.isPending({ source: 'lichess', epd: START_EPD, band: BAND })).toBe(false);
+  });
+
   it('should fetch and cache a masters game pgn', async () => {
     const server = await start(() => ({ body: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1' }));
     const client = await createClient(server.baseUrl);
@@ -230,11 +242,15 @@ async function start(respond: (url: string) => FakeResponse) {
 
 async function createClient(
   baseUrl: string,
-  options: { limiter?: ReturnType<typeof createRateLimiter>; log?: (message: string) => void } = {},
+  options: {
+    limiter?: ReturnType<typeof createRateLimiter>;
+    log?: (message: string) => void;
+    db?: Awaited<ReturnType<typeof testDatabase>>;
+  } = {},
 ) {
   const time = virtualTime();
   return createLichessExplorerClient({
-    db: await testDatabase(),
+    db: options.db ?? (await testDatabase()),
     rateLimiter: options.limiter ?? createRateLimiter(300, time.sleep, time.now),
     token: TOKEN,
     baseUrl,

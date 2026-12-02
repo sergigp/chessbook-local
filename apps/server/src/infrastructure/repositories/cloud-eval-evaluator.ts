@@ -126,8 +126,13 @@ export function createCloudEvalEvaluator(deps: CloudEvalEvaluatorDeps): Evaluato
     draining = true;
     try {
       for (let epd = queue.shift(); epd; epd = queue.shift()) {
-        if (!(await read(epd))) await computeOnce(epd);
-        queued.delete(epd);
+        try {
+          if (!(await read(epd))) await computeOnce(epd);
+        } catch (error) {
+          warn(`evaluation prefetch failed: ${String(error)}`);
+        } finally {
+          queued.delete(epd);
+        }
       }
     } finally {
       draining = false;

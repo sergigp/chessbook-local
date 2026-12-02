@@ -160,6 +160,17 @@ describe('cloud eval evaluator', () => {
 
     expect({ pendingRightAway, requests: server.requests.length }).toEqual({ pendingRightAway: true, requests: 1 });
   });
+
+  it('should stop reporting a prefetch pending if the cache cannot be read', async () => {
+    const server = await start(() => ({ body: cloudEval() }));
+    const db = await testDatabase();
+    await db.schema.dropTable('eval_cache').execute();
+    const evaluator = await createEvaluator(server.baseUrl, { db });
+
+    evaluator.prefetch([START_EPD]);
+
+    await vi.waitFor(() => expect(evaluator.isPending(START_EPD)).toBe(false));
+  });
 });
 
 async function start(respond: (url: string) => FakeResponse) {
@@ -174,11 +185,12 @@ async function createEvaluator(
     clock?: ReturnType<typeof fixedClock>;
     localEngine?: LocalEngine;
     log?: (message: string) => void;
+    db?: Awaited<ReturnType<typeof testDatabase>>;
   } = {},
 ) {
   const time = virtualTime();
   return createCloudEvalEvaluator({
-    db: await testDatabase(),
+    db: options.db ?? (await testDatabase()),
     rateLimiter: createRateLimiter(300, time.sleep, time.now),
     baseUrl,
     clock: options.clock ?? fixedClock('2026-11-30T10:00:00.000Z'),
