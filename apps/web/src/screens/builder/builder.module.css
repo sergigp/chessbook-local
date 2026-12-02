@@ -34,6 +34,21 @@
   color: var(--text);
 }
 
+.tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.toolDivider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  align-self: center;
+  background: var(--border);
+}
+
 .tool[aria-pressed='true'] {
   color: var(--accent-strong);
   background: var(--accent-soft);

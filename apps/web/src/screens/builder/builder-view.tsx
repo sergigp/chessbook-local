@@ -237,6 +237,13 @@ export function BuilderView(props: BuilderViewProps) {
       ? `You reach this position in ${formatIncidence(incidence)} of games`
       : (openingName ?? formatSanLine(played.map((move) => move.san)));
 
+  const stepBack = () => go(currentTrail.slice(0, line.length - 1));
+  const stepForward = () => {
+    if (line.length < currentTrail.length) go(currentTrail.slice(0, line.length + 1));
+    else if (nextMove) go([...line, nextMove], myTurn);
+  };
+  const canStepForward = line.length < currentTrail.length || nextMove !== undefined;
+
   const panel = (
     <SidePanel
       banner={
@@ -388,6 +395,14 @@ export function BuilderView(props: BuilderViewProps) {
               eco={eco}
             />
             <div className={styles.toolbar}>
+              <ToolButton
+                onClick={stepBack}
+                disabled={line.length === 0}
+                icon="chevron-left"
+                label="Previous move (←)"
+              />
+              <ToolButton onClick={stepForward} disabled={!canStepForward} icon="chevron-right" label="Next move (→)" />
+              <span className={styles.toolDivider} aria-hidden />
               <ToolButton active={plansOn} onClick={() => setPlansOn(!plansOn)} icon="bulb">
                 Plans
               </ToolButton>
@@ -455,14 +470,16 @@ export function BuilderView(props: BuilderViewProps) {
 
 function ToolButton({
   active,
+  disabled,
   onClick,
   icon,
   label,
   children,
 }: {
   readonly active?: boolean;
+  readonly disabled?: boolean;
   readonly onClick: () => void;
-  readonly icon: 'bulb' | 'engine' | 'book' | 'flip';
+  readonly icon: 'bulb' | 'engine' | 'book' | 'flip' | 'chevron-left' | 'chevron-right';
   readonly label?: string;
   readonly children?: ReactNode;
 }) {
@@ -471,6 +488,7 @@ function ToolButton({
       type="button"
       className={styles.tool}
       aria-pressed={active}
+      disabled={disabled}
       aria-label={label}
       title={label}
       onClick={onClick}
