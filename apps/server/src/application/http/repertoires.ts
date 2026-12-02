@@ -6,7 +6,13 @@ import { Line } from '@chessbook/domain/chess/line';
 import { Side } from '@chessbook/domain/chess/side';
 import { Uci } from '@chessbook/domain/chess/uci';
 import { AutofillWeights } from '@chessbook/domain/repertoire/autofill-weights';
-import type { GapNotFound, IllegalLine, MoveNotFound, RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type {
+  GapNotFound,
+  IllegalLine,
+  MoveNotFound,
+  RepertoireNotFound,
+  UndoUnavailable,
+} from '@chessbook/domain/repertoire/errors';
 import { NoteText } from '@chessbook/domain/repertoire/note';
 import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
@@ -37,6 +43,7 @@ const UpdateRequest = z.object({
 });
 const AddLineRequest = z.object({ line: Line });
 const MoveRequest = z.object({ epd: Epd, uci: Uci });
+const RestoreRequest = z.object({ token: z.string().min(1).max(200) });
 const DisableRequest = MoveRequest.extend({ disabled: z.boolean() });
 const NoteRequest = MoveRequest.extend({ text: NoteText });
 const GapsQuery = z.object({ limit: z.coerce.number().int().min(1).max(500).default(DEFAULT_GAP_LIMIT) });
@@ -47,7 +54,7 @@ const AutofillRequest = z.object({
 });
 const TrimRequest = z.object({ dryRun: z.boolean() });
 
-type RepertoireError = RepertoireNotFound | IllegalLine | MoveNotFound | GapNotFound;
+type RepertoireError = RepertoireNotFound | IllegalLine | MoveNotFound | GapNotFound | UndoUnavailable;
 
 export function repertoiresRouter(deps: RepertoiresRouterDeps) {
   return new Hono()
@@ -75,6 +82,10 @@ export function repertoiresRouter(deps: RepertoiresRouterDeps) {
     .delete('/:id/moves', zValidator('param', IdParam), zValidator('json', MoveRequest), async (c) => {
       const { epd, uci } = c.req.valid('json');
       const result = await deps.moveEditor.removeMove(c.req.valid('param').id, epd, uci);
+      return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
+    })
+    .post('/:id/moves/restore', zValidator('param', IdParam), zValidator('json', RestoreRequest), async (c) => {
+      const result = await deps.moveEditor.restoreMove(c.req.valid('param').id, c.req.valid('json').token);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
     .patch('/:id/moves', zValidator('param', IdParam), zValidator('json', DisableRequest), async (c) => {
@@ -117,6 +128,8 @@ function failure(c: Context, error: RepertoireError) {
       return c.json({ error: error.message }, 404);
     case 'IllegalLine':
       return c.json({ error: error.message }, 400);
+    case 'UndoUnavailable':
+      return c.json({ error: error.message }, 409);
     default: {
       const never: never = error;
       return never;

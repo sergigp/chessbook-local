@@ -36,6 +36,7 @@ import {
   usePlans,
   usePositionReport,
   usePrefetchReport,
+  useRestoreMove,
   useSaveLine,
 } from './use-position-report';
 import styles from './builder.module.css';
@@ -111,6 +112,7 @@ export function BuilderView(props: BuilderViewProps) {
   const prefetch = usePrefetchReport(repertoireId);
   const saveLine = useSaveLine(repertoireId);
   const moveAction = useMoveAction(repertoireId, line);
+  const restoreMove = useRestoreMove(repertoireId);
 
   const engine = useStockfish(epd, { enabled: engineOn });
   const recorded = useRef(new Set<string>());
@@ -203,10 +205,18 @@ export function BuilderView(props: BuilderViewProps) {
     moveAction.mutate(
       { kind: 'remove', epd: report?.epd ?? epd, uci },
       {
-        onSuccess: (removed) =>
+        onSuccess: ({ removed, undoToken }) =>
           toast.show(removed > 1 ? `Removed ${san} and ${plural(removed - 1, 'move')} after it` : `Removed ${san}`, {
             duration: 6000,
-            action: removed === 1 ? { label: 'Undo', onClick: () => saveLine.mutate([...line, uci]) } : undefined,
+            action: undoToken
+              ? {
+                  label: 'Undo',
+                  onClick: () =>
+                    restoreMove.mutate(undoToken, {
+                      onError: (error) => toast.show(error.message, { tone: 'danger' }),
+                    }),
+                }
+              : undefined,
           }),
         onError: (error) => toast.show(error.message, { tone: 'danger' }),
       },
