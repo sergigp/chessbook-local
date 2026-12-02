@@ -134,15 +134,15 @@ describe('practice routes', () => {
           correct: 1,
           accuracy: 0.25,
           mastery: expect.closeTo(0.0425, 3),
-          nextDueAt: '2026-12-02T18:00:00.000Z',
+          nextDueAt: '2026-12-01T18:00:00.000Z',
         },
       },
     });
     expect(cards.map(({ moveId, reps, dueAt }) => ({ moveId, reps, dueAt }))).toEqual([
       { moveId: onboardingId(1), reps: 1, dueAt: '2026-12-03T18:00:00.000Z' },
-      { moveId: onboardingId(3), reps: 2, dueAt: '2026-12-03T18:00:00.000Z' },
+      { moveId: onboardingId(3), reps: 1, dueAt: '2026-12-02T18:00:00.000Z' },
       { moveId: onboardingId(5), reps: 1, dueAt: '2026-12-02T18:00:00.000Z' },
-      { moveId: onboardingId(7), reps: 2, dueAt: '2026-12-03T18:00:00.000Z' },
+      { moveId: onboardingId(7), reps: 1, dueAt: '2026-12-01T18:00:00.000Z' },
     ]);
     expect(await createSqliteReviewLogRepository(db).list()).toEqual([
       log(onboardingId(1), 'correct'),

@@ -20,7 +20,7 @@ export type AnswerPracticeError = SessionNotFound | SessionFinished | Repertoire
 
 export interface PracticeAnswerer {
   /**
-   * Plays a move at the current prompt. Correct moves are graded (FSRS), logged and counted in today's activity;
+   * Plays a move at the current prompt. Correct moves are logged; the first one per move in a session is graded (FSRS) and counted in today's activity;
    * wrong ones are logged and the same position is asked again.
    */
   answer(sessionId: string, uci: string): Promise<Result<PracticeStep, AnswerPracticeError>>;
@@ -71,6 +71,9 @@ async function applyEffects(
       await log(context, effect.moveId, 'wrong');
       continue;
     }
+    await log(context, effect.moveId, effect.outcome);
+    // Only the session's first answer schedules the card: a clean retry minutes after a failure must not erase it.
+    if (!effect.firstInSession) continue;
     const card = reviewSrsCard(
       updated.get(effect.moveId) ?? newSrsCard(effect.moveId, context.now),
       effect.grade,
@@ -78,8 +81,7 @@ async function applyEffects(
     );
     updated.set(card.moveId, card);
     await context.cards.save(card);
-    await log(context, effect.moveId, effect.outcome);
-    if (effect.firstInSession) await countPracticed(context);
+    await countPracticed(context);
   }
   return updated;
 }
