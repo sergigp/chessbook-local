@@ -47,8 +47,9 @@ while still storing the games of the other sources and returning `200`.
 
 ### Requirement: Incremental sync
 
-The system SHALL ask each source only for games played after the most recently played stored game of that source,
-and only keep games whose played time is strictly later than it.
+The system SHALL ask each source only for games played after the most recently played stored game of that source
+played by the source's configured username (compared case-insensitively), and only keep games whose played time is
+strictly later than it.
 
 #### Scenario: Older game already stored
 
@@ -64,6 +65,12 @@ and only keep games whose played time is strictly later than it.
 
 - **WHEN** 250 games were played on a source after its latest stored game and two syncs run
 - **THEN** the first sync adds the 200 oldest of them and the second sync adds the remaining 50, so no game is skipped
+
+#### Scenario: Username changed
+
+- **WHEN** games of the Chess.com username `old` are stored, the username is changed to `new` and no game of `new` is
+  stored
+- **THEN** Chess.com is asked for the most recent games of `new` without a lower date bound
 
 ### Requirement: Per-sync cap
 
