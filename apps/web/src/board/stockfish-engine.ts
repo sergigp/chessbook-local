@@ -20,7 +20,10 @@ export interface AnalysisRequest {
 
 /** One Stockfish worker shared by the whole app; only one search runs at a time. */
 export interface StockfishEngine {
-  /** Starts analysing (stopping any running search). Returns a cancel function. */
+  /**
+   * Starts analysing (stopping any running search, whose request then gets a final `done` update with its last
+   * evaluation). Returns a cancel function.
+   */
   analyse(request: AnalysisRequest): () => void;
 }
 
@@ -85,6 +88,9 @@ export function createStockfishEngine(worker: Pick<Worker, 'postMessage' | 'onme
   return {
     analyse: (request) => {
       if (current || stopping) {
+        // Another consumer takes over: end the pre-empted search with what it has, so it never waits forever.
+        current?.onUpdate({ ...(last ?? { depth: 0 }), done: true });
+        pending?.onUpdate({ depth: 0, done: true });
         stopCurrent();
         pending = request;
       } else {
