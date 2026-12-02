@@ -1,3 +1,4 @@
+import { isLichessStudyUrl } from '@chessbook/domain/repertoire/lichess-study-url';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type DragEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -191,7 +192,7 @@ function PgnForm({ pending, onSubmit }: { readonly pending: boolean; readonly on
 
 function StudyForm({ pending, onSubmit }: { readonly pending: boolean; readonly onSubmit: (url: string) => void }) {
   const [url, setUrl] = useState('');
-  const valid = /lichess\.org\/study\/[A-Za-z0-9]{8}/.test(url);
+  const valid = isLichessStudyUrl(url);
   return (
     <form
       className={styles.fields}

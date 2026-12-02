@@ -234,11 +234,19 @@ The web app SHALL let the user drop a `.pgn` file, choose one from disk, or past
 - **THEN** its text fills the PGN field and "<file> loaded" is shown
 
 ### Requirement: Study form
-The web app SHALL enable "Import study" only when the entered URL contains `lichess.org/study/` followed by 8 alphanumeric characters, and SHALL send the trimmed URL.
+The web app SHALL enable "Import study" only when the trimmed URL is a Lichess study URL as accepted by the "Lichess study import" requirement, and SHALL send the trimmed URL.
 
 #### Scenario: Not a study URL
 - **WHEN** the field holds `https://lichess.org/abc`
 - **THEN** the import button is disabled
+
+#### Scenario: URL the server would reject
+- **WHEN** the field holds `https://lichess.org/study/AbCd1234/XyZ98765/extra`, `https://lichess.org/study/AbCd12345` or `https://evil.org/lichess.org/study/AbCd1234`
+- **THEN** the import button is disabled
+
+#### Scenario: Chapter URL with surrounding whitespace
+- **WHEN** the field holds ` https://lichess.org/study/AbCd1234/XyZ98765 `
+- **THEN** the import button is enabled and `https://lichess.org/study/AbCd1234/XyZ98765` is sent
 
 ### Requirement: Import result view
 The web app SHALL replace the form with a result showing "<n> move(s) added" or "No new moves" (with an explanation), the games read, moves added and alternatives kept (conflicts), a collapsible list of the reported problems when there are any, and actions "Back to the repertoire", "Open the builder" and "Import more"; after a successful import it refreshes the repertoire list, practice overview and games review data.

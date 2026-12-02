@@ -1,6 +1,5 @@
+import { LICHESS_STUDY_URL as STUDY_URL } from '@chessbook/domain/repertoire/lichess-study-url';
 import { z } from 'zod';
-
-const STUDY_URL = /^https?:\/\/(?:www\.)?lichess\.org\/study\/([A-Za-z0-9]{8})(?:\/([A-Za-z0-9]{8}))?\/?(?:[?#].*)?$/;
 
 /** A Lichess study (or one of its chapters), parsed from `https://lichess.org/study/{studyId}[/{chapterId}]`. */
 export const LichessStudy = z
