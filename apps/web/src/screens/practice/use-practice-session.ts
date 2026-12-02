@@ -3,7 +3,7 @@ import type { Uci } from '@chessbook/domain/chess/uci';
 import type { PauseAfterMove } from '@chessbook/domain/settings/settings';
 import { playSound } from '../../board/sounds';
 import type { PracticeApi, StartPracticeRequest } from './practice-api';
-import { INITIAL_PRACTICE_STATE, practiceReducer, type PracticeState } from './practice-reducer';
+import { INITIAL_PRACTICE_STATE, needsRevealedHint, practiceReducer, type PracticeState } from './practice-reducer';
 
 /** How long a correct move stays on the board before jumping to the next card. */
 export const HOLD_MS = 650;
@@ -93,16 +93,29 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
       .catch((error: unknown) => dispatch({ type: 'failed', message: messageOf(error) }));
   }, []);
 
-  const requestHint = useCallback(() => {
-    const current = stateRef.current;
-    const sessionId = current.step?.sessionId;
-    if (current.phase !== 'prompt' || current.hintPending || !sessionId || (current.step?.hintLevel ?? 0) >= 2) return;
+  const fetchHint = useCallback((sessionId: string) => {
     dispatch({ type: 'hintRequested' });
     latest.current.api
       .hint(sessionId)
       .then((hint) => dispatch({ type: 'hintReceived', hint }))
       .catch((error: unknown) => dispatch({ type: 'failed', message: messageOf(error) }));
   }, []);
+
+  const requestHint = useCallback(() => {
+    const current = stateRef.current;
+    const sessionId = current.step?.sessionId;
+    if (current.phase !== 'prompt' || current.hintPending || !sessionId || (current.step?.hintLevel ?? 0) >= 2) return;
+    fetchHint(sessionId);
+  }, [fetchHint]);
+
+  // a resumed (or reloaded) prompt whose move was already revealed: show the move again
+  const revealedSessionId = needsRevealedHint(state) ? state.step?.sessionId : undefined;
+  const restoredFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!revealedSessionId || restoredFor.current === revealedSessionId) return;
+    restoredFor.current = revealedSessionId;
+    fetchHint(revealedSessionId);
+  }, [revealedSessionId, fetchHint]);
 
   const advance = useCallback(() => dispatch({ type: 'advanced' }), []);
   const rejectionEnded = useCallback(() => dispatch({ type: 'rejectionEnded' }), []);
