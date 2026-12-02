@@ -112,14 +112,20 @@ export function useMoveAction(repertoireId: string, line: readonly Uci[]) {
   });
 }
 
-/** Typical plans for the repertoire side from this position (masters data), only while enabled. */
+/**
+ * Typical plans for the repertoire side from this position (masters data), only while enabled. A pending answer
+ * (masters line still loading on the server) is refetched every 1.5 s; a complete one is kept for the session.
+ */
 export function usePlans(line: readonly Uci[], side: Side, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.plans(side, lineKey(line)),
-    queryFn: async (): Promise<Plan[]> =>
+    queryFn: async (): Promise<{ plans: Plan[]; pending: boolean }> =>
       unwrap(api.api.positions.plans.$get({ query: { line: lineKey(line), side } })),
+    select: (answer) => answer.plans,
     enabled,
     staleTime: Number.POSITIVE_INFINITY,
+    refetchInterval: (query) =>
+      query.state.data?.pending && query.state.dataUpdateCount < MAX_PENDING_POLLS ? PENDING_POLL_MS : false,
   });
 }
 

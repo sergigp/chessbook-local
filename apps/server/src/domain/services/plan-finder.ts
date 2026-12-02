@@ -16,13 +16,19 @@ export interface PlanFinderDeps {
   readonly networkBudgetMs?: number | undefined;
 }
 
+export interface PlansAnswer {
+  readonly plans: Plan[];
+  /** the network budget ran out: plans come from the cached part of the line while the rest keeps loading */
+  readonly pending: boolean;
+}
+
 export interface PlanFinder {
   /**
    * Typical plans of `side` from the position reached by `line` (PLAN §5.4), derived from the most played masters line
    * (12 plies). Missing masters data is fetched within the network budget; past it the plans come from what is cached
-   * while the rest of the line keeps loading.
+   * while the rest of the line keeps loading, and the answer is `pending`.
    */
-  find(line: Line, side: Side): Promise<Result<Plan[], IllegalLine>>;
+  find(line: Line, side: Side): Promise<Result<PlansAnswer, IllegalLine>>;
 }
 
 export const PLAN_LINE_PLIES = 12;
@@ -34,12 +40,12 @@ export function createPlanFinder(deps: PlanFinderDeps): PlanFinder {
     find: (line, side) =>
       Result.gen(async function* () {
         const walked = yield* walkLine(line);
-        const steps =
-          (await withinBudget(
-            followMainLine(deps.explorer, walked.epd, {}),
-            deps.networkBudgetMs ?? NETWORK_BUDGET_MS,
-          )) ?? (await followMainLine(deps.explorer, walked.epd, { cacheOnly: true }));
-        return Result.ok(derivePlans(steps, side));
+        const fetched = await withinBudget(
+          followMainLine(deps.explorer, walked.epd, {}),
+          deps.networkBudgetMs ?? NETWORK_BUDGET_MS,
+        );
+        const steps = fetched ?? (await followMainLine(deps.explorer, walked.epd, { cacheOnly: true }));
+        return Result.ok({ plans: derivePlans(steps, side), pending: fetched === undefined });
       }),
   };
 }

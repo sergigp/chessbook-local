@@ -478,12 +478,14 @@ describe('positions routes', () => {
 
     const response = await app.request('/plans?line=e2e4,c7c5&side=white');
 
-    const body = (await response.json()) as Plan[];
+    const body = (await response.json()) as { plans: Plan[]; pending: boolean };
     expect({
       status: response.status,
-      plans: body.map(({ frequency: _, ...plan }: { frequency: number }) => plan),
+      pending: body.pending,
+      plans: body.plans.map(({ frequency: _, ...plan }: { frequency: number }) => plan),
     }).toEqual({
       status: 200,
+      pending: false,
       plans: [
         { from: 'g1', to: 'f3', text: 'The kingside knight usually develops to f3', emphasis: 'develops to f3' },
         { from: 'b1', to: 'c3', text: 'The queenside knight usually develops to c3', emphasis: 'develops to c3' },
@@ -497,6 +499,26 @@ describe('positions routes', () => {
         { from: 'c2', to: 'c3', text: 'A common pawn move is c3', emphasis: 'c3' },
         { from: 'c1', to: 'e3', text: 'The dark-squared bishop typically develops to e3', emphasis: 'develops to e3' },
       ],
+    });
+  });
+
+  it('should mark plans as pending when the masters line is still loading past the network budget', async () => {
+    const explorer = fakeExplorerClient();
+    const app = createRouter({
+      db: await testDatabase(),
+      explorer: {
+        ...explorer,
+        masters: (epd, options) => (options?.cacheOnly ? explorer.masters(epd) : new Promise(() => undefined)),
+      },
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request('/plans?line=e2e4,c7c5&side=white');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { plans: [], pending: true },
     });
   });
 
