@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { GameSourceName } from '@chessbook/domain/games/game-source';
 import { fakeGameSource } from '@chessbook/server/testing/fake-game-source';
 import { fakeStudyClient } from '@chessbook/server/testing/fake-study-client';
 import { routes } from '../../app/routes';
+import { gameDay, playedGame } from '../../testing/factories';
 import { inProcessApi, type InProcessApi } from '../../testing/in-process-api';
 import { renderScreen } from '../../testing/render-screen';
 import { ImportScreen } from './import-screen';
@@ -208,7 +208,9 @@ describe('ImportScreen', () => {
   });
 
   it('should sync my games and build the repertoire from them', async () => {
-    const games = [1, 2, 3].map((day) => playedGame(`g${day}`, day, ['e4', 'e5', 'Nf3']));
+    const games = [1, 2, 3].map((day) =>
+      playedGame('chesscom', `g${day}`, ['e4', 'e5', 'Nf3'], { playedAt: gameDay(day) }),
+    );
     const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', games)] });
     await api.seed.settings({ chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
@@ -235,7 +237,7 @@ describe('ImportScreen', () => {
   it('should explain a games import below the minimum number of games', async () => {
     const api = await inProcessApi({
       gameSources: [
-        fakeGameSource('lichess', [playedGame('g1', 1, ['d4', 'd5'], 'lichess')]),
+        fakeGameSource('lichess', [playedGame('lichess', 'g1', ['d4', 'd5'], { playedAt: gameDay(1) })]),
         fakeGameSource('chesscom'),
       ],
     });
@@ -332,29 +334,10 @@ function pgnFile(name: string, pgn: string): File {
 
 /** The moves of the repertoire's PGN export, headers dropped. */
 async function exportedMoves(api: InProcessApi, repertoireId: string): Promise<string> {
-  const response = await api.server.app.request(`/api/repertoires/${repertoireId}/export`);
-  const pgn = await response.text();
+  const pgn = await api.read.exportPgn(repertoireId);
   return pgn
     .split('\n')
     .filter((line) => !line.startsWith('[') && line.trim() !== '')
     .join(' ')
     .trim();
-}
-
-/** A game `me` played as White on day `day` of November 2026. */
-function playedGame(nativeId: string, day: number, sans: readonly string[], source: GameSourceName = 'chesscom') {
-  const moves = sans.map((san, index) => (index % 2 === 0 ? `${index / 2 + 1}. ${san}` : san)).join(' ');
-  return {
-    id: `${source}:${nativeId}`,
-    source,
-    url: `https://example.com/${nativeId}`,
-    playedAt: new Date(Date.UTC(2026, 10, day, 10)).toISOString(),
-    white: 'me',
-    black: 'rival',
-    whiteRating: 1500,
-    blackRating: 1500,
-    result: '1-0' as const,
-    timeClass: 'rapid',
-    pgn: `[Event "Test"]\n[White "me"]\n[Black "rival"]\n\n${moves} *\n`,
-  };
 }

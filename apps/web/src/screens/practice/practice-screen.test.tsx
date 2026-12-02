@@ -1,11 +1,12 @@
-import { act, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeOpeningBook } from '@chessbook/server/testing/fake-opening-book';
-import { TEST_APP_NOW } from '@chessbook/server/testing/test-app';
-import { installFakeAudio, uninstallFakeAudio } from '../../board/fake-audio-context';
 import { setSoundEnabled } from '../../board/sounds';
 import { routes } from '../../app/routes';
+import { boardGestures, playOnBoard } from '../../testing/board';
+import { installFakeAudio, uninstallFakeAudio } from '../../testing/fake-audio-context';
+import { runFakeTime, useFakeTime } from '../../testing/fake-time';
 import { inProcessApi, type InProcessApi, type RecordedRequest } from '../../testing/in-process-api';
 import { renderScreen, type RenderedScreen } from '../../testing/render-screen';
 import { PracticeScreen } from './practice-screen';
@@ -112,7 +113,7 @@ describe('PracticeScreen', () => {
   });
 
   it('should play the moves already answered for the user when each move is asked once per session', async () => {
-    const api = await practiceApi();
+    const api = await inProcessApi();
     await api.seed.settings({ onboarded: true });
     const white = await api.seed.repertoire('white', 'Open games');
     await api.seed.line(white.id, ITALIAN);
@@ -240,7 +241,7 @@ describe('PracticeScreen', () => {
   });
 
   it('should say there is nothing to practice when no moves were added', async () => {
-    const api = await practiceApi();
+    const api = await inProcessApi();
     await api.seed.settings({ onboarded: true });
     openPractice();
 
@@ -286,7 +287,7 @@ describe('PracticeScreen', () => {
 
     await click(screen.getByRole('button', { name: 'Keep practicing' }));
     await screen.findByText(NEXT_PROMPT);
-    await advance();
+    await runFakeTime();
 
     expect({
       counters: counters(),
@@ -320,13 +321,13 @@ describe('PracticeScreen', () => {
   });
 
   it('should practice every repertoire when none is chosen', async () => {
-    const api = await practiceApi();
+    const api = await inProcessApi();
     await api.seed.settings({ onboarded: true });
     const black = await api.seed.repertoire('black', 'Sicilian');
     await api.seed.line(black.id, '1.e4 c5');
     const view = openPractice();
     await screen.findByText('Sicilian, from all repertoires');
-    await advance();
+    await runFakeTime();
 
     expect({
       prompt: screen.queryByText(FIRST_PROMPT) !== null,
@@ -352,7 +353,7 @@ describe('PracticeScreen', () => {
     }).toEqual({ status: true, moves: ['1.e4'] });
 
     await click(screen.getByRole('button', { name: /Continue/ }));
-    await advance();
+    await runFakeTime();
 
     expect(movesShown()).toEqual(['1.e4e5', '2.＿']);
   });
@@ -369,17 +370,14 @@ describe('PracticeScreen', () => {
     expect(screen.queryByText('Correct! Take a moment, then continue.')).not.toBeNull();
 
     await type(' ');
-    await advance();
+    await runFakeTime();
 
     expect(movesShown()).toEqual(['1.e4e5', '2.Nf3Nc6', '3.＿']);
   });
 
   it('should offer a new session when the session cannot be started', async () => {
     const { api, repertoireId } = await italian();
-    let failures = 1;
-    api.overrideRoute('POST', '/api/practice/sessions', (request) =>
-      failures-- > 0 ? Response.json({ error: 'Database is locked' }, { status: 500 }) : forward(api, request),
-    );
+    api.failRoute('POST', '/api/practice/sessions', 500, { error: 'Database is locked' }, { times: 1 });
     openPractice({ repertoireId });
 
     expect(await screen.findByRole('heading', { name: 'This practice session can’t be opened' })).toBeDefined();
@@ -401,10 +399,7 @@ describe('PracticeScreen', () => {
     const { api, repertoireId } = await italian();
     openPractice({ repertoireId });
     await promptShown();
-    let failures = 1;
-    api.overrideRoute('POST', '/api/practice/sessions/:id/answers', (request) =>
-      failures-- > 0 ? Response.json({ error: 'Disk full' }, { status: 500 }) : forward(api, request),
-    );
+    api.failRoute('POST', '/api/practice/sessions/:id/answers', 500, { error: 'Disk full' }, { times: 1 });
 
     await play('e2e4');
     expect({ error: screen.queryByText('Disk full') !== null, counters: counters() }).toEqual({
@@ -462,7 +457,7 @@ describe('PracticeScreen', () => {
   });
 
   it('should go home from the summary', async () => {
-    const api = await practiceApi();
+    const api = await inProcessApi();
     await api.seed.settings({ onboarded: true });
     const view = openPractice();
     await screen.findByRole('heading', { name: 'You’re all caught up' });
@@ -490,7 +485,7 @@ describe('PracticeScreen sounds', () => {
   afterAll(() => uninstallFakeAudio());
 
   it('should play the sound of each answer and of the finished session', async () => {
-    const api = await practiceApi();
+    const api = await inProcessApi();
     await api.seed.settings({ onboarded: true });
     const white = await api.seed.repertoire('white', 'King pawn');
     await api.seed.line(white.id, '1.e4 e5');
@@ -506,7 +501,7 @@ describe('PracticeScreen sounds', () => {
   });
 
   it('should stay silent when sound is off in the settings', async () => {
-    const api = await practiceApi();
+    const api = await inProcessApi();
     await api.seed.settings({ onboarded: true, sound: false });
     const white = await api.seed.repertoire('white', 'King pawn');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
@@ -525,15 +520,6 @@ describe('PracticeScreen sounds', () => {
   });
 });
 
-/** Board animations, hold and replay delays run on fake time; real ones (setImmediate, rAF) let requests finish. */
-function useFakeTime(): void {
-  vi.useFakeTimers({
-    shouldAdvanceTime: true,
-    now: new Date(TEST_APP_NOW),
-    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
-  });
-}
-
 function feedbackSounds(heard: readonly string[]): string[] {
   return heard.filter((sound) => ['correct', 'wrong', 'session-complete'].includes(sound));
 }
@@ -544,7 +530,7 @@ async function italian(
     readonly openingBook?: Record<string, { readonly eco: string; readonly name: string }>;
   } = {},
 ): Promise<{ api: InProcessApi; repertoireId: string }> {
-  const api = await practiceApi({ openingBook: fakeOpeningBook(options.openingBook) });
+  const api = await inProcessApi({ openingBook: fakeOpeningBook(options.openingBook) });
   await api.seed.settings({ onboarded: true, ...options.settings });
   const white = await api.seed.repertoire('white', 'Italian');
   await api.seed.line(white.id, ITALIAN);
@@ -575,49 +561,19 @@ async function revealMove(): Promise<void> {
 /** Waits for the first prompt, and for the screen to settle on it (React runs its effects on fake time). */
 async function promptShown(): Promise<void> {
   await screen.findByText(FIRST_PROMPT);
-  await advance(300);
+  await runFakeTime(300);
 }
 
 /** Clicks like the user, then lets the requests it triggers finish. */
 async function click(element: Element): Promise<void> {
   await userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) }).click(element);
-  await advance(300);
+  await runFakeTime(300);
 }
 
 /** Types like the user (`'h'`, `'{Escape}'`), then lets the requests it triggers finish. */
 async function type(keys: string): Promise<void> {
   await userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) }).keyboard(keys);
-  await advance(300);
-}
-
-let inFlight = 0;
-
-/** `inProcessApi()` whose requests are counted, so `advance` can wait for the screen's requests to finish. */
-async function practiceApi(options?: Parameters<typeof inProcessApi>[0]): Promise<InProcessApi> {
-  const api = await inProcessApi(options);
-  const served = globalThis.fetch;
-  inFlight = 0;
-  vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
-    inFlight++;
-    try {
-      return await served(...args);
-    } finally {
-      inFlight--;
-    }
-  });
-  return api;
-}
-
-/** Runs `ms` of fake time (animations, hold, replay) in small steps, and until no request is in flight. */
-async function advance(ms = 3000): Promise<void> {
-  const step = 50;
-  for (let elapsed = 0; elapsed < ms || inFlight > 0; elapsed += step) {
-    if (elapsed > 60_000) throw new Error('requests never finished');
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(step);
-      await new Promise((resolve) => setImmediate(resolve));
-    });
-  }
+  await runFakeTime(300);
 }
 
 function currentUrl(view: RenderedScreen): string {
@@ -648,65 +604,11 @@ function bodies(requests: readonly RecordedRequest[]): unknown[] {
   return requests.map((request) => request.body);
 }
 
-async function forward(api: InProcessApi, request: RecordedRequest): Promise<Response> {
-  return api.server.app.request(request.path, {
-    method: request.method,
-    headers: { 'content-type': 'application/json' },
-    body: request.body === undefined ? undefined : JSON.stringify(request.body),
-  });
-}
-
-const BOARD_SIZE = 800;
-
-/**
- * Lets tests click pieces on the chessground board (same approach as the builder screen tests): jsdom has no layout
- * (the board gets a fixed 800 px box) and chessground ignores untrusted `mousedown` events (the board's listener sees
- * them as trusted).
- */
-function boardGestures(): void {
-  const rect = Element.prototype.getBoundingClientRect;
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    return this.tagName === 'CG-BOARD' ? new DOMRect(0, 0, BOARD_SIZE, BOARD_SIZE) : rect.call(this);
-  });
-  const add = EventTarget.prototype.addEventListener;
-  vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function (
-    this: EventTarget,
-    type: string,
-    listener: EventListenerOrEventListenerObject | null,
-    options?: boolean | AddEventListenerOptions,
-  ) {
-    const onBoard = this instanceof Element && this.tagName === 'CG-BOARD' && type === 'mousedown';
-    const wrapped = onBoard && typeof listener === 'function' ? (event: Event) => listener(asTrusted(event)) : listener;
-    add.call(this, type, wrapped, options);
-  });
-}
-
-function asTrusted(event: Event): Event {
-  return new Proxy(event, {
-    get: (target, key) => {
-      if (key === 'isTrusted') return true;
-      const value: unknown = Reflect.get(target, key, target);
-      return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
-    },
-  });
-}
-
 /** Clicks the from and to squares of `uci` on the board, then lets the answer and the board animations finish. */
 async function play(uci: string): Promise<void> {
   // lets the screen settle first: React effects and board animations run on fake time
-  await advance(500);
-  const board = document.querySelector('cg-board');
-  if (!board) throw new Error('no board on screen');
-  const white = document.querySelector('.orientation-black') === null;
-  [uci.slice(0, 2), uci.slice(2, 4)].forEach((square) => {
-    const file = square.charCodeAt(0) - 97;
-    const rank = Number(square[1]) - 1;
-    const cell = BOARD_SIZE / 8;
-    const clientX = ((white ? file : 7 - file) + 0.5) * cell;
-    const clientY = ((white ? 7 - rank : rank) + 0.5) * cell;
-    board.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX, clientY }));
-    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX, clientY }));
-  });
-  await advance(10);
-  await advance();
+  await runFakeTime(500);
+  playOnBoard(uci.slice(0, 2), uci.slice(2, 4));
+  await runFakeTime(10);
+  await runFakeTime();
 }

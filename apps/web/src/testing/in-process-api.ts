@@ -3,7 +3,9 @@ import type { Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { epdAfterLine, playSan, playUci } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
+import type { RepertoireSummary } from '@chessbook/domain/repertoire/repertoire-summary';
 import type { Settings, SettingsPatch } from '@chessbook/domain/settings/settings';
+import { recordedEvaluator, recordedExplorerClient } from '@chessbook/server/testing/recorded-explorer';
 import { createTestApp, type TestApp, type TestAppOptions } from '@chessbook/server/testing/test-app';
 
 export interface RecordedRequest {
@@ -25,6 +27,11 @@ export interface CreatedRepertoire {
   readonly side: Side;
 }
 
+export interface InProcessApiOptions extends TestAppOptions {
+  /** explorer and evaluator answer from the recorded Lichess fixtures (unless `explorer`/`evaluator` are given) */
+  readonly recorded?: boolean;
+}
+
 export interface InProcessApi {
   /** the real server app and its fakes (explorer, evaluator, openingBook, studies, gameSources, clock, db) */
   readonly server: TestApp;
@@ -32,17 +39,40 @@ export interface InProcessApi {
   readonly requests: RecordedRequest[];
   /** requests with this method whose path matches `pattern` (`:param` segments match anything) */
   requestsTo(method: string, pattern: string): RecordedRequest[];
-  /** answer `method pattern` with `status` and `body` (default `{ error: 'Server error' }`) from now on */
-  failRoute(method: string, pattern: string, status: number, body?: unknown): void;
+  /**
+   * answer `method pattern` with `status` and `body` (default `{ error: 'Server error' }`) from now on, or only the
+   * next `times` requests (then the real server answers again)
+   */
+  failRoute(method: string, pattern: string, status: number, body?: unknown, options?: { times?: number }): void;
   /** answer `method pattern` with `handler` from now on: for responses the real server can't produce */
   overrideRoute(method: string, pattern: string, handler: RouteHandler): void;
+  /** hold `method pattern` responses until the returned `release()`, then let the real server answer them */
+  delayRoute(method: string, pattern: string): () => void;
+  /** the real server's answer to `request`: for `overrideRoute` handlers that tweak it */
+  forward(request: RecordedRequest): Promise<Response>;
   /** seed helpers: go through the real API, throw on non-2xx */
   readonly seed: {
     repertoire(side: Side, name?: string): Promise<CreatedRepertoire>;
     /** `moves` as SAN or UCI, space or comma separated, move numbers allowed: `'1.e4 e5 2.Nf3'`, `'e2e4,e7e5'` */
     line(repertoireId: string, moves: string): Promise<void>;
     settings(patch: SettingsPatch): Promise<Settings>;
+    /** `POST /api/games/sync`: pulls the games of the `gameSources` fakes */
+    syncGames(): Promise<void>;
   };
+  /** read-back helpers for assertions: go through the real API, not recorded */
+  readonly read: {
+    settings(): Promise<Settings>;
+    repertoires(): Promise<RepertoireSummary[]>;
+    /** the repertoire's PGN export */
+    exportPgn(repertoireId: string): Promise<string>;
+  };
+}
+
+let inFlight = 0;
+
+/** requests the screen sent to the current `inProcessApi()` that have not been answered yet */
+export function requestsInFlight(): number {
+  return inFlight;
 }
 
 /**
@@ -53,24 +83,52 @@ export interface InProcessApi {
  * const api = await inProcessApi();
  * const white = await api.seed.repertoire('white', 'My white');
  * await api.seed.line(white.id, '1.e4 e5 2.Nf3');
- * api.failRoute('GET', '/api/repertoires/:id/tree', 500);
+ * api.failRoute('GET', '/api/repertoires/:id/tree', 500, undefined, { times: 1 });
+ * const release = api.delayRoute('GET', '/api/positions/report'); // loading state, then `release()`
  * renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: '/repertoires/:id/browse' });
  * expect(api.requestsTo('POST', '/api/repertoires/:id/moves').map((r) => r.body)).toEqual([...]);
+ * expect((await api.read.settings()).sound).toBe(false);
+ *
+ * `inProcessApi({ recorded: true })` serves explorer data and evaluations recorded from Lichess.
  */
-export async function inProcessApi(options: TestAppOptions = {}): Promise<InProcessApi> {
-  const server = await createTestApp(options);
+export async function inProcessApi(options: InProcessApiOptions = {}): Promise<InProcessApi> {
+  const { recorded: useRecorded, ...appOptions } = options;
+  const server = await createTestApp(
+    useRecorded ? { explorer: recordedExplorerClient(), evaluator: recordedEvaluator(), ...appOptions } : appOptions,
+  );
   const requests: RecordedRequest[] = [];
-  const overrides: { method: string; pattern: string; handler: RouteHandler }[] = [];
+  const overrides: { method: string; pattern: string; handler: RouteHandler; remaining?: number }[] = [];
   const call = (method: string, path: string, body?: unknown) => callServer(server, method, path, body);
+  const read = async (path: string) => (await server.app.request(path)).json();
+  const forward = async (request: RecordedRequest) =>
+    server.app.request(`${request.path}${request.query ? `?${request.query}` : ''}`, {
+      method: request.method,
+      headers: { 'content-type': 'application/json' },
+      body: request.body === undefined ? undefined : JSON.stringify(request.body),
+    });
+  const override = (method: string, pattern: string, handler: RouteHandler, remaining?: number) => {
+    overrides.push({ method: method.toUpperCase(), pattern, handler, remaining });
+  };
 
+  inFlight = 0;
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const request = toRequest(input, init);
-    const recorded = await record(request);
-    requests.push(recorded);
-    const override = overrides.findLast(
-      (entry) => entry.method === recorded.method && matches(entry.pattern, recorded.path),
-    );
-    return override ? override.handler(recorded) : server.app.request(request);
+    inFlight++;
+    try {
+      const request = toRequest(input, init);
+      const recorded = await record(request);
+      requests.push(recorded);
+      const entry = overrides.findLast(
+        (candidate) =>
+          candidate.method === recorded.method &&
+          matches(candidate.pattern, recorded.path) &&
+          (candidate.remaining === undefined || candidate.remaining > 0),
+      );
+      if (!entry) return await server.app.request(request);
+      if (entry.remaining !== undefined) entry.remaining--;
+      return await entry.handler(recorded);
+    } finally {
+      inFlight--;
+    }
   });
 
   return {
@@ -78,12 +136,21 @@ export async function inProcessApi(options: TestAppOptions = {}): Promise<InProc
     requests,
     requestsTo: (method, pattern) =>
       requests.filter((request) => request.method === method.toUpperCase() && matches(pattern, request.path)),
-    failRoute: (method, pattern, status, body = { error: 'Server error' }) => {
-      overrides.push({ method: method.toUpperCase(), pattern, handler: () => Response.json(body, { status }) });
+    failRoute: (method, pattern, status, body = { error: 'Server error' }, { times } = {}) =>
+      override(method, pattern, () => Response.json(body, { status }), times),
+    overrideRoute: (method, pattern, handler) => override(method, pattern, handler),
+    delayRoute: (method, pattern) => {
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      override(method, pattern, async (request) => {
+        await released;
+        return forward(request);
+      });
+      return release;
     },
-    overrideRoute: (method, pattern, handler) => {
-      overrides.push({ method: method.toUpperCase(), pattern, handler });
-    },
+    forward,
     seed: {
       repertoire: async (side, name = side === 'white' ? 'White repertoire' : 'Black repertoire') =>
         (await call('POST', '/api/repertoires', { name, side })) as CreatedRepertoire,
@@ -91,6 +158,14 @@ export async function inProcessApi(options: TestAppOptions = {}): Promise<InProc
         await call('POST', `/api/repertoires/${repertoireId}/moves`, { line: parseMoves(moves) });
       },
       settings: async (patch) => (await call('PATCH', '/api/settings', patch)) as Settings,
+      syncGames: async () => {
+        await call('POST', '/api/games/sync');
+      },
+    },
+    read: {
+      settings: async () => (await read('/api/settings')) as Settings,
+      repertoires: async () => (await read('/api/repertoires')) as RepertoireSummary[],
+      exportPgn: async (repertoireId) => (await server.app.request(`/api/repertoires/${repertoireId}/export`)).text(),
     },
   };
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installFakeAudio, uninstallFakeAudio } from './fake-audio-context';
+import { installFakeAudio, uninstallFakeAudio } from '../testing/fake-audio-context';
 import type * as Sounds from './sounds';
 
 describe('sounds', () => {

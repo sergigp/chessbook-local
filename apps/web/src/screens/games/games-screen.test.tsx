@@ -1,12 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { playLine } from '@chessbook/domain/chess/position';
-import type { Uci } from '@chessbook/domain/chess/uci';
-import type { GameSourceName } from '@chessbook/domain/games/game-source';
 import { fakeExplorerClient } from '@chessbook/server/testing/fake-explorer-client';
 import { failingGameSource, fakeGameSource } from '@chessbook/server/testing/fake-game-source';
 import { routes } from '../../app/routes';
-import { inProcessApi, parseMoves, type InProcessApi } from '../../testing/in-process-api';
+import { epdAfter, explorerPosition, gameDay, playedGame } from '../../testing/factories';
+import { inProcessApi, parseMoves } from '../../testing/in-process-api';
 import { renderScreen } from '../../testing/render-screen';
 import { GamesScreen } from './games-screen';
 
@@ -57,15 +55,19 @@ describe('GamesScreen', () => {
   });
 
   it('should show the latest of several mistakes first and the selected one on the board', async () => {
-    const older = playedGame('lichess', 'old', ['e4', 'e5', 'Bc4'], { black: 'alice', playedAt: day(2) });
-    const newer = playedGame('lichess', 'new', ['e4', 'e5', 'd4'], { black: 'bob', playedAt: day(5), result: '0-1' });
+    const older = playedGame('lichess', 'old', ['e4', 'e5', 'Bc4'], { black: 'alice', playedAt: gameDay(2) });
+    const newer = playedGame('lichess', 'new', ['e4', 'e5', 'd4'], {
+      black: 'bob',
+      playedAt: gameDay(5),
+      result: '0-1',
+    });
     const api = await inProcessApi({
       gameSources: [fakeGameSource('lichess', [older, newer]), fakeGameSource('chesscom')],
     });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
-    await syncGames(api);
+    await api.seed.syncGames();
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
 
     const rows = within(await screen.findByRole('list', { name: 'Mistakes' })).getAllByRole('listitem');
@@ -93,7 +95,7 @@ describe('GamesScreen', () => {
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
-    await syncGames(api);
+    await api.seed.syncGames();
     const view = renderScreen(<GamesScreen />, { route: routes.games(), routes: { '/practice': <p>Practice</p> } });
 
     await screen.findByRole('list', { name: 'Mistakes' });
@@ -104,7 +106,7 @@ describe('GamesScreen', () => {
 
   it('should list the gaps my opponents found and open the builder to answer one', async () => {
     const explorer = fakeExplorerClient({
-      lichess: { [epdAfter(['e4'])]: explorerPosition({ e7e5: 50, c7c5: 40, a7a5: 1 }) },
+      lichess: { [epdAfter('e4')]: explorerPosition({ e7e5: 50, c7c5: 40, a7a5: 1 }) },
     });
     const game = playedGame('chesscom', 'g1', ['e4', 'c5', 'Nf3']);
     const api = await inProcessApi({
@@ -114,7 +116,7 @@ describe('GamesScreen', () => {
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
-    await syncGames(api);
+    await api.seed.syncGames();
     const view = renderScreen(<GamesScreen />, {
       route: routes.games(),
       routes: { '/repertoires/:id/build': <p>Builder</p> },
@@ -135,16 +137,16 @@ describe('GamesScreen', () => {
 
   it('should show my results by opening', async () => {
     const games = [
-      playedGame('chesscom', 'g1', ['e4', 'e5', 'Nf3'], { playedAt: day(1), result: '1-0' }),
-      playedGame('chesscom', 'g2', ['e4', 'e5', 'Nf3'], { playedAt: day(2), result: '0-1' }),
-      playedGame('chesscom', 'g3', ['e4', 'e5', 'Nf3'], { playedAt: day(3), result: '1/2-1/2' }),
-      playedGame('chesscom', 'g4', ['e4', 'e5', 'Nf3'], { playedAt: day(4), result: '1-0' }),
+      playedGame('chesscom', 'g1', ['e4', 'e5', 'Nf3'], { playedAt: gameDay(1), result: '1-0' }),
+      playedGame('chesscom', 'g2', ['e4', 'e5', 'Nf3'], { playedAt: gameDay(2), result: '0-1' }),
+      playedGame('chesscom', 'g3', ['e4', 'e5', 'Nf3'], { playedAt: gameDay(3), result: '1/2-1/2' }),
+      playedGame('chesscom', 'g4', ['e4', 'e5', 'Nf3'], { playedAt: gameDay(4), result: '1-0' }),
     ];
     const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', games)] });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
-    await syncGames(api);
+    await api.seed.syncGames();
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
 
     await view.user.click(await screen.findByRole('tab', { name: 'Performance' }));
@@ -271,7 +273,7 @@ describe('GamesScreen', () => {
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
-    await syncGames(api);
+    await api.seed.syncGames();
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
 
     await screen.findByRole('list', { name: 'Mistakes' });
@@ -294,51 +296,4 @@ function headerSyncButton(): HTMLElement {
 
 async function findHeaderSyncButton(): Promise<HTMLElement> {
   return (await screen.findAllByRole('button', { name: 'Sync games' }))[0]!;
-}
-
-const day = (date: number) => new Date(Date.UTC(2026, 10, date, 10)).toISOString();
-
-async function syncGames(api: InProcessApi): Promise<void> {
-  const response = await api.server.app.request('/api/games/sync', { method: 'POST' });
-  if (!response.ok) throw new Error(`sync failed: ${response.status}`);
-}
-
-/** A game `me` played as White (overrides for opponent, date, result). */
-function playedGame(
-  source: GameSourceName,
-  nativeId: string,
-  sans: readonly string[],
-  overrides: { black?: string; blackRating?: number; playedAt?: string; result?: '1-0' | '0-1' | '1/2-1/2' } = {},
-) {
-  const moves = sans.map((san, index) => (index % 2 === 0 ? `${index / 2 + 1}. ${san}` : san)).join(' ');
-  return {
-    id: `${source}:${nativeId}`,
-    source,
-    url: `https://example.com/${nativeId}`,
-    playedAt: overrides.playedAt ?? day(10),
-    white: 'me',
-    black: overrides.black ?? 'rival',
-    whiteRating: 1500,
-    blackRating: overrides.blackRating,
-    result: overrides.result ?? ('1-0' as const),
-    timeClass: 'rapid',
-    pgn: `[Event "Test"]\n[White "me"]\n[Black "${overrides.black ?? 'rival'}"]\n\n${moves} *\n`,
-  };
-}
-
-function epdAfter(sans: readonly string[]) {
-  const moves = playLine(parseMoves(sans.join(' ')) as Uci[]);
-  const epd = moves?.at(-1)?.epdAfter;
-  if (!epd) throw new Error('illegal line');
-  return epd;
-}
-
-function explorerPosition(games: Record<string, number>) {
-  const moves = Object.entries(games).map(([uci, count]) => ({
-    uci: uci as Uci,
-    san: uci as never,
-    results: { white: count, draws: 0, black: 0 },
-  }));
-  const total = Object.values(games).reduce((sum, count) => sum + count, 0);
-  return { results: { white: total, draws: 0, black: 0 }, moves, topGames: [] };
 }

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { fakeGameSource } from '@chessbook/server/testing/fake-game-source';
 import { TEST_APP_NOW } from '@chessbook/server/testing/test-app';
 import { routes } from '../../app/routes';
-import { inProcessApi, type InProcessApi } from '../../testing/in-process-api';
+import { gameDay, playedGame } from '../../testing/factories';
+import { inProcessApi } from '../../testing/in-process-api';
 import { renderScreen } from '../../testing/render-screen';
 import { HomeScreen } from './home-screen';
 
@@ -116,22 +117,12 @@ describe('HomeScreen', () => {
   });
 
   it('should count the games where I left my repertoire', async () => {
-    const game = {
-      id: 'chesscom:g1',
-      source: 'chesscom' as const,
-      url: 'https://example.com/g1',
-      playedAt: '2026-11-20T10:00:00.000Z',
-      white: 'me',
-      black: 'rival',
-      result: '1-0' as const,
-      timeClass: 'rapid',
-      pgn: '[White "me"]\n[Black "rival"]\n\n1. e4 e5 2. Bc4 *\n',
-    };
+    const game = playedGame('chesscom', 'g1', ['e4', 'e5', 'Bc4'], { playedAt: gameDay(20) });
     const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])] });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
-    await syncGames(api);
+    await api.seed.syncGames();
 
     renderScreen(<HomeScreen />);
 
@@ -237,7 +228,7 @@ describe('HomeScreen', () => {
     await api.seed.line(white.id, '1.e4');
     await api.seed.repertoire('black', 'Sicilian');
     api.overrideRoute('GET', '/api/repertoires', async (request) => {
-      const response = await api.server.app.request(request.path);
+      const response = await api.forward(request);
       const list = (await response.json()) as { name: string }[];
       return Response.json(list.map((item) => (item.name === 'Italian' ? { ...item, coverage: 0.42 } : item)));
     });
@@ -262,9 +253,4 @@ function ringOf(container: HTMLElement): { now: string | null; max: string | nul
     max: ring.getAttribute('aria-valuemax'),
     caption: within(ring).getByText(/Daily goal|Goal reached/).textContent,
   };
-}
-
-async function syncGames(api: InProcessApi): Promise<void> {
-  const response = await api.server.app.request('/api/games/sync', { method: 'POST' });
-  if (!response.ok) throw new Error(`sync failed: ${response.status}`);
 }

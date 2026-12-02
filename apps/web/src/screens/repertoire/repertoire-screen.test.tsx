@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { START_EPD } from '@chessbook/domain/chess/epd';
-import { playLine } from '@chessbook/domain/chess/position';
 import { fakeExplorerClient } from '@chessbook/server/testing/fake-explorer-client';
 import { routes } from '../../app/routes';
+import { epdAfter, explorerPosition } from '../../testing/factories';
 import { inProcessApi, parseMoves, type InProcessApi } from '../../testing/in-process-api';
 import { renderScreen } from '../../testing/render-screen';
 import { RepertoireScreen } from './repertoire-screen';
@@ -411,30 +411,13 @@ describe('RepertoireScreen', () => {
 });
 
 async function repertoireNames(api: InProcessApi): Promise<string[]> {
-  const response = await api.server.app.request('/api/repertoires');
-  return ((await response.json()) as { name: string }[]).map((repertoire) => repertoire.name);
+  return (await api.read.repertoires()).map((repertoire) => repertoire.name);
 }
 
 /** The real overview, reporting `count` autofilled moves (autofill needs a deep explorer setup). */
 function withAutofilledCount(api: InProcessApi, count: number): void {
   api.overrideRoute('GET', '/api/repertoires/:id/overview', async (request) => {
-    const response = await api.server.app.request(request.path);
+    const response = await api.forward(request);
     return Response.json({ ...((await response.json()) as object), autofilledCount: count });
   });
-}
-
-function epdAfter(moves: string) {
-  const epd = playLine(parseMoves(moves))?.at(-1)?.epdAfter;
-  if (!epd) throw new Error(`illegal line ${moves}`);
-  return epd;
-}
-
-function explorerPosition(games: Record<string, number>) {
-  const moves = Object.entries(games).map(([uci, count]) => ({
-    uci: uci as never,
-    san: uci as never,
-    results: { white: count, draws: 0, black: 0 },
-  }));
-  const total = Object.values(games).reduce((sum, count) => sum + count, 0);
-  return { results: { white: total, draws: 0, black: 0 }, moves, topGames: [] };
 }

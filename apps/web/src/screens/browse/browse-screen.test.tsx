@@ -100,11 +100,7 @@ describe('BrowseScreen', () => {
     const api = await inProcessApi();
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4');
-    let failures = 1;
-    api.overrideRoute('GET', '/api/repertoires/:id/tree', async (request) => {
-      if (failures-- > 0) return Response.json({ error: 'database is locked' }, { status: 500 });
-      return api.server.app.request(request.path);
-    });
+    api.failRoute('GET', '/api/repertoires/:id/tree', 500, { error: 'database is locked' }, { times: 1 });
     const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: '/repertoires/:id/browse' });
 
     await view.user.click(await screen.findByRole('button', { name: 'Try again' }));

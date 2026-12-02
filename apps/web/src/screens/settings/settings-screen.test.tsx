@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, type Settings } from '@chessbook/domain/settings/settings';
+import { DEFAULT_SETTINGS } from '@chessbook/domain/settings/settings';
 import { fakeGameSource } from '@chessbook/server/testing/fake-game-source';
 import { routes } from '../../app/routes';
-import { inProcessApi, type InProcessApi } from '../../testing/in-process-api';
+import { inProcessApi } from '../../testing/in-process-api';
 import { renderScreen } from '../../testing/render-screen';
 import { SettingsScreen } from './settings-screen';
 
@@ -50,7 +50,7 @@ describe('SettingsScreen', () => {
 
     expect({
       sent: api.requestsTo('PATCH', '/api/settings').map((request) => request.body),
-      saved: await savedSettings(api),
+      saved: await api.read.settings(),
     }).toEqual({
       sent: [
         { ratingSystem: 'chesscom' },
@@ -94,7 +94,7 @@ describe('SettingsScreen', () => {
     expect({
       shown: screen.getByText('1800', { selector: 'output' }).textContent,
       sent: api.requestsTo('PATCH', '/api/settings').map((request) => request.body),
-      saved: (await savedSettings(api)).rating,
+      saved: (await api.read.settings()).rating,
     }).toEqual({ shown: '1800', sent: [{ rating: 1800 }], saved: 1800 });
   });
 
@@ -110,7 +110,7 @@ describe('SettingsScreen', () => {
     await waitFor(() => expect(api.requestsTo('PATCH', '/api/settings')).toHaveLength(1));
     expect({
       sent: api.requestsTo('PATCH', '/api/settings').map((request) => request.body),
-      saved: (await savedSettings(api)).lichessUsername,
+      saved: (await api.read.settings()).lichessUsername,
     }).toEqual({ sent: [{ lichessUsername: null }], saved: undefined });
   });
 
@@ -156,7 +156,7 @@ describe('SettingsScreen', () => {
     expect(await screen.findByText('disk full')).toBeDefined();
     expect({
       sound: screen.getByRole('switch').getAttribute('aria-checked'),
-      saved: (await savedSettings(api)).sound,
+      saved: (await api.read.settings()).sound,
     }).toEqual({ sound: 'true', saved: true });
   });
 
@@ -285,9 +285,4 @@ function checkedIn(group: string): string | null {
 
 async function commitText(user: ReturnType<typeof renderScreen>['user'], label: string, value: string) {
   await user.type(screen.getByRole('textbox', { name: label }), `${value}{Enter}`);
-}
-
-async function savedSettings(api: InProcessApi): Promise<Settings> {
-  const response = await api.server.app.request('/api/settings');
-  return (await response.json()) as Settings;
 }

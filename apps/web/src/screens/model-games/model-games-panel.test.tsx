@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { playLine } from '@chessbook/domain/chess/position';
 import { fakeExplorerClient } from '@chessbook/server/testing/fake-explorer-client';
+import { epdAfter } from '../../testing/factories';
 import { inProcessApi, parseMoves } from '../../testing/in-process-api';
 import { renderScreen } from '../../testing/render-screen';
 import { ModelGamesPanel } from './model-games-panel';
@@ -181,11 +181,9 @@ function currentMove(): string | undefined {
 }
 
 function mastersExplorer() {
-  const epd = playLine(LINE)?.at(-1)?.epdAfter;
-  if (!epd) throw new Error('illegal line');
   return fakeExplorerClient({
     masters: {
-      [epd]: {
+      [epdAfter('1.e4 e5')]: {
         results: { white: 2, draws: 1, black: 0 },
         moves: [],
         topGames: [
