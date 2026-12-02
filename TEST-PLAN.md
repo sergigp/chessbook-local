@@ -46,6 +46,15 @@ Behaviour tests per screen (what the user sees/clicks), happy path + load error 
   additive URL env overrides in `main.ts` (like yarrtube's `YARRTUBE_YOUTUBE_API_URL`). No network.
 - ~6 golden flows: onboarding → create repertoire → add moves in builder → practice a line → import PGN → sync games.
 
+### WP5 Mutation testing + test-quality audit (after WP0, it owns package.json then)
+- StrykerJS with the vitest runner (`@stryker-mutator/core` + `@stryker-mutator/vitest-runner`), incremental mode
+  (`reports/stryker-incremental.json` cached) so reruns only mutate changed code.
+- Scope: `packages/domain` + `apps/server/src/domain` (pure logic, fast, where bugs cost most); web/infra later
+  only if cheap. Run via `scripts/run-tests.sh --mutation` (not in `--ci` by default: too slow; maybe a weekly or
+  manual CI job). Break threshold set at today's score (ratchet).
+- Audit: read the existing tests + surviving mutants, then strengthen weak tests (missing assertions, asserting only
+  "no throw", over-mocked, untested branches). Report the score before → after.
+
 ## Rules for every agent
 - Follow CLAUDE.md + typescript-architect skill (`it('should …')`, real SQLite, hand-written fakes, no `vi.mock`).
 - Test behaviour, not implementation; no snapshot tests.
@@ -55,8 +64,9 @@ Behaviour tests per screen (what the user sees/clicks), happy path + load error 
 ## Order (all in this one worktree; agents don't commit, the orchestrator commits each WP)
 1. Phase 1, parallel: WP0 runner/CI/coverage · WP1 web harness · WP3-main (`main.ts` → testable `buildApp(env)` +
    base-URL env overrides for every external service + boot test).
-2. Phase 2, parallel: WP2a · WP2b · WP2c · WP3 rest · WP4 browser tests.
-3. Raise coverage thresholds to the new numbers.
+2. Phase 2, parallel: WP2a · WP2b · WP2c · WP3 rest · WP4 browser tests · WP5 mutation setup + server audit.
+3. Phase 3: mutation pass over what phase 2 wrote (web logic files too if fast enough); raise coverage + mutation
+   thresholds to the new numbers.
 
 Same-tree rules: touch only the files your WP owns; never install/remove deps unless your WP owns `package.json`;
 while others work, verify with your own tests (`pnpm vitest run <paths>`) and `pnpm typecheck`; don't fix other
