@@ -12,7 +12,8 @@ export interface GameRepository {
   findById(id: string): Promise<Game | undefined>;
   /** Most recently played game of a source played by `username` (case-insensitive). */
   findLatest(source: GameSourceName, username: string): Promise<Game | undefined>;
-  insert(games: readonly Game[]): Promise<void>;
+  /** Stores the games whose id is not stored yet (others are left unchanged); resolves to how many were stored. */
+  insert(games: readonly Game[]): Promise<number>;
   save(game: Game): Promise<void>;
 }
 
@@ -33,7 +34,16 @@ export function createSqliteGameRepository(db: Database): GameRepository {
       return row && toGame(row);
     },
     insert: async (games) => {
-      for (const game of games) await db.insertInto('game').values(toRow(game)).execute();
+      let inserted = 0;
+      for (const game of games) {
+        const result = await db
+          .insertInto('game')
+          .values(toRow(game))
+          .onConflict((conflict) => conflict.column('id').doNothing())
+          .executeTakeFirst();
+        inserted += Number(result.numInsertedOrUpdatedRows ?? 0n);
+      }
+      return inserted;
     },
     save: async (game) => {
       await db.updateTable('game').set(toRow(game)).where('id', '=', game.id).execute();
