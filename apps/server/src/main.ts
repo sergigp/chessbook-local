@@ -158,6 +158,7 @@ const repertoires = {
     repertoires: repertoireRepository,
     moves: repertoireMoveRepository,
     notes: noteRepository,
+    transactor: createSqliteTransactor(db),
     ids: randomIds,
     clock: systemClock,
   }),

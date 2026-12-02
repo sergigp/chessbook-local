@@ -15,6 +15,7 @@ import type { RepertoireMoveRepository } from '../../infrastructure/repositories
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
+import type { Transactor } from '../../infrastructure/shared/transactor';
 import { findRepertoire } from './repertoire-finder';
 
 export type AddLineError = RepertoireNotFound | IllegalLine;
@@ -34,6 +35,8 @@ export function createMoveEditor(deps: {
   readonly repertoires: RepertoireRepository;
   readonly moves: RepertoireMoveRepository;
   readonly notes: NoteRepository;
+  /** Reads the stored moves and inserts the new ones in one transaction, so overlapping saves do not collide. */
+  readonly transactor: Transactor;
   readonly ids: IdGenerator;
   readonly clock: Clock;
 }): MoveEditor {
@@ -44,12 +47,15 @@ export function createMoveEditor(deps: {
       Result.gen(async function* () {
         const repertoire = yield* await findRepertoire(deps.repertoires, id);
         const played = yield* playable(line);
-        const stored = await deps.moves.listByRepertoire(id);
-        const known = new Set(stored.map((move) => `${move.epd}|${move.uci}`));
-        const added = played
-          .filter((move) => isNew(known, `${move.epdBefore}|${move.uci}`))
-          .map((move) => newRepertoireMove(deps.ids.next(), repertoire, move, 'manual', deps.clock.now()));
-        await deps.moves.insert(added);
+        const added = await deps.transactor.run(async (scope) => {
+          const stored = await scope.moves.listByRepertoire(id);
+          const known = new Set(stored.map((move) => `${move.epd}|${move.uci}`));
+          const fresh = played
+            .filter((move) => isNew(known, `${move.epdBefore}|${move.uci}`))
+            .map((move) => newRepertoireMove(deps.ids.next(), repertoire, move, 'manual', deps.clock.now()));
+          await scope.moves.insert(fresh);
+          return fresh;
+        });
         return Result.ok({ added: added.length, removed: 0 });
       }),
     removeMove: (id, epd, uci) =>
