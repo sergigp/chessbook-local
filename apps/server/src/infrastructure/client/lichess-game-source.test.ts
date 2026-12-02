@@ -152,6 +152,26 @@ describe('lichess game source', () => {
 
     expect(await source.ratings('ghost')).toEqual(undefined);
   });
+
+  it('should fail to read ratings when lichess errors', async () => {
+    const { baseUrl } = await fakeLichess(() => ({ status: 500, body: '' }));
+    const source = createLichessGameSource({ baseUrl });
+
+    await expect(source.ratings('me')).rejects.toThrow('Lichess responded 500');
+  });
+
+  it('should name players without an account anonymous', async () => {
+    const anonymous = {
+      ...standardGame,
+      players: { white: { user: { name: 'Me' }, rating: 1500 }, black: { rating: 1480 } },
+    };
+    const { baseUrl } = await fakeLichess(() => ({ status: 200, body: JSON.stringify(anonymous) }));
+    const source = createLichessGameSource({ baseUrl });
+
+    const games = await source.recentGames('Me', { max: 100 });
+
+    expect(games.map(({ white, black }) => ({ white, black }))).toEqual([{ white: 'Me', black: 'Anonymous' }]);
+  });
 });
 
 const standardGame = {

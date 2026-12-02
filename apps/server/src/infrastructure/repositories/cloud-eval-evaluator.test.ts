@@ -12,6 +12,7 @@ import type { LocalEngine } from './uci-local-engine';
 
 const AFTER_E4 = epd(['e2e4']);
 const AFTER_D4 = epd(['d2d4']);
+const AFTER_D4_D5 = epd(['d2d4', 'd7d5']);
 const ITALIAN = epd(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5']);
 
 const servers: { close(): Promise<void> }[] = [];
@@ -139,6 +140,61 @@ describe('cloud eval evaluator', () => {
     expect({ first, second, logs: logs.length }).toEqual({ first: undefined, second: undefined, logs: 1 });
   });
 
+  it('should fail soft on a cloud error and log again only after it recovered', async () => {
+    const statuses = [500, 500, 200, 503];
+    const server = await start(() => {
+      const status = statuses.shift() ?? 200;
+      return status === 200 ? { body: cloudEval() } : { status, body: { error: 'down' } };
+    });
+    const logs: string[] = [];
+    const evaluator = await createEvaluator(server.baseUrl, { log: (message) => logs.push(message) });
+
+    const failed = await evaluator.evaluate(START_EPD);
+    await evaluator.evaluate(AFTER_E4);
+    const recovered = await evaluator.evaluate(ITALIAN);
+    await evaluator.evaluate(AFTER_D4_D5);
+
+    expect({ failed, recovered: recovered?.source, logs }).toEqual({
+      failed: undefined,
+      recovered: 'cloud',
+      logs: ['lichess cloud eval answered 500', 'lichess cloud eval answered 503'],
+    });
+  });
+
+  it('should share one cloud request between concurrent evaluations of a position', async () => {
+    const server = await start(() => ({ body: cloudEval() }));
+    const evaluator = await createEvaluator(server.baseUrl);
+
+    const [first, second] = await Promise.all([evaluator.evaluate(START_EPD), evaluator.evaluate(START_EPD)]);
+
+    expect({ same: first === second, first, requests: server.requests.length }).toEqual({
+      same: true,
+      first: { cp: 18, mate: undefined, depth: 40, bestUci: 'e2e4', source: 'cloud' },
+      requests: 1,
+    });
+  });
+
+  it('should keep mate scores of the side not moving and drop the mated position', async () => {
+    const server = await start(() => ({
+      body: {
+        depth: 30,
+        pvs: [
+          { moves: 'e2e4 e7e5', mate: 1 },
+          { moves: 'd2d4 d7d5', mate: -2 },
+        ],
+      },
+    }));
+    const evaluator = await createEvaluator(server.baseUrl);
+    await evaluator.evaluate(START_EPD);
+
+    const children = await Promise.all([
+      evaluator.evaluate(AFTER_E4, { cacheOnly: true }),
+      evaluator.evaluate(AFTER_D4, { cacheOnly: true }),
+    ]);
+
+    expect(children).toEqual([undefined, { mate: -2, depth: 29, bestUci: 'd7d5', source: 'cloud' }]);
+  });
+
   it('should save an evaluation', async () => {
     const evaluator = await createEvaluator('http://127.0.0.1:9');
     const browser: Evaluation = { cp: 30, depth: 22, bestUci: 'e2e4' as Uci, source: 'browser' };
@@ -159,6 +215,18 @@ describe('cloud eval evaluator', () => {
     await vi.waitFor(() => expect(evaluator.pendingCount()).toEqual(0));
 
     expect({ pendingRightAway, requests: server.requests.length }).toEqual({ pendingRightAway: true, requests: 1 });
+  });
+
+  it('should evaluate positions prefetched while an earlier prefetch is still running', async () => {
+    const server = await start(() => ({ body: cloudEval() }));
+    const evaluator = await createEvaluator(server.baseUrl);
+
+    evaluator.prefetch([ITALIAN]);
+    evaluator.prefetch([AFTER_D4_D5]);
+    await vi.waitFor(() => expect(evaluator.pendingCount()).toEqual(0));
+
+    expect(server.requests.length).toEqual(2);
+    expect(await evaluator.evaluate(AFTER_D4_D5, { cacheOnly: true })).toBeDefined();
   });
 
   it('should stop reporting a prefetch pending if the cache cannot be read', async () => {

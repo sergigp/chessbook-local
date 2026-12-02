@@ -585,6 +585,53 @@ describe('positions routes', () => {
     });
   });
 
+  it.each([
+    ['evaluate', '/evaluation?'],
+    ['list plans of', '/plans?side=white&'],
+    ['list model games of', '/model-games?'],
+  ])('should fail to %s an illegal line', async (_, path) => {
+    const app = createRouter({
+      db: await openDatabaseUnmigrated(),
+      explorer: fakeExplorerClient(),
+      evaluator: fakeEvaluator(),
+      openings: fakeOpeningBook(),
+    });
+
+    const response = await app.request(`${path}line=e2e4,e2e4`);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Illegal line' },
+    });
+  });
+
+  it.each([
+    ['report', `/report?repertoireId=${REPERTOIRE_ID}`],
+    ['evaluation', '/evaluation?'],
+    ['plans', '/plans?side=white'],
+    ['model games', '/model-games?'],
+  ])('should answer the %s of the starting position when no line is given', async (_, path) => {
+    const db = await testDatabase();
+    await seedRepertoire(db, { side: 'white' });
+    const app = createRouter({
+      db,
+      explorer: fakeExplorerClient({
+        lichess: { [START_EPD]: openGameBand() },
+        masters: { [START_EPD]: openGameMasters() },
+      }),
+      evaluator: fakeEvaluator({ [START_EPD]: cloud(20) }),
+      openings: fakeOpeningBook(),
+    });
+
+    const withoutLine = await app.request(path);
+    const withEmptyLine = await app.request(`${path}&line=`);
+
+    expect({ status: withoutLine.status, body: await withoutLine.json() }).toEqual({
+      status: 200,
+      body: await withEmptyLine.json(),
+    });
+  });
+
   it('should fail to list plans without a side', async () => {
     const app = createRouter({
       db: await openDatabaseUnmigrated(),
