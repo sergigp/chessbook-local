@@ -20,7 +20,7 @@
 - [x] `should show the dark theme while settings load` (`apps/web/src/app.test.tsx`): `AppLayout` applies
   `settings.theme` through `applyTheme` (sets `data-theme` on `<html>`) and `ThemeToggle` is named after the other
   theme.
-- [ ] `should show the saved light theme` (`app.test.tsx`): a stored `light` theme is applied and the toggle reads
+- [x] `should show the saved light theme` (`app.test.tsx`): a stored `light` theme is applied and the toggle reads
   "Switch to dark theme".
 - [ ] `should switch the theme from the top bar` (`app.test.tsx`): the toggle calls `onToggle(otherTheme(theme))`
   and `AppLayout` saves `{ theme }` through `useUpdateSettings` (optimistic).

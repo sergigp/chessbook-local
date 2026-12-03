@@ -11,8 +11,12 @@ export interface ThemeToggleProps {
 /** Icon button (sun in dark, moon in light) named "Switch to light theme" / "Switch to dark theme". */
 export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
   return (
-    <button type="button" className={styles.toggle} aria-label="Switch to light theme">
-      <Icon name="sun" />
+    <button
+      type="button"
+      className={styles.toggle}
+      aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+    >
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
     </button>
   );
 }

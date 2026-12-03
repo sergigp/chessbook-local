@@ -102,6 +102,19 @@ describe('App', () => {
     release();
   });
 
+  it('should show the saved light theme', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true, theme: 'light' });
+
+    renderApp(routes.settings());
+
+    const toggle = await screen.findByRole('button', { name: 'Switch to dark theme' });
+    expect({ theme: document.documentElement.dataset.theme, toggle: toggle.isConnected }).toEqual({
+      theme: 'light',
+      toggle: true,
+    });
+  });
+
   it('should show a not found page for an unknown repertoire section', async () => {
     await inProcessApi({ endpoints: ENDPOINTS });
 
