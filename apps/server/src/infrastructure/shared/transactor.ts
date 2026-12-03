@@ -15,6 +15,7 @@ import {
   createSqliteReviewLogRepository,
   type ReviewLogRepository,
 } from '../repositories/sqlite-review-log-repository';
+import { createSqliteSettingsRepository, type SettingsRepository } from '../repositories/sqlite-settings-repository';
 import { createSqliteSrsCardRepository, type SrsCardRepository } from '../repositories/sqlite-srs-card-repository';
 import type { Database } from './database';
 
@@ -26,6 +27,7 @@ export interface TransactionScope {
   readonly cards: SrsCardRepository;
   readonly logs: ReviewLogRepository;
   readonly activity: DailyActivityRepository;
+  readonly settings: SettingsRepository;
 }
 
 export interface Transactor {
@@ -47,6 +49,7 @@ export function createSqliteTransactor(db: Database): Transactor {
           cards: createSqliteSrsCardRepository(trx),
           logs: createSqliteReviewLogRepository(trx),
           activity: createSqliteDailyActivityRepository(trx),
+          settings: createSqliteSettingsRepository(trx),
         }),
       ),
   };

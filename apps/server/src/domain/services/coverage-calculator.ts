@@ -20,6 +20,7 @@ import type { CoverageCacheRepository } from '../../infrastructure/repositories/
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
@@ -77,7 +78,7 @@ export function createCoverageCalculator(deps: {
   };
 
   const analyse: CoverageCalculator['analyse'] = async (repertoire, lookup) => {
-    const settings = await deps.settings.get();
+    const settings = settingsOrDefaults(await deps.settings.get());
     const threshold = repertoire.coverageThreshold ?? settings.coverageThreshold;
     const band = ratingBandFor(settings);
     const moves = await deps.moves.listByRepertoire(repertoire.id);

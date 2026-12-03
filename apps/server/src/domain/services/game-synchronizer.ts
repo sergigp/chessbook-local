@@ -6,6 +6,7 @@ import { createGame, usernameFor, type Game } from '../games/game';
 import type { GameReviewer } from './game-reviewer';
 import type { GameSource } from '../../infrastructure/client/game-source';
 import type { GameRepository } from '../../infrastructure/repositories/sqlite-game-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 
 /** Games fetched per source and sync (first sync: the source's recent archives). */
@@ -35,7 +36,7 @@ interface SourceOutcome {
 export function createGameSynchronizer(deps: GameSynchronizerDeps): GameSynchronizer {
   return {
     sync: async () => {
-      const targets = configuredSources(deps.sources, await deps.settings.get());
+      const targets = configuredSources(deps.sources, settingsOrDefaults(await deps.settings.get()));
       if (targets.length === 0) {
         return Result.err(new NoUsernameConfigured({ message: 'Configure a Lichess or Chess.com username first' }));
       }

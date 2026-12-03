@@ -12,6 +12,7 @@ import type { GameRepository } from '../../infrastructure/repositories/sqlite-ga
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
@@ -67,7 +68,7 @@ export function createGameReviewer(deps: GameReviewerDeps): GameReviewer {
       return countKinds(changed);
     },
     list: async (kind) => {
-      const settings = await deps.settings.get();
+      const settings = settingsOrDefaults(await deps.settings.get());
       const band = ratingBandFor(settings);
       const reviewed = (await myGames(deps.games, settings)).filter((game) => isListed(game.review, kind));
       return Promise.all(reviewed.map((game) => toReviewItem(deps, band, game)));
@@ -80,7 +81,7 @@ async function myGames(games: GameRepository, settings: Settings): Promise<Game[
 }
 
 async function loadContext(deps: GameReviewerDeps): Promise<ReviewContext> {
-  const settings = await deps.settings.get();
+  const settings = settingsOrDefaults(await deps.settings.get());
   const repertoires = await Promise.all(
     (await deps.repertoires.list()).map(async (repertoire) => ({
       repertoire,

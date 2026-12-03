@@ -15,6 +15,7 @@ import type { ExplorerClient, ExplorerRequest } from '../../infrastructure/repos
 import type { NoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { OpeningBook, OpeningName } from '../../infrastructure/repositories/tsv-opening-book';
 import { withBadges } from '../explorer/candidate-badges';
@@ -109,7 +110,7 @@ async function findRepertoire(
 
 /** Band + masters explorer and the position's evaluation: cache first, then the network within the budget. */
 async function loadSources(deps: PositionReporterDeps, epd: Epd): Promise<PositionSources> {
-  const band = ratingBandFor(await deps.settings.get());
+  const band = ratingBandFor(settingsOrDefaults(await deps.settings.get()));
   const cached = await Promise.all([
     deps.explorer.lichess(epd, band, CACHE_ONLY),
     deps.explorer.masters(epd, CACHE_ONLY),

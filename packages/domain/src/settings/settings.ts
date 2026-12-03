@@ -16,6 +16,7 @@ export const Username = z
   .min(2)
   .max(40)
   .regex(/^[A-Za-z0-9_-]+$/, 'Invalid username');
+export type Username = z.infer<typeof Username>;
 
 export const Settings = z.object({
   rating: z.number().int().min(400).max(3200),

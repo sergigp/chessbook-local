@@ -21,7 +21,7 @@ import { CoverageThreshold } from '@chessbook/domain/settings/coverage-threshold
 import type { Autofiller } from '../../domain/services/autofiller';
 import { DEFAULT_GAP_LIMIT, type CoverageCalculator } from '../../domain/services/coverage-calculator';
 import type { MoveEditor } from '../../domain/services/move-editor';
-import type { RepertoireManager } from '../../domain/services/repertoire-manager';
+import type { RepertoireManager, RepertoirePatch } from '../../domain/services/repertoire-manager';
 import type { RepertoireOverviewer } from '../../domain/services/repertoire-overviewer';
 import type { TreeBuilder } from '../../domain/services/tree-builder';
 import type { Trimmer } from '../../domain/services/trimmer';
@@ -67,7 +67,7 @@ export function repertoiresRouter(deps: RepertoiresRouterDeps) {
       return c.json(await deps.manager.create(name, side), 201);
     })
     .patch('/:id', zValidator('param', IdParam), zValidator('json', UpdateRequest), async (c) => {
-      const result = await deps.manager.update(c.req.valid('param').id, c.req.valid('json'));
+      const result = await deps.manager.update(c.req.valid('param').id, toRepertoirePatch(c.req.valid('json')));
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
     .delete('/:id', zValidator('param', IdParam), async (c) => {
@@ -138,4 +138,13 @@ function failure(c: Context, error: RepertoireError) {
       return never;
     }
   }
+}
+
+/** A `null` coverage threshold resets the repertoire to the global setting; an absent one keeps it. */
+function toRepertoirePatch({ name, coverageThreshold }: z.infer<typeof UpdateRequest>): RepertoirePatch {
+  if (coverageThreshold === undefined) return { name };
+  return {
+    name,
+    coverageThreshold: coverageThreshold === null ? { kind: 'clear' } : { kind: 'set', value: coverageThreshold },
+  };
 }

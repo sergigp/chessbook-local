@@ -12,6 +12,7 @@ import { repertoireFromTally, tallyMoves, type ImportedMove } from '../games/rep
 import type { GameRepository } from '../../infrastructure/repositories/sqlite-game-repository';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
@@ -77,7 +78,7 @@ async function myGamesPlies(
   repertoire: Repertoire,
   source: GameSourceName | 'all',
 ): Promise<PlayedMove[][]> {
-  const settings = await deps.settings.get();
+  const settings = settingsOrDefaults(await deps.settings.get());
   return (await deps.games.list())
     .filter(
       (game) =>

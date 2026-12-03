@@ -2,7 +2,10 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onTestFinished, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SETTINGS, type Settings } from '@chessbook/domain/settings/settings';
 import chesscomStats from './infrastructure/client/__fixtures__/chesscom-stats.json';
+import { createSqliteSettingsRepository } from './infrastructure/repositories/sqlite-settings-repository';
+import { openDatabase } from './infrastructure/shared/database';
 import { startFakeHttpServer, type FakeResponse } from './infrastructure/testing/fake-http-server';
 import { buildServer, type Server } from './server';
 import { parseServerConfig, type ServerEnv } from './server-config';
@@ -14,18 +17,47 @@ const MASTER_PGN = '[White "Carlsen, Magnus"]\n[Black "Caruana, Fabiano"]\n[Resu
 
 describe('server', () => {
   it('should seed the configured usernames', async () => {
-    const { server } = await boot({ CHESSCOM_USERNAME: 'hero', LICHESS_USERNAME: 'villain' });
+    const { server } = await boot({ env: { CHESSCOM_USERNAME: 'hero', LICHESS_USERNAME: '  villain  ' } });
 
     const response = await server.app.request('/api/settings');
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ chesscomUsername: 'hero', lichessUsername: 'villain' });
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { ...DEFAULT_SETTINGS, chesscomUsername: 'hero', lichessUsername: 'villain' },
+    });
   });
 
-  it('should warn about an invalid configured username', async () => {
-    const { warnings } = await boot({ CHESSCOM_USERNAME: 'not a username!' });
+  it('should ignore an invalid configured username with a warning', async () => {
+    const { server, warnings } = await boot({ env: { CHESSCOM_USERNAME: 'hero', LICHESS_USERNAME: 'my name' } });
 
-    expect(warnings).toEqual(['ignoring CHESSCOM_USERNAME: not a valid username']);
+    const response = await server.app.request('/api/settings');
+
+    expect({ warnings, body: await response.json() }).toEqual({
+      warnings: ['ignoring LICHESS_USERNAME: not a valid username'],
+      body: { ...DEFAULT_SETTINGS, chesscomUsername: 'hero' },
+    });
+  });
+
+  it('should keep a stored username over the configured one', async () => {
+    const { server } = await boot({
+      env: { LICHESS_USERNAME: 'alice' },
+      stored: { ...DEFAULT_SETTINGS, lichessUsername: 'bob' },
+    });
+
+    const response = await server.app.request('/api/settings');
+
+    expect(await response.json()).toEqual({ ...DEFAULT_SETTINGS, lichessUsername: 'bob' });
+  });
+
+  it('should skip seeding usernames after onboarding', async () => {
+    const { server } = await boot({
+      env: { LICHESS_USERNAME: 'alice' },
+      stored: { ...DEFAULT_SETTINGS, onboarded: true },
+    });
+
+    const response = await server.app.request('/api/settings');
+
+    expect(await response.json()).toEqual({ ...DEFAULT_SETTINGS, onboarded: true });
   });
 
   it('should list the default repertoires', async () => {
@@ -91,7 +123,7 @@ describe('server', () => {
   });
 
   it('should detect ratings from the configured Chess.com', async () => {
-    const { server, chesscom } = await boot({ CHESSCOM_USERNAME: 'hero' });
+    const { server, chesscom } = await boot({ env: { CHESSCOM_USERNAME: 'hero' } });
 
     const response = await server.app.request('/api/games/ratings?source=chesscom');
 
@@ -102,7 +134,7 @@ describe('server', () => {
   it('should serve the built web app', async () => {
     const webDist = await temporaryDirectory();
     await writeFile(join(webDist, 'index.html'), '<!doctype html><title>chessbook</title>');
-    const { server } = await boot({ WEB_DIST_DIR: webDist });
+    const { server } = await boot({ env: { WEB_DIST_DIR: webDist } });
 
     const page = await server.app.request('/repertoires/abc');
     const missingApi = await server.app.request('/api/missing');
@@ -118,7 +150,7 @@ describe('server', () => {
   });
 
   it('should serve only the API if the web app is not built', async () => {
-    const { server } = await boot({ WEB_DIST_DIR: join(await temporaryDirectory(), 'dist') });
+    const { server } = await boot({ env: { WEB_DIST_DIR: join(await temporaryDirectory(), 'dist') } });
 
     const response = await server.app.request('/repertoires/abc');
 
@@ -126,8 +158,11 @@ describe('server', () => {
   });
 });
 
-/** Composes the server over a temp database with every external service pointed at its own local fake. */
-async function boot(env: ServerEnv = {}) {
+/**
+ * Composes the server over a temp database (holding the `stored` settings, if any) with every external service pointed
+ * at its own local fake.
+ */
+async function boot({ env = {}, stored }: { env?: ServerEnv; stored?: Settings } = {}) {
   const explorer = await fakeService((url) =>
     url.startsWith('/masters/pgn/') ? { body: MASTER_PGN } : { body: EMPTY_EXPLORER_POSITION },
   );
@@ -138,8 +173,10 @@ async function boot(env: ServerEnv = {}) {
     url.endsWith('/stats') ? { body: chesscomStats } : { status: 404, body: { error: 'not found' } },
   );
   const directory = await temporaryDirectory();
+  const databasePath = join(directory, 'chessbook.sqlite');
+  if (stored) await storeSettings(databasePath, stored);
   const config = parseServerConfig({
-    DATABASE_PATH: join(directory, 'chessbook.sqlite'),
+    DATABASE_PATH: databasePath,
     WEB_DIST_DIR: join(directory, 'no-web'),
     LICHESS_TOKEN: TOKEN,
     LICHESS_EXPLORER_URL: explorer.baseUrl,
@@ -151,6 +188,12 @@ async function boot(env: ServerEnv = {}) {
   const server: Server = await buildServer(config, { warn: (message) => warnings.push(message) });
   onTestFinished(() => server.close());
   return { server, warnings, explorer, lichess, chesscom };
+}
+
+async function storeSettings(databasePath: string, settings: Settings): Promise<void> {
+  const db = await openDatabase(databasePath);
+  await createSqliteSettingsRepository(db).save(settings);
+  await db.destroy();
 }
 
 async function fakeService(respond: (url: string) => FakeResponse) {

@@ -127,7 +127,7 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
   };
 
   const services: AppDeps = {
-    settings: createSettingsManager(settingsRepository),
+    settings: createSettingsManager({ settings: settingsRepository, transactor: createSqliteTransactor(db) }),
     repertoires: {
       manager: createRepertoireManager({ repertoires: repertoireRepository, ids, clock }),
       coverage,

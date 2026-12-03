@@ -8,6 +8,7 @@ import { buildQueue, startPractice, type RandomSource } from '../practice/practi
 import { createPracticeSession } from '../practice/practice-session';
 import type { DailyActivityRepository } from '../../infrastructure/repositories/sqlite-daily-activity-repository';
 import type { PracticeSessionRepository } from '../../infrastructure/repositories/sqlite-practice-session-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
@@ -47,7 +48,7 @@ export function createPracticeSessionStarter(deps: {
     start: (request) =>
       Result.gen(async function* () {
         const scope = yield* await deps.scopes.load(request.repertoireId);
-        const settings = await deps.settings.get();
+        const settings = settingsOrDefaults(await deps.settings.get());
         const now = deps.clock.now();
         const limit = request.all ? undefined : await remainingGoal(deps.activity, settings.dailyGoal, now);
         const queue = buildQueue(scope.graphs, scope.cards, now, limit);

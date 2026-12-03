@@ -12,6 +12,7 @@ import type { SrsCard } from '../practice/srs-card';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
 
@@ -41,7 +42,7 @@ export function createPracticeScopeLoader(deps: {
     load: (repertoireId) =>
       Result.gen(async function* () {
         const repertoires = yield* await findRepertoires(deps.repertoires, repertoireId);
-        const band = ratingBandFor(await deps.settings.get());
+        const band = ratingBandFor(settingsOrDefaults(await deps.settings.get()));
         const graphs = await Promise.all(
           repertoires.map(async (repertoire) => {
             const moves = await deps.moves.listByRepertoire(repertoire.id);

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import type { Hono } from 'hono';
 import { composeApp } from './app-composition';
 import { createRootApp } from './application/http/web-serving';
+import { Username } from '@chessbook/domain/settings/settings';
 import type { SettingsManager } from './domain/services/settings-manager';
 import { createChesscomGameSource } from './infrastructure/client/chesscom-game-source';
 import { createLichessGameSource } from './infrastructure/client/lichess-game-source';
@@ -71,10 +72,20 @@ export async function buildServer(config: ServerConfig, options: ServerOptions =
 }
 
 async function seedUsernames(settings: SettingsManager, config: ServerConfig, warn: (message: string) => void) {
-  const { ignored } = await settings.seedUsernames({
-    chesscomUsername: config.chesscomUsername,
-    lichessUsername: config.lichessUsername,
+  await settings.seedUsernames({
+    chesscomUsername: configuredUsername(config.chesscomUsername, 'CHESSCOM_USERNAME', warn),
+    lichessUsername: configuredUsername(config.lichessUsername, 'LICHESS_USERNAME', warn),
   });
-  const envNames = { chesscomUsername: 'CHESSCOM_USERNAME', lichessUsername: 'LICHESS_USERNAME' } as const;
-  for (const key of ignored) warn(`ignoring ${envNames[key]}: not a valid username`);
+}
+
+/** The configured username, parsed; an invalid one is ignored with a warning. */
+function configuredUsername(
+  value: string | undefined,
+  envName: string,
+  warn: (message: string) => void,
+): Username | undefined {
+  if (value === undefined || value === '') return undefined;
+  const parsed = Username.safeParse(value);
+  if (!parsed.success) warn(`ignoring ${envName}: not a valid username`);
+  return parsed.data;
 }
