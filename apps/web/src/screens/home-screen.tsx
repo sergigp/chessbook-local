@@ -102,9 +102,9 @@ function PracticeHero({
     <section className={styles.hero} aria-label="Daily practice">
       <div className={styles.heroText}>
         <h1 className={styles.heroTitle}>{loading ? <Skeleton width={260} height={34} /> : headline}</h1>
-        <p className={styles.heroDetail}>{detail}</p>
+        <p className={styles.heroDetail}>{loading ? <Skeleton width={320} /> : detail}</p>
         <div className={styles.heroActions}>
-          {due > 0 ? (
+          {loading ? undefined : due > 0 ? (
             <Link to={routes.practice()} className={styles.heroButton}>
               Practice {plural(due, 'due move')}
             </Link>

@@ -107,9 +107,17 @@ export function useUpdateRepertoire(id: string) {
   });
 }
 
+/** Drops the deleted repertoire's queries instead of refetching them (a refetch would 404 and unmount the caller). */
 export function useDeleteRepertoire(id: string) {
-  const invalidate = useInvalidateRepertoire();
-  return useMutation({ mutationFn: () => deleteRepertoire(id), onSuccess: () => invalidate(id) });
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => deleteRepertoire(id),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: repertoireKeys.detail(id) });
+      void client.invalidateQueries({ queryKey: repertoireKeys.list() });
+      void client.invalidateQueries({ queryKey: practiceKeys.overview() });
+    },
+  });
 }
 
 export function useRemoveAutofilled(id: string) {
