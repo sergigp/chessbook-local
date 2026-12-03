@@ -7,23 +7,26 @@ import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { PositionReport } from '@chessbook/domain/explorer/position-report';
 import { EMPTY_RESULTS } from '@chessbook/domain/explorer/results';
 import type { SavedMove } from '@chessbook/domain/explorer/saved-move';
-import { RepertoireNotFound, type IllegalLine } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
+import { type IllegalLine } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
-import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
+import type { Evaluator } from './evaluator';
 import type { ExplorerClient, ExplorerRequest } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { NoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { OpeningBook, OpeningName } from '../../infrastructure/repositories/tsv-opening-book';
 import { withBadges } from '../explorer/candidate-badges';
 import { mergeCandidates } from '../explorer/candidate-merge';
 import { sortCandidates } from '../explorer/candidate-order';
 import type { ExplorerPosition } from '../explorer/explorer-position';
-import { walkLine } from '../explorer/line-walk';
+import { walkLine, type WalkedLine } from '../explorer/line-walk';
 import { ratingBandFor } from '../explorer/rating-band';
-import { NETWORK_BUDGET_MS, withinBudget } from '../shared/time-budget';
+import type { TimeBudget } from '../../infrastructure/shared/time-budget';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export type PositionReportError = RepertoireNotFound | IllegalLine;
 
@@ -35,9 +38,25 @@ export interface PositionReporterDeps {
   readonly explorer: ExplorerClient;
   readonly evaluator: Evaluator;
   readonly openings: OpeningBook;
-  readonly networkBudgetMs?: number | undefined;
+  /** How long a request waits for the network before answering with what is cached. */
+  readonly budget: TimeBudget;
   /** Probability of reaching `epd` within the repertoire (coverage analysis), when known. */
   readonly incidence?: ((repertoire: Repertoire, epd: Epd) => Promise<number | undefined>) | undefined;
+}
+
+/** Candidates below these (and not saved) are not worth a background evaluation. */
+const EVALUATE_MIN_SHARE = 0.01;
+
+const EVALUATE_MIN_GAMES = 200;
+
+const CACHE_ONLY = { cacheOnly: true } as const;
+
+interface PositionSources {
+  readonly lichess?: ExplorerPosition | undefined;
+  readonly masters?: ExplorerPosition | undefined;
+  readonly evaluation?: Evaluation | undefined;
+  readonly evaluationPending: boolean;
+  readonly pending: boolean;
 }
 
 export interface PositionReporter {
@@ -49,19 +68,6 @@ export interface PositionReporter {
   report(repertoireId: RepertoireId, line: Line): Promise<Result<PositionReport, PositionReportError>>;
 }
 
-/** Candidates below these (and not saved) are not worth a background evaluation. */
-const EVALUATE_MIN_SHARE = 0.01;
-const EVALUATE_MIN_GAMES = 200;
-const CACHE_ONLY = { cacheOnly: true } as const;
-
-interface PositionSources {
-  readonly lichess?: ExplorerPosition | undefined;
-  readonly masters?: ExplorerPosition | undefined;
-  readonly evaluation?: Evaluation | undefined;
-  readonly evaluationPending: boolean;
-  readonly pending: boolean;
-}
-
 export function createPositionReporter(deps: PositionReporterDeps): PositionReporter {
   return {
     report: (repertoireId, line) =>
@@ -70,46 +76,54 @@ export function createPositionReporter(deps: PositionReporterDeps): PositionRepo
         const walked = yield* walkLine(line);
         const sources = await loadSources(deps, walked.epd);
         const savedMoves = await listSavedMoves(deps, repertoire.id, walked.epd);
-        const candidates = await evaluateCandidates(
-          deps.evaluator,
-          rankCandidates(deps, walked.epd, sources, savedMoves),
+        const ranked = rankCandidates(deps, walked.epd, sources, savedMoves);
+        const candidates = await evaluateCandidates(deps.evaluator, ranked);
+        const incidence = await deps.incidence?.(repertoire, walked.epd);
+        return Result.ok(
+          assembleReport(deps, { repertoire, line, walked, sources, savedMoves, candidates, incidence }),
         );
-        const opening = deps.openings.nameAlong(walked.epds) ?? explorerOpening(sources);
-        const side = sideToMove(walked.epd);
-        return Result.ok({
-          epd: walked.epd,
-          line,
-          sanLine: walked.moves.map((move) => move.san),
-          sideToMove: side,
-          myTurn: side === repertoire.side,
-          openingName: opening?.name,
-          eco: opening?.eco,
-          incidence: await deps.incidence?.(repertoire, walked.epd),
-          results: sources.lichess?.results ?? EMPTY_RESULTS,
-          masterResults: sources.masters?.results ?? EMPTY_RESULTS,
-          evaluation: sources.evaluation,
-          evaluationPending: sources.evaluationPending,
-          savedMoves,
-          candidates: withBadges(candidates, side),
-          pending: sources.pending,
-        });
       }),
   };
 }
 
-async function findRepertoire(
-  repertoires: RepertoireRepository,
-  id: RepertoireId,
-): Promise<Result<Repertoire, RepertoireNotFound>> {
-  const repertoire = await repertoires.findById(id);
-  return repertoire
-    ? Result.ok(repertoire)
-    : Result.err(new RepertoireNotFound({ id, message: 'Repertoire not found' }));
+/** The report from everything gathered at the position. */
+function assembleReport(
+  deps: PositionReporterDeps,
+  gathered: {
+    readonly repertoire: Repertoire;
+    readonly line: Line;
+    readonly walked: WalkedLine;
+    readonly sources: PositionSources;
+    readonly savedMoves: SavedMove[];
+    readonly candidates: CandidateMove[];
+    readonly incidence: number | undefined;
+  },
+): PositionReport {
+  const { repertoire, line, walked, sources, savedMoves, candidates, incidence } = gathered;
+  const opening = deps.openings.nameAlong(walked.epds) ?? explorerOpening(sources);
+  const side = sideToMove(walked.epd);
+  return {
+    epd: walked.epd,
+    line,
+    sanLine: walked.moves.map((move) => move.san),
+    sideToMove: side,
+    myTurn: side === repertoire.side,
+    openingName: opening?.name,
+    eco: opening?.eco,
+    incidence,
+    results: sources.lichess?.results ?? EMPTY_RESULTS,
+    masterResults: sources.masters?.results ?? EMPTY_RESULTS,
+    evaluation: sources.evaluation,
+    evaluationPending: sources.evaluationPending,
+    savedMoves,
+    candidates: withBadges(candidates, side),
+    pending: sources.pending,
+  };
 }
 
 /** Band + masters explorer and the position's evaluation: cache first, then the network within the budget. */
 async function loadSources(deps: PositionReporterDeps, epd: Epd): Promise<PositionSources> {
-  const band = ratingBandFor(await deps.settings.get());
+  const band = ratingBandFor(settingsOrDefaults(await deps.settings.get()));
   const cached = await Promise.all([
     deps.explorer.lichess(epd, band, CACHE_ONLY),
     deps.explorer.masters(epd, CACHE_ONLY),
@@ -117,13 +131,12 @@ async function loadSources(deps: PositionReporterDeps, epd: Epd): Promise<Positi
   ] as const);
   const fetched = cached.every((value) => value !== undefined)
     ? cached
-    : await withinBudget(
+    : await deps.budget.within(
         Promise.all([
           cached[0] ?? deps.explorer.lichess(epd, band),
           cached[1] ?? deps.explorer.masters(epd),
           cached[2] ?? deps.evaluator.evaluate(epd),
         ] as const),
-        deps.networkBudgetMs ?? NETWORK_BUDGET_MS,
       );
   const [lichess, masters, evaluation] = fetched ?? cached;
   const missing = (

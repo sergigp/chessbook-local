@@ -17,14 +17,8 @@ describe('parsed', () => {
     );
   });
 
-  it('should fail with the issue messages of a validation failure', async () => {
-    const body = {
-      success: false,
-      error: {
-        name: 'ZodError',
-        message: JSON.stringify([{ code: 'invalid_union', path: [], message: 'Invalid input' }]),
-      },
-    };
+  it('should fail with the message of a rejected request', async () => {
+    const body = { error: 'Invalid request: Invalid input' };
 
     const error = await parsed(response(400, body), z.unknown()).catch((e: unknown) => e);
 
@@ -45,10 +39,6 @@ describe('empty', () => {
 });
 
 describe('errorMessage', () => {
-  it('should use a non-JSON validator message as is', () => {
-    expect(errorMessage({ success: false, error: { name: 'ZodError', message: 'bad' } }, 400)).toBe('bad');
-  });
-
   it('should fall back to the status if the body has no message', () => {
     expect([errorMessage({}, 500), errorMessage(null, 502), errorMessage({ error: { name: 'X' } }, 400)]).toEqual([
       'Request failed (500)',

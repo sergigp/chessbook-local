@@ -1,11 +1,13 @@
 import { Result } from 'better-result';
-import { NoUsernameConfigured } from '@chessbook/domain/games/errors';
+import { NoUsernameConfigured } from '../games/errors';
 import type { SyncReport } from '@chessbook/domain/games/sync-report';
 import type { Settings } from '@chessbook/domain/settings/settings';
+import type { GameId } from '../games/game-id';
 import { createGame, usernameFor, type Game } from '../games/game';
 import type { GameReviewer } from './game-reviewer';
-import type { GameSource } from '../../infrastructure/client/game-source';
+import type { GameSource } from '../../infrastructure/repositories/game-source';
 import type { GameRepository } from '../../infrastructure/repositories/sqlite-game-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 
 /** Games fetched per source and sync (first sync: the source's recent archives). */
@@ -18,6 +20,12 @@ export interface GameSynchronizerDeps {
   readonly reviewer: GameReviewer;
 }
 
+interface SourceOutcome {
+  readonly fetched: number;
+  readonly added: number;
+  readonly error?: string | undefined;
+}
+
 export interface GameSynchronizer {
   /**
    * Fetches games newer than the latest stored one of the username from every source with a configured username, stores the new ones
@@ -26,16 +34,10 @@ export interface GameSynchronizer {
   sync(): Promise<Result<SyncReport, NoUsernameConfigured>>;
 }
 
-interface SourceOutcome {
-  readonly fetched: number;
-  readonly added: number;
-  readonly error?: string | undefined;
-}
-
 export function createGameSynchronizer(deps: GameSynchronizerDeps): GameSynchronizer {
   return {
     sync: async () => {
-      const targets = configuredSources(deps.sources, await deps.settings.get());
+      const targets = configuredSources(deps.sources, settingsOrDefaults(await deps.settings.get()));
       if (targets.length === 0) {
         return Result.err(new NoUsernameConfigured({ message: 'Configure a Lichess or Chess.com username first' }));
       }
@@ -60,15 +62,15 @@ async function syncSource(deps: GameSynchronizerDeps, source: GameSource, userna
   try {
     const latest = await deps.games.findLatest(source.name, username);
     const since = latest && new Date(latest.playedAt);
-    const isStored = async (id: string): Promise<boolean> => (await deps.games.findById(id)) !== undefined;
+    const isStored = async (id: GameId): Promise<boolean> => (await deps.games.findById(id)) !== undefined;
     const imported = await source.recentGames(username, { since, max: SYNC_MAX_GAMES, isStored });
     const fresh = await newGames(
       deps.games,
       imported.flatMap((game) => createGame(game, username) ?? []),
     );
-    // an overlapping sync may store the same games between the check and the insert: count only what this one stored
-    const added = await deps.games.insert(fresh);
-    return { fetched: imported.length, added };
+    // an overlapping sync may store the same games between the check and the insert (accepted race: counted twice)
+    await deps.games.insert(fresh);
+    return { fetched: imported.length, added: fresh.length };
   } catch (error) {
     return { fetched: 0, added: 0, error: `${source.name}: ${error instanceof Error ? error.message : String(error)}` };
   }

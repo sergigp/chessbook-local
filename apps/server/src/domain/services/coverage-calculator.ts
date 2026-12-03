@@ -1,7 +1,6 @@
 import { Result } from 'better-result';
 import type { Epd } from '@chessbook/domain/chess/epd';
-import { playLine } from '@chessbook/domain/chess/position';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { Gap } from '@chessbook/domain/repertoire/gap';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
@@ -9,21 +8,18 @@ import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-mov
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import { ratingBandFor, type RatingBand } from '../explorer/rating-band';
 import { analysisVersion } from '../repertoire/analysis-version';
-import {
-  analyseRepertoire,
-  type GapCandidate,
-  type RepertoireAnalysis,
-  type ExplorerSnapshot,
-} from '../repertoire/repertoire-analysis';
+import { analyseRepertoire, type RepertoireAnalysis } from '../repertoire/repertoire-analysis';
 import { buildRepertoireGraph, type RepertoireGraph } from '../repertoire/repertoire-graph';
 import type { CoverageCacheRepository } from '../../infrastructure/repositories/sqlite-coverage-cache-repository';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
+import { describeGap } from '../repertoire/gap-description';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 /** Band explorer lookup used by an analysis; undefined when the data is unavailable. */
 export type ExplorerLookup = (epd: Epd, band: RatingBand) => Promise<ExplorerPosition | undefined>;
@@ -42,6 +38,18 @@ export interface AnalysedRepertoire {
 
 export const DEFAULT_GAP_LIMIT = 20;
 
+export interface CoverageCalculatorDeps {
+  readonly repertoires: RepertoireRepository;
+  readonly moves: RepertoireMoveRepository;
+  readonly settings: SettingsRepository;
+  readonly cache: CoverageCacheRepository;
+  readonly explorer: ExplorerClient;
+  readonly openings: OpeningBook;
+  readonly clock: Clock;
+}
+
+type AnalysisSubject = Omit<AnalysedRepertoire, 'analysis' | 'updating'> & { readonly version: string };
+
 export interface CoverageCalculator {
   /**
    * Incidence, gaps and coverage (PLAN §5.2). Memoised per analysis version; by default explorer lookups are
@@ -51,66 +59,60 @@ export interface CoverageCalculator {
   analyse(repertoire: Repertoire, lookup?: ExplorerLookup): Promise<AnalysedRepertoire>;
   /** Biggest gaps first, with SAN line and opening name. */
   gaps(id: RepertoireId, limit: number): Promise<Result<Gap[], RepertoireNotFound>>;
-  describeGap(gap: GapCandidate): Gap;
 }
 
-export function createCoverageCalculator(deps: {
-  readonly repertoires: RepertoireRepository;
-  readonly moves: RepertoireMoveRepository;
-  readonly settings: SettingsRepository;
-  readonly cache: CoverageCacheRepository;
-  readonly explorer: ExplorerClient;
-  readonly openings: OpeningBook;
-  readonly clock: Clock;
-}): CoverageCalculator {
-  const cacheOnly: ExplorerLookup = (epd, band) => deps.explorer.lichess(epd, band, { cacheOnly: true });
-
-  const describeGap = (gap: GapCandidate): Gap => {
-    const played = playLine(gap.line) ?? [];
-    return {
-      epd: gap.epd,
-      line: [...gap.line],
-      sanLine: played.map((move) => move.san),
-      incidence: gap.incidence,
-      openingName: deps.openings.nameAlong(played.map((move) => move.epdAfter))?.name,
-    };
-  };
-
+export function createCoverageCalculator(deps: CoverageCalculatorDeps): CoverageCalculator {
   const analyse: CoverageCalculator['analyse'] = async (repertoire, lookup) => {
-    const settings = await deps.settings.get();
-    const threshold = repertoire.coverageThreshold ?? settings.coverageThreshold;
-    const band = ratingBandFor(settings);
-    const moves = await deps.moves.listByRepertoire(repertoire.id);
-    const graph = buildRepertoireGraph(repertoire.side, moves);
-    const version = analysisVersion(moves, threshold, band.key);
-    const base = { repertoire, moves, graph, threshold, band };
+    const subject = await analysisSubject(deps, repertoire);
     const cached = await deps.cache.find(repertoire.id);
-    if (cached?.version === version) return { ...base, analysis: cached.analysis, updating: false };
-    const { analysis, unavailable } = await analyseWithLookups(graph, threshold, (epd) =>
-      (lookup ?? cacheOnly)(epd, band),
-    );
-    if (!lookup) deps.explorer.prefetch(unavailable.map((epd) => ({ source: 'lichess', epd, band })));
-    if (analysis.complete) {
-      await deps.cache.save({
-        repertoireId: repertoire.id,
-        version,
-        analysis,
-        computedAt: deps.clock.now().toISOString(),
-      });
-    }
-    return { ...base, analysis, updating: !analysis.complete || deps.explorer.pendingCount() > 0 };
+    if (cached?.version === subject.version) return { ...subject, analysis: cached.analysis, updating: false };
+    const analysis = await computeAnalysis(deps, subject, lookup);
+    if (analysis.complete) await cacheAnalysis(deps, subject, analysis);
+    return { ...subject, analysis, updating: !analysis.complete || deps.explorer.pendingCount() > 0 };
   };
 
   return {
     analyse,
-    describeGap,
     gaps: (id, limit) =>
       Result.gen(async function* () {
         const repertoire = yield* await findRepertoire(deps.repertoires, id);
         const { analysis } = await analyse(repertoire);
-        return Result.ok(analysis.gaps.slice(0, limit).map(describeGap));
+        const openingAlong = (epds: readonly Epd[]) => deps.openings.nameAlong(epds)?.name;
+        return Result.ok(analysis.gaps.slice(0, limit).map((gap) => describeGap(gap, openingAlong)));
       }),
   };
+}
+
+/** What an analysis is computed from, and the version that identifies it. */
+async function analysisSubject(deps: CoverageCalculatorDeps, repertoire: Repertoire): Promise<AnalysisSubject> {
+  const settings = settingsOrDefaults(await deps.settings.get());
+  const threshold = repertoire.coverageThreshold ?? settings.coverageThreshold;
+  const band = ratingBandFor(settings);
+  const moves = await deps.moves.listByRepertoire(repertoire.id);
+  const graph = buildRepertoireGraph(repertoire.side, moves);
+  return { repertoire, moves, graph, threshold, band, version: analysisVersion(moves, threshold, band.key) };
+}
+
+/** Analyses with `lookup`, or with cached explorer data only while prefetching what is missing. */
+async function computeAnalysis(
+  deps: CoverageCalculatorDeps,
+  { graph, threshold, band }: AnalysisSubject,
+  lookup: ExplorerLookup | undefined,
+): Promise<RepertoireAnalysis> {
+  const cacheOnly: ExplorerLookup = (epd) => deps.explorer.lichess(epd, band, { cacheOnly: true });
+  const { analysis, unavailable } = await analyseWithLookups(graph, threshold, (epd) =>
+    (lookup ?? cacheOnly)(epd, band),
+  );
+  if (!lookup) deps.explorer.prefetch(unavailable.map((epd) => ({ source: 'lichess', epd, band })));
+  return analysis;
+}
+
+async function cacheAnalysis(
+  deps: CoverageCalculatorDeps,
+  { repertoire, version }: AnalysisSubject,
+  analysis: RepertoireAnalysis,
+): Promise<void> {
+  await deps.cache.save({ repertoireId: repertoire.id, version, analysis, computedAt: deps.clock.now().toISOString() });
 }
 
 /** Re-runs the pure analysis, looking up the explorer positions it reaches, until nothing new is missing. */
@@ -121,7 +123,7 @@ async function analyseWithLookups(
 ): Promise<{ analysis: RepertoireAnalysis; unavailable: Epd[] }> {
   const snapshot = new Map<Epd, ExplorerPosition | undefined>();
   for (;;) {
-    const { analysis, missing } = analyseRepertoire(graph, threshold, snapshot as ExplorerSnapshot);
+    const { analysis, missing } = analyseRepertoire(graph, threshold, snapshot);
     if (missing.length === 0) {
       const unavailable = [...snapshot].filter(([, position]) => position === undefined).map(([epd]) => epd);
       return { analysis, unavailable };

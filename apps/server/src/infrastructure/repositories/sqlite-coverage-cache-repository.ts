@@ -1,6 +1,5 @@
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
-import type { CoverageCacheEntry } from '../../domain/repertoire/coverage-cache-entry';
-import type { RepertoireAnalysis } from '../../domain/repertoire/repertoire-analysis';
+import { CoverageCacheEntry } from '../../domain/repertoire/coverage-cache-entry';
 import type { Database } from '../shared/database';
 
 export interface CoverageCacheRepository {
@@ -18,12 +17,13 @@ export function createSqliteCoverageCacheRepository(db: Database): CoverageCache
         .where('repertoire_id', '=', repertoireId)
         .executeTakeFirst();
       return (
-        row && {
+        row &&
+        CoverageCacheEntry.parse({
           repertoireId,
           version: row.version,
-          analysis: JSON.parse(row.json) as RepertoireAnalysis,
+          analysis: JSON.parse(row.json),
           computedAt: row.computed_at,
-        }
+        })
       );
     },
     save: async (entry) => {

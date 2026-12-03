@@ -1,3 +1,5 @@
+import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { legalUcis, playUci } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
@@ -5,7 +7,6 @@ import type { PracticeMode } from '@chessbook/domain/practice/practice-mode';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
 import { answerPrompt, buildQueue, expectedMove, raiseHint, startPractice } from './practice-engine';
 import { buildPracticeGraph, ownMoves } from './practice-graph';
 import type { PracticeState } from './practice-session';
@@ -102,7 +103,7 @@ function mergeLines(side: Side, lines: readonly number[][]): RepertoireMove[] {
       const key = `${played.epdBefore} ${played.uci}`;
       if (!moves.has(key)) {
         moves.set(key, {
-          id: `m${moves.size}`,
+          id: RepertoireMoveId.parse(`m${moves.size}`),
           repertoireId: 'r' as RepertoireId,
           epd: played.epdBefore,
           uci: played.uci,

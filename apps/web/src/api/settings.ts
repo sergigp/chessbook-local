@@ -1,4 +1,5 @@
-import { Settings, type SettingsPatch } from '@chessbook/domain/settings/settings';
+import { Settings } from '@chessbook/domain/settings/settings';
+import type { SettingsPatch } from '@chessbook/domain/settings/settings-patch';
 import { client, parsed } from './http';
 
 export function getSettings(): Promise<Settings> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { virtualTime } from '../testing/fake-http-server';
+import { virtualTime } from '../testing/virtual-time';
 import { createRateLimiter } from './rate-limiter';
 
 const SPACING_MS = 300;
@@ -7,7 +7,7 @@ const SPACING_MS = 300;
 describe('rate limiter', () => {
   it('should run the first task without waiting', async () => {
     const time = virtualTime();
-    const limiter = createRateLimiter(SPACING_MS, time.sleep, time.now);
+    const limiter = createRateLimiter(SPACING_MS, time);
 
     const result = await limiter.schedule(async () => 'done');
 
@@ -16,7 +16,7 @@ describe('rate limiter', () => {
 
   it('should space a burst of tasks and keep their order', async () => {
     const time = virtualTime();
-    const limiter = createRateLimiter(SPACING_MS, time.sleep, time.now);
+    const limiter = createRateLimiter(SPACING_MS, time);
     const origin = time.now();
     const startedAt: number[] = [];
 
@@ -38,7 +38,7 @@ describe('rate limiter', () => {
 
   it('should not wait when the spacing already elapsed', async () => {
     const time = virtualTime();
-    const limiter = createRateLimiter(SPACING_MS, time.sleep, time.now);
+    const limiter = createRateLimiter(SPACING_MS, time);
     await limiter.schedule(async () => undefined);
     time.advance(SPACING_MS + 1);
 
@@ -49,7 +49,7 @@ describe('rate limiter', () => {
 
   it('should only wait for what is left of the spacing', async () => {
     const time = virtualTime();
-    const limiter = createRateLimiter(SPACING_MS, time.sleep, time.now);
+    const limiter = createRateLimiter(SPACING_MS, time);
     await limiter.schedule(async () => undefined);
     time.advance(100);
 
@@ -60,7 +60,7 @@ describe('rate limiter', () => {
 
   it('should run one task at a time', async () => {
     const time = virtualTime();
-    const limiter = createRateLimiter(0, time.sleep, time.now);
+    const limiter = createRateLimiter(0, time);
     const events: string[] = [];
     const first = deferred();
 
@@ -84,7 +84,7 @@ describe('rate limiter', () => {
 
   it('should keep the queue running after a task fails', async () => {
     const time = virtualTime();
-    const limiter = createRateLimiter(SPACING_MS, time.sleep, time.now);
+    const limiter = createRateLimiter(SPACING_MS, time);
 
     const failed = limiter.schedule(async () => {
       throw new Error('upstream down');
@@ -97,7 +97,7 @@ describe('rate limiter', () => {
 
   it('should delay the queue while paused', async () => {
     const time = virtualTime();
-    const limiter = createRateLimiter(SPACING_MS, time.sleep, time.now);
+    const limiter = createRateLimiter(SPACING_MS, time);
     await limiter.schedule(async () => undefined);
     const pausedAt = time.now();
     limiter.pause(60_000);
@@ -109,7 +109,7 @@ describe('rate limiter', () => {
 
   it('should keep the longest pause', async () => {
     const time = virtualTime();
-    const limiter = createRateLimiter(SPACING_MS, time.sleep, time.now);
+    const limiter = createRateLimiter(SPACING_MS, time);
     limiter.pause(5_000);
     limiter.pause(1_000);
 
@@ -120,7 +120,7 @@ describe('rate limiter', () => {
 
   it('should count the tasks not yet finished', async () => {
     const time = virtualTime();
-    const limiter = createRateLimiter(SPACING_MS, time.sleep, time.now);
+    const limiter = createRateLimiter(SPACING_MS, time);
     const gate = deferred();
 
     const runs = [limiter.schedule(() => gate.promise), limiter.schedule(async () => undefined)];

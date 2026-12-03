@@ -1,5 +1,5 @@
 import { Result } from 'better-result';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
 import { buildRepertoireTree } from '../repertoire/repertoire-tree';
@@ -7,7 +7,7 @@ import type { RepertoireRepository } from '../../infrastructure/repositories/sql
 import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { CoverageCalculator } from './coverage-calculator';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export interface TreeBuilder {
   /** Children of the start position, with incidence, mastery, due and gap markers. */

@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { SessionSummary } from '@chessbook/domain/practice/session-summary';
 import { PracticeSession, PracticeState } from '../../domain/practice/practice-session';
 import type { Database } from '../shared/database';
 import type { DatabaseSchema } from '../shared/database-schema';
@@ -28,11 +30,13 @@ export function createSqlitePracticeSessionRepository(db: Database): PracticeSes
 }
 
 /** `state_json` holds the engine state plus the summary once finished. */
+const StoredState = z.object({ state: PracticeState, summary: SessionSummary.optional() });
+
 function toSession(row: DatabaseSchema['practice_session']): PracticeSession {
-  const stored = JSON.parse(row.state_json) as { state: unknown; summary?: unknown };
+  const stored = StoredState.parse(JSON.parse(row.state_json));
   return PracticeSession.parse({
     id: row.id,
-    state: PracticeState.parse(stored.state),
+    state: stored.state,
     summary: stored.summary,
     createdAt: row.created_at,
     finishedAt: row.finished_at ?? undefined,

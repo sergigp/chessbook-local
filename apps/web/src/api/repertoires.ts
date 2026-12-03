@@ -3,10 +3,10 @@ import type { Uci } from '@chessbook/domain/chess/uci';
 import type { AutofillWeights } from '@chessbook/domain/repertoire/autofill-weights';
 import { Gap } from '@chessbook/domain/repertoire/gap';
 import { ImportReport } from '@chessbook/domain/repertoire/import-report';
-import { RemoveMoveResult } from '@chessbook/domain/repertoire/remove-move-result';
-import { Repertoire } from '@chessbook/domain/repertoire/repertoire';
+import { RemoveMoveResponse } from '@chessbook/domain/repertoire/remove-move-response';
+import { RepertoireResponse } from '@chessbook/domain/repertoire/repertoire-response';
 import { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
-import { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
+import { RepertoireMoveResponse } from '@chessbook/domain/repertoire/repertoire-move-response';
 import { RepertoireOverview } from '@chessbook/domain/repertoire/repertoire-overview';
 import { RepertoireSummary } from '@chessbook/domain/repertoire/repertoire-summary';
 import { TreeNode } from '@chessbook/domain/repertoire/tree-node';
@@ -28,12 +28,12 @@ export function listRepertoires(): Promise<RepertoireSummary[]> {
   return parsed(client.api.repertoires.$get(), RepertoireSummary.array());
 }
 
-export function createRepertoire(name: string, side: Side): Promise<Repertoire> {
-  return parsed(client.api.repertoires.$post({ json: { name, side } }), Repertoire);
+export function createRepertoire(name: string, side: Side): Promise<RepertoireResponse> {
+  return parsed(client.api.repertoires.$post({ json: { name, side } }), RepertoireResponse);
 }
 
-export function updateRepertoire(id: string, patch: RepertoirePatch): Promise<Repertoire> {
-  return parsed(client.api.repertoires[':id'].$patch({ param: { id }, json: patch }), Repertoire);
+export function updateRepertoire(id: string, patch: RepertoirePatch): Promise<RepertoireResponse> {
+  return parsed(client.api.repertoires[':id'].$patch({ param: { id }, json: patch }), RepertoireResponse);
 }
 
 export function deleteRepertoire(id: string): Promise<void> {
@@ -63,14 +63,14 @@ export function addLine(id: string, line: readonly Uci[]): Promise<RepertoireDel
   );
 }
 
-export function removeMove(id: string, move: MoveRef): Promise<RemoveMoveResult> {
-  return parsed(client.api.repertoires[':id'].moves.$delete({ param: { id }, json: move }), RemoveMoveResult);
+export function removeMove(id: string, move: MoveRef): Promise<RemoveMoveResponse> {
+  return parsed(client.api.repertoires[':id'].moves.$delete({ param: { id }, json: move }), RemoveMoveResponse);
 }
 
-export function setMoveDisabled(id: string, move: MoveRef, disabled: boolean): Promise<RepertoireMove> {
+export function setMoveDisabled(id: string, move: MoveRef, disabled: boolean): Promise<RepertoireMoveResponse> {
   return parsed(
     client.api.repertoires[':id'].moves.$patch({ param: { id }, json: { ...move, disabled } }),
-    RepertoireMove,
+    RepertoireMoveResponse,
   );
 }
 

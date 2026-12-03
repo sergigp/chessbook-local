@@ -8,7 +8,7 @@ import { createRootApp } from './web-serving';
 describe('root app', () => {
   const api = new Hono().basePath('/api').get('/settings', (c) => c.json({ sound: true }));
 
-  it('should answer an unknown api route with a json 404 when the web app is built', async () => {
+  it('should say an unknown api route is not found when the web app is built', async () => {
     const response = await createRootApp(api, webBuild()).request('/api/does-not-exist');
 
     expect({ status: response.status, body: await response.json() }).toEqual({
@@ -17,7 +17,7 @@ describe('root app', () => {
     });
   });
 
-  it('should answer an unknown api route with a json 404 without a web build', async () => {
+  it('should say an unknown api route is not found without a web build', async () => {
     const response = await createRootApp(api).request('/api/does-not-exist', { method: 'POST' });
 
     expect({ status: response.status, body: await response.json() }).toEqual({
@@ -26,7 +26,7 @@ describe('root app', () => {
     });
   });
 
-  it('should answer a client-side route with index.html', async () => {
+  it('should serve the web app for a client-side route', async () => {
     const response = await createRootApp(api, webBuild()).request('/repertoires/abc');
 
     expect({ status: response.status, body: await response.text() }).toEqual({ status: 200, body: '<html>app</html>' });

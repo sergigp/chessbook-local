@@ -2,15 +2,13 @@ import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import { ModelGame } from '@chessbook/domain/explorer/model-game';
-import { Plan } from '@chessbook/domain/explorer/plan';
+import { PlansResponse } from '@chessbook/domain/explorer/plans-response';
 import { PositionReport } from '@chessbook/domain/explorer/position-report';
-import { z } from 'zod';
 import { lineKey } from '../lib/line-param';
 import { client, parsed } from './http';
 
-// TODO(server-dto): replace with the domain's plans response schema
-const PlansAnswer = z.object({ plans: Plan.array(), pending: z.boolean() });
-export type PlansAnswer = z.infer<typeof PlansAnswer>;
+const PlansAnswer = PlansResponse;
+export type PlansAnswer = PlansResponse;
 
 /** A browser Stockfish result; `cp` or `mate` is the score. */
 export interface BrowserEvaluation {

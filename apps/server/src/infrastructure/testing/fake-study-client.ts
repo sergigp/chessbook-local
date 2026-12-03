@@ -1,4 +1,4 @@
-import type { StudyClient } from '../client/lichess-study-client';
+import type { StudyClient } from '../repositories/lichess-study-client';
 
 /** Serves PGNs keyed by `studyId` or `studyId/chapterId`; unknown studies are not found. */
 export function fakeStudyClient(studies: Record<string, string> = {}): StudyClient & { requests: string[] } {

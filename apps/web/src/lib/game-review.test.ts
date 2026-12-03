@@ -18,6 +18,7 @@ import {
   type GamesTabRows,
 } from './game-review';
 import type { GapRow, MistakeRow, PerformanceRow } from './game-review-rows';
+import { Username } from '@chessbook/domain/settings/username';
 
 describe('selectedRow', () => {
   it('should pick the row with the selected id in the tab', () => {
@@ -146,9 +147,9 @@ describe('gapDescription', () => {
 describe('connectedAccounts', () => {
   it('should list each account with its site', () => {
     expect([
-      connectedAccounts({ lichessUsername: 'magnus', chesscomUsername: 'hikaru' }),
-      connectedAccounts({ lichessUsername: 'magnus' }),
-      connectedAccounts({ chesscomUsername: 'hikaru' }),
+      connectedAccounts({ lichessUsername: Username.parse('magnus'), chesscomUsername: Username.parse('hikaru') }),
+      connectedAccounts({ lichessUsername: Username.parse('magnus') }),
+      connectedAccounts({ chesscomUsername: Username.parse('hikaru') }),
       connectedAccounts({}),
     ]).toEqual([['magnus on Lichess', 'hikaru on Chess.com'], ['magnus on Lichess'], ['hikaru on Chess.com'], []]);
   });

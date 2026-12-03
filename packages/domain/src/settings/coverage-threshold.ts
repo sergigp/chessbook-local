@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Minimum probability of reaching a position for it to need an answer (1/150 = Standard). */
-export const CoverageThreshold = z.number().gt(0).max(0.1);
+export const CoverageThreshold = z.number().gt(0).max(0.1).brand('CoverageThreshold');
 export type CoverageThreshold = z.infer<typeof CoverageThreshold>;
 
 export const COVERAGE_PRESETS = [

@@ -1,8 +1,10 @@
 import { Result } from 'better-result';
-import { NoUsernameConfigured, PlayerNotFound } from '@chessbook/domain/games/errors';
+import { NoUsernameConfigured, PlayerNotFound } from '../games/errors';
 import type { GameSourceName } from '@chessbook/domain/games/game-source';
 import { usernameFor } from '../games/game';
-import type { GameSource, PlayerRatings } from '../../infrastructure/client/game-source';
+import type { GameSource } from '../../infrastructure/repositories/game-source';
+import type { PlayerRatings } from '../games/player-ratings';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 
 export type DetectRatingsError = NoUsernameConfigured | PlayerNotFound;
@@ -18,7 +20,7 @@ export function createGameRatingsDetector(
 ): GameRatingsDetector {
   return {
     detect: async (name) => {
-      const username = usernameFor(await settings.get(), name);
+      const username = usernameFor(settingsOrDefaults(await settings.get()), name);
       const source = sources.find((candidate) => candidate.name === name);
       if (!username || !source) {
         return Result.err(new NoUsernameConfigured({ message: `No ${name} username configured` }));

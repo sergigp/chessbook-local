@@ -1,3 +1,7 @@
+import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
 import { START_EPD } from '@chessbook/domain/chess/epd';
 import { epdAfterLine, playLine } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
@@ -8,7 +12,6 @@ import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import { sql } from 'kysely';
-import { describe, expect, it } from 'vitest';
 import { createPgnExporter } from '../../domain/services/pgn-exporter';
 import { createPgnImporter } from '../../domain/services/pgn-importer';
 import { createSqliteNoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
@@ -16,6 +19,7 @@ import { createSqliteRepertoireMoveRepository } from '../../infrastructure/repos
 import { createSqliteRepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import { fixedClock } from '../../infrastructure/shared/clock';
 import { sequentialIds } from '../../infrastructure/shared/id-generator';
+import { openDatabaseUnmigrated } from '../../infrastructure/testing/unmigrated-database';
 import { testDatabase } from '../../infrastructure/shared/test-database';
 import { createSqliteTransactor } from '../../infrastructure/shared/transactor';
 import { fakeStudyClient } from '../../infrastructure/testing/fake-study-client';
@@ -379,12 +383,12 @@ describe('imports routes', () => {
   });
 
   it.each([
-    ['a study url of another site', { studyUrl: 'https://example.com/study/AbCd1234' }],
-    ['an empty pgn', { pgn: '' }],
-    ['both pgn and study url', { pgn: '1. e4 *', studyUrl: 'https://lichess.org/study/AbCd1234' }],
-    ['no source', {}],
-  ])('should fail to import with %s', async (_, body) => {
-    const db = await testDatabase();
+    ['a study url of another site', { studyUrl: 'https://example.com/study/AbCd1234' }, 'Invalid Lichess study URL'],
+    ['an empty pgn', { pgn: '' }, 'Too small: expected string to have >=1 characters'],
+    ['both pgn and study url', { pgn: '1. e4 *', studyUrl: 'https://lichess.org/study/AbCd1234' }, 'Invalid input'],
+    ['no source', {}, 'Invalid input'],
+  ])('should fail to import with %s', async (_, body, issue) => {
+    const db = await openDatabaseUnmigrated();
     const repertoires = createSqliteRepertoireRepository(db);
     const moves = createSqliteRepertoireMoveRepository(db);
     const notes = createSqliteNoteRepository(db);
@@ -399,7 +403,10 @@ describe('imports routes', () => {
 
     const response = await app.request('/rep-1/import', post(body));
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: `Invalid request: ${issue}` },
+    });
   });
 
   it('should export a repertoire as pgn', async () => {
@@ -511,7 +518,7 @@ function repId(id: string): RepertoireId {
 }
 
 function repertoire(id: string, side: Side, name = 'My repertoire'): Repertoire {
-  return { id: repId(id), name, side, createdAt: EARLIER };
+  return { id: repId(id), name: RepertoireName.parse(name), side, createdAt: EARLIER };
 }
 
 function post(body: unknown): RequestInit {
@@ -522,7 +529,7 @@ function post(body: unknown): RequestInit {
 function importedMoves(id: string, side: Side, lines: string[][]): RepertoireMove[] {
   return repertoireMoves(id, side, lines, { source: 'import', createdAt: NOW }).map((move, index) => ({
     ...move,
-    id: `id-${index + 1}`,
+    id: RepertoireMoveId.parse(`id-${index + 1}`),
   }));
 }
 
@@ -539,7 +546,7 @@ function repertoireMoves(
         played.findIndex((other) => other.epdBefore === move.epdBefore && other.uci === move.uci) === index,
     )
     .map((move, index) => ({
-      id: `${id}-move-${index + 1}`,
+      id: RepertoireMoveId.parse(`${id}-move-${index + 1}`),
       repertoireId: repId(id),
       epd: move.epdBefore,
       uci: move.uci,
@@ -553,7 +560,12 @@ function repertoireMoves(
 }
 
 function note(id: string, before: string[], uci: string, text: string): Note {
-  return { repertoireId: repId(id), epd: epdAfterLine(before as Uci[]) ?? START_EPD, uci: uci as Uci, text };
+  return {
+    repertoireId: repId(id),
+    epd: epdAfterLine(before as Uci[]) ?? START_EPD,
+    uci: uci as Uci,
+    text: NoteText.parse(text),
+  };
 }
 
 function sortNotes(notes: Note[]): Note[] {

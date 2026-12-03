@@ -1,7 +1,7 @@
 import { Result } from 'better-result';
 import type { Epd } from '@chessbook/domain/chess/epd';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import type { RepertoireOverview } from '@chessbook/domain/repertoire/repertoire-overview';
@@ -9,15 +9,17 @@ import type { RepertoireStats } from '@chessbook/domain/repertoire/repertoire-st
 import type { RepertoireSummary } from '@chessbook/domain/repertoire/repertoire-summary';
 import { moveCharacteristics } from '../repertoire/move-characteristics';
 import { moveKey } from '../repertoire/repertoire-analysis';
-import { repertoireProgress } from '../repertoire/repertoire-progress';
+import { describeGap } from '../repertoire/gap-description';
+import { repertoireProgress, type RepertoireProgress } from '../repertoire/repertoire-progress';
 import { repertoireStatistics, type WeightedMove } from '../repertoire/repertoire-statistics';
-import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
+import type { Evaluator } from './evaluator';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
+import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { AnalysedRepertoire, CoverageCalculator } from './coverage-calculator';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export interface RepertoireOverviewer {
   /** Every repertoire with coverage (memoised analysis), mastery, saved and due counts. */
@@ -26,62 +28,71 @@ export interface RepertoireOverviewer {
   overview(id: RepertoireId): Promise<Result<RepertoireOverview, RepertoireNotFound>>;
 }
 
-export function createRepertoireOverviewer(deps: {
+export interface RepertoireOverviewerDeps {
   readonly repertoires: RepertoireRepository;
   readonly cards: SrsCardRepository;
   readonly coverage: CoverageCalculator;
   readonly explorer: ExplorerClient;
   readonly evaluator: Evaluator;
+  readonly openings: OpeningBook;
   readonly clock: Clock;
-}): RepertoireOverviewer {
-  const progressOf = async (analysed: AnalysedRepertoire) =>
-    repertoireProgress(
-      analysed.moves,
-      await deps.cards.listByRepertoire(analysed.repertoire.id),
-      analysed.analysis.moveIncidence,
-      deps.clock.now(),
-    );
+}
 
+export function createRepertoireOverviewer(deps: RepertoireOverviewerDeps): RepertoireOverviewer {
   return {
     summaries: async () => {
       const repertoires = await deps.repertoires.list();
       return Promise.all(
-        repertoires.map(async (repertoire) => {
-          const analysed = await deps.coverage.analyse(repertoire);
-          const progress = await progressOf(analysed);
-          return {
-            id: repertoire.id,
-            name: repertoire.name,
-            side: repertoire.side,
-            coverage: analysed.analysis.coverage,
-            mastery: progress.mastery,
-            savedCount: progress.savedCount,
-            dueCount: progress.dueCount,
-          };
-        }),
+        repertoires.map(async (repertoire) => summaryOf(deps, await deps.coverage.analyse(repertoire))),
       );
     },
     overview: (id) =>
       Result.gen(async function* () {
         const repertoire = yield* await findRepertoire(deps.repertoires, id);
         const analysed = await deps.coverage.analyse(repertoire);
-        const progress = await progressOf(analysed);
-        const stats = await statsOf(deps, analysed);
-        const biggestGap = analysed.analysis.gaps[0];
-        return Result.ok({
-          id: repertoire.id,
-          name: repertoire.name,
-          side: repertoire.side,
-          threshold: analysed.threshold,
-          ownThreshold: repertoire.coverageThreshold,
-          coverage: analysed.analysis.coverage,
-          ...progress,
-          biggestGap: biggestGap && deps.coverage.describeGap(biggestGap),
-          stats,
-          updating: analysed.updating || deps.explorer.pendingCount() > 0 || deps.evaluator.pendingCount() > 0,
-        });
+        return Result.ok(overviewOf(deps, analysed, await progressOf(deps, analysed), await statsOf(deps, analysed)));
       }),
   };
+}
+
+async function summaryOf(deps: RepertoireOverviewerDeps, analysed: AnalysedRepertoire): Promise<RepertoireSummary> {
+  const { repertoire, analysis } = analysed;
+  const { mastery, savedCount, dueCount } = await progressOf(deps, analysed);
+  return {
+    id: repertoire.id,
+    name: repertoire.name,
+    side: repertoire.side,
+    coverage: analysis.coverage,
+    mastery,
+    savedCount,
+    dueCount,
+  };
+}
+
+function overviewOf(
+  deps: RepertoireOverviewerDeps,
+  { repertoire, analysis, threshold, updating }: AnalysedRepertoire,
+  progress: RepertoireProgress,
+  stats: RepertoireStats | undefined,
+): RepertoireOverview {
+  const biggestGap = analysis.gaps[0];
+  return {
+    id: repertoire.id,
+    name: repertoire.name,
+    side: repertoire.side,
+    threshold,
+    ownThreshold: repertoire.coverageThreshold,
+    coverage: analysis.coverage,
+    ...progress,
+    biggestGap: biggestGap && describeGap(biggestGap, (epds) => deps.openings.nameAlong(epds)?.name),
+    stats,
+    updating: updating || deps.explorer.pendingCount() > 0 || deps.evaluator.pendingCount() > 0,
+  };
+}
+
+async function progressOf(deps: RepertoireOverviewerDeps, analysed: AnalysedRepertoire): Promise<RepertoireProgress> {
+  const cards = await deps.cards.listByRepertoire(analysed.repertoire.id);
+  return repertoireProgress(analysed.moves, cards, analysed.analysis.moveIncidence, deps.clock.now());
 }
 
 /** Cache-only stats over reachable enabled own moves; missing explorer/engine data is prefetched. */

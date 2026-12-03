@@ -6,7 +6,7 @@ import type { Config } from '@lichess-org/chessground/config';
 import type { DrawBrushes, DrawShape } from '@lichess-org/chessground/draw';
 import type { Key } from '@lichess-org/chessground/types';
 import { useEffect, useRef, useState } from 'react';
-import type { AnimationSpeed } from '@chessbook/domain/settings/settings';
+import type { AnimationSpeed } from '@chessbook/domain/settings/animation-speed';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import {

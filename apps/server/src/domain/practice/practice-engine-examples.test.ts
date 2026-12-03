@@ -1,10 +1,11 @@
+import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import type { Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playLine } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
-import { describe, expect, it } from 'vitest';
 import { answerPrompt, buildQueue, startPractice, type RandomSource } from './practice-engine';
 import { buildPracticeGraph, type PracticeGraph } from './practice-graph';
 import type { PendingCard, PracticeState } from './practice-session';
@@ -174,7 +175,7 @@ describe('practice engine', () => {
     const castle = idOf(graph, 'e2e4,e7e5,g1f3,b8c6,f1c4,g8f6,e1g1');
     const start = startPractice(
       { mode: 'individual', side: 'white' },
-      [{ moveId: castle, repertoireId: REPERTOIRE, retry: false }],
+      [{ moveId: RepertoireMoveId.parse(castle), repertoireId: REPERTOIRE, retry: false }],
       [graph],
       always(0),
     );
@@ -213,7 +214,7 @@ function graphOf(side: Side, lines: readonly string[], probabilities = new Map()
       const key = `${played.epdBefore}|${played.uci}`;
       if (moves.has(key)) continue;
       moves.set(key, {
-        id: `m${moves.size}`,
+        id: RepertoireMoveId.parse(`m${moves.size}`),
         repertoireId: REPERTOIRE,
         epd: played.epdBefore,
         uci: played.uci,
@@ -230,7 +231,7 @@ function graphOf(side: Side, lines: readonly string[], probabilities = new Map()
 }
 
 /** Id of the last move of a comma separated line. */
-function idOf(graph: PracticeGraph, line: string): string {
+function idOf(graph: PracticeGraph, line: string): RepertoireMoveId {
   const last = playLine(line.split(',') as Line)?.at(-1);
   const move = graph.movesAt.get(last?.epdBefore as Epd)?.find(({ uci }) => uci === last?.uci);
   if (!move) throw new Error(`no move ending ${line}`);
@@ -238,7 +239,7 @@ function idOf(graph: PracticeGraph, line: string): string {
 }
 
 function card(graph: PracticeGraph, line: string): PendingCard {
-  return { moveId: idOf(graph, line), repertoireId: graph.repertoireId, retry: false };
+  return { moveId: RepertoireMoveId.parse(idOf(graph, line)), repertoireId: graph.repertoireId, retry: false };
 }
 
 function board(state: PracticeState) {

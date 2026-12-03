@@ -5,6 +5,7 @@ import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Plan } from '@chessbook/domain/explorer/plan';
 import { totalGames } from '@chessbook/domain/explorer/results';
 import type { ExplorerPosition } from './explorer-position';
+import { Square } from '@chessbook/domain/explorer/square';
 
 /** A position along the most played masters line, with its masters answer. */
 export interface PlanStep {
@@ -54,8 +55,8 @@ export function derivePlans(steps: readonly PlanStep[], side: Side): Plan[] {
     .toSorted((a, b) => b.frequency - a.frequency)
     .slice(0, MAX_PLANS)
     .map(({ from, to, text, emphasis, frequency }) => ({
-      from,
-      to,
+      from: Square.parse(from),
+      to: Square.parse(to),
       text,
       emphasis,
       frequency: Math.min(1, frequency),

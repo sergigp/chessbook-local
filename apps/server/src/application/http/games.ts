@@ -1,8 +1,13 @@
-import { zValidator } from '@hono/zod-validator';
-import { Hono } from 'hono';
+import { validator } from './validator';
+import { matchError } from 'better-result';
+import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { GameSourceName } from '@chessbook/domain/games/game-source';
+import type { PlayerRatingsResponse } from '@chessbook/domain/games/player-ratings-response';
+import type { PlayerRatings } from '../../domain/games/player-ratings';
 import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
+import type { NoUsernameConfigured, PlayerNotFound } from '../../domain/games/errors';
+import type { RepertoireNotFound } from '../../domain/repertoire/errors';
 import type { GamePerformanceReporter } from '../../domain/services/game-performance-reporter';
 import type { GameRatingsDetector } from '../../domain/services/game-ratings-detector';
 import type { GameRepertoireImporter } from '../../domain/services/game-repertoire-importer';
@@ -31,31 +36,40 @@ export function gamesRouter(deps: GamesRouterDeps) {
   return new Hono()
     .post('/sync', async (c) => {
       const result = await deps.synchronizer.sync();
-      if (result.isErr()) return c.json({ error: result.error.message }, 422);
+      if (result.isErr()) return syncFailure(c, result.error);
       return c.json(result.value, 200);
     })
-    .get('/review', zValidator('query', ReviewQuery), async (c) =>
+    .get('/review', validator('query', ReviewQuery), async (c) =>
       c.json(await deps.reviewer.list(c.req.valid('query').kind), 200),
     )
     .get('/performance', async (c) => c.json(await deps.performance.report(), 200))
-    .get('/ratings', zValidator('query', RatingsQuery), async (c) => {
+    .get('/ratings', validator('query', RatingsQuery), async (c) => {
       const result = await deps.ratings.detect(c.req.valid('query').source);
-      if (result.isOk()) return c.json(result.value, 200);
-      const error = result.error;
-      switch (error._tag) {
-        case 'NoUsernameConfigured':
-          return c.json({ error: error.message }, 422);
-        case 'PlayerNotFound':
-          return c.json({ error: error.message }, 404);
-        default: {
-          const never: never = error;
-          return never;
-        }
-      }
+      if (result.isErr()) return ratingsFailure(c, result.error);
+      return c.json(toPlayerRatingsResponse(result.value), 200);
     })
-    .post('/import-repertoire', zValidator('json', ImportRepertoireRequest), async (c) => {
+    .post('/import-repertoire', validator('json', ImportRepertoireRequest), async (c) => {
       const result = await deps.importer.import(c.req.valid('json'));
-      if (result.isErr()) return c.json({ error: result.error.message }, 404);
+      if (result.isErr()) return importFailure(c, result.error);
       return c.json(result.value, 200);
     });
+}
+
+function toPlayerRatingsResponse({ bullet, blitz, rapid, classical }: PlayerRatings): PlayerRatingsResponse {
+  return { bullet, blitz, rapid, classical };
+}
+
+function syncFailure(c: Context, error: NoUsernameConfigured) {
+  return matchError(error, { NoUsernameConfigured: ({ message }) => c.json({ error: message }, 422) });
+}
+
+function ratingsFailure(c: Context, error: NoUsernameConfigured | PlayerNotFound) {
+  return matchError(error, {
+    NoUsernameConfigured: ({ message }) => c.json({ error: message }, 422),
+    PlayerNotFound: ({ message }) => c.json({ error: message }, 404),
+  });
+}
+
+function importFailure(c: Context, error: RepertoireNotFound) {
+  return matchError(error, { RepertoireNotFound: ({ message }) => c.json({ error: message }, 404) });
 }

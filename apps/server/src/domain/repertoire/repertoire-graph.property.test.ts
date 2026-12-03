@@ -1,5 +1,6 @@
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import fc from 'fast-check';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { legalUcis, playUci } from '@chessbook/domain/chess/position';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
@@ -117,7 +118,7 @@ function newMoveAt(graph: RepertoireGraph, positionPick: number, movePick: numbe
   const played = uci && playUci(epd, uci);
   if (!played) return undefined;
   return {
-    id: 'added',
+    id: RepertoireMoveId.parse('added'),
     repertoireId: RANDOM_REPERTOIRE_ID,
     epd,
     uci: played.uci,

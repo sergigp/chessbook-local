@@ -1,6 +1,7 @@
 import { Result } from 'better-result';
 import type { Epd } from '@chessbook/domain/chess/epd';
-import { InvalidPgn, RepertoireNotFound, StudyNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
+import { InvalidPgn, StudyNotFound } from '../repertoire/errors';
 import type { ImportReport } from '@chessbook/domain/repertoire/import-report';
 import type { Note } from '@chessbook/domain/repertoire/note';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
@@ -9,15 +10,19 @@ import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-mov
 import type { LichessStudy } from '../pgn/lichess-study';
 import { parsePgnGames } from '../pgn/parse-pgn-games';
 import { pgnGameMoves, type PgnPlayedMove } from '../pgn/pgn-game-moves';
-import type { StudyClient } from '../../infrastructure/client/lichess-study-client';
+import type { StudyClient } from '../../infrastructure/repositories/lichess-study-client';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 const MAX_NOTE_LENGTH = 4000;
 
 export type ImportPgnError = RepertoireNotFound | InvalidPgn;
+
 export type ImportStudyError = ImportPgnError | StudyNotFound;
 
 export interface PgnImporterDeps {
@@ -57,16 +62,6 @@ export function createPgnImporter(deps: PgnImporterDeps): PgnImporter {
   };
 }
 
-async function findRepertoire(
-  repertoires: RepertoireRepository,
-  id: RepertoireId,
-): Promise<Result<Repertoire, RepertoireNotFound>> {
-  const repertoire = await repertoires.findById(id);
-  return repertoire
-    ? Result.ok(repertoire)
-    : Result.err(new RepertoireNotFound({ id, message: `Repertoire ${id} not found` }));
-}
-
 async function fetchStudy(studies: StudyClient, study: LichessStudy): Promise<Result<string, StudyNotFound>> {
   const pgn = await studies.fetchPgn(study);
   return pgn === undefined
@@ -103,17 +98,19 @@ function newMoves(
   deps: Pick<PgnImporterDeps, 'clock' | 'ids'>,
 ): { added: RepertoireMove[]; conflicts: number } {
   const createdAt = deps.clock.now().toISOString();
+  // Local accumulators owned by this call: copying them per move made big imports quadratic.
   const known = new Set(existing.map((move) => moveKey(move.epd, move.uci)));
   const ownAt = new Set(existing.filter((move) => move.mine).map((move) => move.epd));
   const added: RepertoireMove[] = [];
   let conflicts = 0;
   for (const move of played) {
-    if (known.has(moveKey(move.epdBefore, move.uci))) continue;
+    const key = moveKey(move.epdBefore, move.uci);
+    if (known.has(key)) continue;
     const mine = move.side === repertoire.side;
     if (mine && ownAt.has(move.epdBefore)) conflicts += 1;
     if (mine) ownAt.add(move.epdBefore);
-    known.add(moveKey(move.epdBefore, move.uci));
-    added.push(toRepertoireMove(move, mine, repertoire, deps.ids.next(), createdAt));
+    known.add(key);
+    added.push(toRepertoireMove(move, mine, repertoire, RepertoireMoveId.parse(deps.ids.next()), createdAt));
   }
   return { added, conflicts };
 }
@@ -122,7 +119,7 @@ function toRepertoireMove(
   move: PgnPlayedMove,
   mine: boolean,
   repertoire: Repertoire,
-  id: string,
+  id: RepertoireMoveId,
   createdAt: string,
 ): RepertoireMove {
   return {
@@ -151,7 +148,12 @@ async function saveNotes(
     .filter((move) => move.comment !== undefined)
     .reduce((next, move) => {
       const key = moveKey(move.epdBefore, move.uci);
-      const base: Note = next.get(key) ?? { repertoireId, epd: move.epdBefore, uci: move.uci, text: '' };
+      const base: Note = next.get(key) ?? {
+        repertoireId,
+        epd: move.epdBefore,
+        uci: move.uci,
+        text: NoteText.parse(''),
+      };
       return next.set(key, { ...base, text: appendNote(base.text, move.comment ?? '') });
     }, new Map(current));
   const changed = [...merged.entries()].filter(([key, note]) => current.get(key)?.text !== note.text);
@@ -159,10 +161,10 @@ async function saveNotes(
 }
 
 /** Appends `comment` on a new line unless the note already holds it as whole line(s). */
-function appendNote(text: string, comment: string): string {
+function appendNote(text: NoteText, comment: string): NoteText {
   if (`\n${text}\n`.includes(`\n${comment}\n`)) return text;
   const appended = text === '' ? comment : `${text}\n${comment}`;
-  return appended.slice(0, MAX_NOTE_LENGTH);
+  return NoteText.parse(appended.slice(0, MAX_NOTE_LENGTH));
 }
 
 function moveKey(epd: Epd, uci: string): string {

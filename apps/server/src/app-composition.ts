@@ -27,9 +27,9 @@ import { createRepertoireOverviewer } from './domain/services/repertoire-overvie
 import { createSettingsManager } from './domain/services/settings-manager';
 import { createTreeBuilder } from './domain/services/tree-builder';
 import { createTrimmer } from './domain/services/trimmer';
-import type { GameSource } from './infrastructure/client/game-source';
-import type { StudyClient } from './infrastructure/client/lichess-study-client';
-import type { Evaluator } from './infrastructure/repositories/cloud-eval-evaluator';
+import type { GameSource } from './infrastructure/repositories/game-source';
+import type { StudyClient } from './infrastructure/repositories/lichess-study-client';
+import type { Evaluator } from './domain/services/evaluator';
 import { createInMemoryRemovedMoveStash } from './infrastructure/repositories/in-memory-removed-move-stash';
 import type { ExplorerClient } from './infrastructure/repositories/lichess-explorer-client';
 import { createSqliteCoverageCacheRepository } from './infrastructure/repositories/sqlite-coverage-cache-repository';
@@ -43,6 +43,7 @@ import { createSqliteReviewLogRepository } from './infrastructure/repositories/s
 import { createSqliteSettingsRepository } from './infrastructure/repositories/sqlite-settings-repository';
 import { createSqliteSrsCardRepository } from './infrastructure/repositories/sqlite-srs-card-repository';
 import type { OpeningBook } from './infrastructure/repositories/tsv-opening-book';
+import { createTimerBudget } from './infrastructure/shared/time-budget';
 import type { Clock } from './infrastructure/shared/clock';
 import type { Database } from './infrastructure/shared/database';
 import type { IdGenerator } from './infrastructure/shared/id-generator';
@@ -85,7 +86,7 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
     games: gameRepository,
     repertoires: repertoireRepository,
     repertoireMoves: repertoireMoveRepository,
-    srsCards: srsCardRepository,
+    transactor: createSqliteTransactor(db),
     settings: settingsRepository,
     explorer,
     openingBook,
@@ -109,6 +110,7 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
     settings: settingsRepository,
     explorer,
   });
+  const networkBudget = createTimerBudget();
   const positions: PositionsRouterDeps = {
     reporter: createPositionReporter({
       repertoires: repertoireRepository,
@@ -118,16 +120,17 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
       explorer,
       evaluator,
       openings: openingBook,
+      budget: networkBudget,
       incidence: async (repertoire, epd) => (await coverage.analyse(repertoire)).analysis.positions[epd]?.incidence,
     }),
     evaluations: createEvaluationFinder(evaluator),
     evaluationRecorder: createEvaluationRecorder(evaluator),
-    plans: createPlanFinder({ explorer }),
-    modelGames: createModelGameFinder({ explorer }),
+    plans: createPlanFinder({ explorer, budget: networkBudget }),
+    modelGames: createModelGameFinder({ explorer, budget: networkBudget }),
   };
 
   const services: AppDeps = {
-    settings: createSettingsManager(settingsRepository),
+    settings: createSettingsManager({ settings: settingsRepository, transactor: createSqliteTransactor(db) }),
     repertoires: {
       manager: createRepertoireManager({ repertoires: repertoireRepository, ids, clock }),
       coverage,
@@ -137,6 +140,7 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
         coverage,
         explorer,
         evaluator,
+        openings: openingBook,
         clock,
       }),
       moveEditor: createMoveEditor({
@@ -144,20 +148,22 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
         moves: repertoireMoveRepository,
         notes: noteRepository,
         transactor: createSqliteTransactor(db),
-        stash: createInMemoryRemovedMoveStash({ ids, clock }),
+        stash: createInMemoryRemovedMoveStash({ clock }),
+        undoTokens: ids,
         ids,
         clock,
       }),
       autofiller: createAutofiller({
         repertoires: repertoireRepository,
         moves: repertoireMoveRepository,
+        transactor: createSqliteTransactor(db),
         coverage,
         explorer,
         evaluator,
         ids,
         clock,
       }),
-      trimmer: createTrimmer({ repertoires: repertoireRepository, moves: repertoireMoveRepository, coverage }),
+      trimmer: createTrimmer({ repertoires: repertoireRepository, transactor: createSqliteTransactor(db), coverage }),
       treeBuilder: createTreeBuilder({ repertoires: repertoireRepository, cards: srsCardRepository, coverage, clock }),
     },
     positions,

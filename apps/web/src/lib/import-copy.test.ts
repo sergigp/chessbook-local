@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Username } from '@chessbook/domain/settings/username';
 import {
   gamesImportButtonLabel,
   gamesSourceOptions,
@@ -22,9 +23,9 @@ describe('repertoireSideName', () => {
 describe('gamesSourceOptions', () => {
   it('should offer both sites, then each site I have a username on', () => {
     expect([
-      gamesSourceOptions({ lichessUsername: 'magnus', chesscomUsername: 'hikaru' }),
-      gamesSourceOptions({ lichessUsername: 'magnus' }),
-      gamesSourceOptions({ chesscomUsername: 'hikaru' }),
+      gamesSourceOptions({ lichessUsername: Username.parse('magnus'), chesscomUsername: Username.parse('hikaru') }),
+      gamesSourceOptions({ lichessUsername: Username.parse('magnus') }),
+      gamesSourceOptions({ chesscomUsername: Username.parse('hikaru') }),
       gamesSourceOptions({}),
     ]).toEqual([
       [

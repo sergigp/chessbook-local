@@ -1,5 +1,5 @@
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
-import type { SrsCard } from '../../domain/practice/srs-card';
+import { SrsCard } from '../../domain/practice/srs-card';
 import type { Database } from '../shared/database';
 import type { DatabaseSchema } from '../shared/database-schema';
 
@@ -44,7 +44,7 @@ export function createSqliteSrsCardRepository(db: Database): SrsCardRepository {
 }
 
 function toCard(row: DatabaseSchema['srs_card']): SrsCard {
-  return {
+  return SrsCard.parse({
     moveId: row.move_id,
     state: row.state,
     stability: row.stability,
@@ -55,7 +55,7 @@ function toCard(row: DatabaseSchema['srs_card']): SrsCard {
     lapses: row.lapses,
     learningSteps: row.learning_steps,
     scheduledDays: row.scheduled_days,
-  };
+  });
 }
 
 function toRow(card: SrsCard): DatabaseSchema['srs_card'] {

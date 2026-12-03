@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import archive from '../../infrastructure/client/__fixtures__/chesscom-archive.json';
+import archive from '../../infrastructure/repositories/__fixtures__/chesscom-archive.json';
 import { pliesOf } from './game-plies';
 
 describe('pliesOf', () => {
