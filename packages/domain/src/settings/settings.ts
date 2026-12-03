@@ -4,6 +4,7 @@ import { RatingSystem } from './rating-system';
 import { TimeControl } from './time-control';
 import { AnimationSpeed } from './animation-speed';
 import { PauseAfterMove } from './pause-after-move';
+import { Theme } from './theme';
 import { Username } from './username';
 import { PracticeMode } from '../practice/practice-mode';
 
@@ -17,6 +18,7 @@ export const Settings = z.object({
   pauseAfterMove: PauseAfterMove,
   sound: z.boolean(),
   animation: AnimationSpeed,
+  theme: Theme,
   lichessUsername: Username.optional(),
   chesscomUsername: Username.optional(),
   onboarded: z.boolean(),
@@ -33,5 +35,6 @@ export const DEFAULT_SETTINGS: Settings = Settings.parse({
   pauseAfterMove: 'never',
   sound: true,
   animation: 'normal',
+  theme: 'dark',
   onboarded: false,
 });

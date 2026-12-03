@@ -2,7 +2,7 @@
 
 ## Walking skeleton
 
-- [ ] Create every type and signature of design.md `## Types & Signatures`: `Theme` in
+- [x] Create every type and signature of design.md `## Types & Signatures`: `Theme` in
   `packages/domain/src/settings/theme.ts`, `theme: Theme` in `Settings` with `theme: 'dark'` in `DEFAULT_SETTINGS`;
   `applyTheme` (no-op body), `otherTheme` (returns its argument), `ThemeToggle` (renders a button named
   "Switch to light theme", calls nothing) rendered by `AppLayout` after the main nav; the `:root[data-theme='light']`

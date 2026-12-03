@@ -9,5 +9,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   localStorage.clear();
+  document.documentElement.removeAttribute('data-theme');
   assertOnlyDeclaredRequests();
 });

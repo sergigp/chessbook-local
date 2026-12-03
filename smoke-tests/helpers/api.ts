@@ -28,6 +28,7 @@ export class ChessbookApi {
           pauseAfterMove: 'never',
           sound: false,
           animation: 'none',
+          theme: 'dark',
           lichessUsername: null,
           chesscomUsername: null,
           onboarded,

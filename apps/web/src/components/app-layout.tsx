@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { setSoundEnabled } from '../adapters/sounds';
 import { BreadcrumbSlot } from './breadcrumb-slot';
+import { ThemeToggle } from './theme-toggle';
 import { usePracticeOverview } from '../queries/practice';
 import { routes } from '../routes';
 import { useSettings } from '../queries/settings';
@@ -45,6 +46,7 @@ export function AppLayout() {
             Settings
           </NavLink>
         </nav>
+        <ThemeToggle theme={settings.theme} onToggle={() => undefined} />
       </header>
       <main className={styles.main}>
         <BreadcrumbSlot.Provider value={breadcrumbSlot}>

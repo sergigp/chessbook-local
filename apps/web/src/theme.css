@@ -103,6 +103,62 @@
   --top-bar-height: 52px;
 }
 
+/* Light theme: overrides the colour tokens only; board, shape, type and motion tokens are shared. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* surfaces */
+  --bg: #f6f6f8;
+  --bg-board-column: #eeeef1;
+  --panel: #ffffff;
+  --panel-raised: #f1f1f4;
+  --panel-hover: #e7e7ec;
+  --border: #dcdce2;
+  --border-strong: #c3c3cb;
+
+  /* text */
+  --text: #1b1b1f;
+  --text-muted: #565662;
+  --text-faint: #8a8a95;
+
+  /* accent and status colours */
+  --accent: #c57c00;
+  --accent-strong: #a86900;
+  --accent-soft: rgb(197 124 0 / 14%);
+  --accent-contrast: #1d1406;
+  --success: #2e9a4c;
+  --success-soft: rgb(46 154 76 / 14%);
+  --danger: #cf4239;
+  --danger-soft: rgb(207 66 57 / 12%);
+  --info: #2d72cf;
+  --info-soft: rgb(45 114 207 / 12%);
+  --gem: #1c9a8f;
+  --gem-soft: rgb(28 154 143 / 14%);
+  --accent-faint: rgb(197 124 0 / 7%);
+  --accent-wash: rgb(197 124 0 / 18%);
+  --accent-glow: rgb(197 124 0 / 22%);
+  --accent-highlight: rgb(197 124 0 / 24%);
+  --success-border: rgb(46 154 76 / 40%);
+  --success-glow: rgb(46 154 76 / 40%);
+  --success-contrast: #0c1f10;
+  --danger-border: rgb(207 66 57 / 40%);
+  --danger-wash: rgb(207 66 57 / 18%);
+  --danger-glow: rgb(207 66 57 / 40%);
+  --engine-line: #2d72cf;
+
+  /* overlays */
+  --backdrop: rgb(20 20 24 / 40%);
+  --glass: rgb(246 246 248 / 82%);
+
+  /* results bars */
+  --white-bar: #fbfbfc;
+  --draw-bar: #9a9aa3;
+  --black-bar: #1b1b1f;
+
+  --shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  --shadow-pop: 0 16px 48px rgb(0 0 0 / 18%);
+}
+
 * {
   box-sizing: border-box;
 }
