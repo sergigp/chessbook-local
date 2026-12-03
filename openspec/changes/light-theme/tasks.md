@@ -15,7 +15,7 @@
   stored and returned.
 - [x] `should fail to update with an unknown theme` (`settings.test.ts`): PATCH `{"theme":"sepia"}` → 400 with the
   Zod enum message, over an unmigrated database.
-- [ ] `should fill a missing theme with the dark default` (`apps/server/src/domain/settings/stored-settings.test.ts`):
+- [x] `should fill a missing theme with the dark default` (`apps/server/src/domain/settings/stored-settings.test.ts`):
   settings stored before the change read as `dark`.
 - [ ] `should show the dark theme while settings load` (`apps/web/src/app.test.tsx`): `AppLayout` applies
   `settings.theme` through `applyTheme` (sets `data-theme` on `<html>`) and `ThemeToggle` is named after the other
