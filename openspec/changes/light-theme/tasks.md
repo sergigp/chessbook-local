@@ -26,7 +26,7 @@
   and `AppLayout` saves `{ theme }` through `useUpdateSettings` (optimistic).
 - [x] `should return the other theme` (`apps/web/src/lib/other-theme.test.ts`): `otherTheme` swaps `dark` and
   `light`.
-- [ ] `should restore the theme if saving it fails` (`app.test.tsx`): the mutation's `onError` shows the error
+- [x] `should restore the theme if saving it fails` (`app.test.tsx`): the mutation's `onError` shows the error
   message in a danger toast; the rollback re-applies the previous theme.
 
 ## End to end

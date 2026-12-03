@@ -131,6 +131,22 @@ describe('App', () => {
     }).toEqual({ theme: 'light', toggle: true, sent: [{ theme: 'light' }] });
   });
 
+  it('should restore the theme if saving it fails', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true });
+    api.failRoute('PATCH', '/api/settings', 500);
+    const view = renderApp(routes.settings());
+
+    await view.user.click(await screen.findByRole('button', { name: 'Switch to light theme' }));
+
+    const toast = await screen.findByText('Server error');
+    expect({
+      theme: document.documentElement.dataset.theme,
+      toggle: screen.getByRole('button', { name: 'Switch to light theme' }).isConnected,
+      toast: toast.isConnected,
+    }).toEqual({ theme: 'dark', toggle: true, toast: true });
+  });
+
   it('should show a not found page for an unknown repertoire section', async () => {
     await inProcessApi({ endpoints: ENDPOINTS });
 
