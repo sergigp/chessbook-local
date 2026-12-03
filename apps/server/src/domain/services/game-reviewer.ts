@@ -15,9 +15,9 @@ import type { RepertoireMoveRepository } from '../../infrastructure/repositories
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
-import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
+import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
 
 export type ReviewKind = 'mistake' | 'gap';
 
@@ -39,7 +39,8 @@ export interface GameReviewerDeps {
   readonly games: GameRepository;
   readonly repertoires: RepertoireRepository;
   readonly repertoireMoves: RepertoireMoveRepository;
-  readonly srsCards: SrsCardRepository;
+  /** Saves a changed review and the card it puts due together. */
+  readonly transactor: Transactor;
   readonly settings: SettingsRepository;
   readonly explorer: ExplorerClient;
   readonly openingBook: OpeningBook;
@@ -66,14 +67,14 @@ export function createGameReviewer(deps: GameReviewerDeps): GameReviewer {
   return {
     reviewAll: async () => {
       const context = await loadContext(deps);
-      const changed: GameReview[] = [];
-      for (const game of await myGames(deps.games, context.settings)) {
+      const games = await myGames(deps.games, context.settings);
+      const changed = await games.reduce<Promise<readonly GameReview[]>>(async (reviews, game) => {
+        const done = await reviews;
         const review = await reviewGame(deps, context, game);
-        if (sameReview(review, game.review)) continue;
-        await deps.games.save(withReview(game, review));
-        if (review) changed.push(review);
-        if (review?.kind === 'mistake') await markExpectedDue(deps, game, review);
-      }
+        if (sameReview(review, game.review)) return done;
+        await deps.transactor.run((scope) => saveReview(scope, deps.clock, game, review));
+        return review ? [...done, review] : done;
+      }, Promise.resolve([]));
       return countKinds(changed);
     },
     list: async (kind) => {
@@ -158,12 +159,23 @@ async function incidenceAt(
   return lineIncidence(probabilities);
 }
 
-async function markExpectedDue(deps: GameReviewerDeps, game: Game, review: GameReview): Promise<void> {
+/** Stores the new review; a mistake also puts the expected move's card due now. */
+async function saveReview(
+  scope: TransactionScope,
+  clock: Clock,
+  game: Game,
+  review: GameReview | undefined,
+): Promise<void> {
+  await scope.games.save(withReview(game, review));
+  if (review?.kind === 'mistake') await markExpectedDue(scope, clock, game, review);
+}
+
+async function markExpectedDue(scope: TransactionScope, clock: Clock, game: Game, review: GameReview): Promise<void> {
   const position = review.ply === undefined ? undefined : pliesOf(game.pgn)[review.ply];
   if (!position || !review.expectedUci) return;
-  const move = await deps.repertoireMoves.find(review.repertoireId, position.epdBefore, review.expectedUci);
-  const card = move && (await deps.srsCards.findByMoveId(move.id));
-  if (card) await deps.srsCards.save({ ...card, dueAt: deps.clock.now().toISOString() });
+  const move = await scope.moves.find(review.repertoireId, position.epdBefore, review.expectedUci);
+  const card = move && (await scope.cards.findByMoveId(move.id));
+  if (card) await scope.cards.save({ ...card, dueAt: clock.now().toISOString() });
 }
 
 function countKinds(reviews: readonly GameReview[]): ReviewCounts {

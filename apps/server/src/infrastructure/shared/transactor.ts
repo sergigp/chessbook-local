@@ -2,6 +2,7 @@ import {
   createSqliteDailyActivityRepository,
   type DailyActivityRepository,
 } from '../repositories/sqlite-daily-activity-repository';
+import { createSqliteGameRepository, type GameRepository } from '../repositories/sqlite-game-repository';
 import { createSqliteNoteRepository, type NoteRepository } from '../repositories/sqlite-note-repository';
 import {
   createSqlitePracticeSessionRepository,
@@ -21,6 +22,7 @@ import type { Database } from './database';
 
 /** Repositories bound to one transaction. */
 export interface TransactionScope {
+  readonly games: GameRepository;
   readonly moves: RepertoireMoveRepository;
   readonly notes: NoteRepository;
   readonly sessions: PracticeSessionRepository;
@@ -43,6 +45,7 @@ export function createSqliteTransactor(db: Database): Transactor {
     run: (work) =>
       db.transaction().execute((trx) =>
         work({
+          games: createSqliteGameRepository(trx),
           moves: createSqliteRepertoireMoveRepository(trx),
           notes: createSqliteNoteRepository(trx),
           sessions: createSqlitePracticeSessionRepository(trx),

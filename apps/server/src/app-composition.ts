@@ -86,7 +86,7 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
     games: gameRepository,
     repertoires: repertoireRepository,
     repertoireMoves: repertoireMoveRepository,
-    srsCards: srsCardRepository,
+    transactor: createSqliteTransactor(db),
     settings: settingsRepository,
     explorer,
     openingBook,

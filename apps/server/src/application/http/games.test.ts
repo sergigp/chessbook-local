@@ -28,6 +28,7 @@ import { createSqliteRepertoireMoveRepository } from '../../infrastructure/repos
 import { createSqliteRepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import { createSqliteSettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import { createSqliteSrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
+import { createSqliteTransactor } from '../../infrastructure/shared/transactor';
 import { fixedClock } from '../../infrastructure/shared/clock';
 import type { Database } from '../../infrastructure/shared/database';
 import { sequentialIds } from '../../infrastructure/shared/id-generator';
@@ -744,7 +745,7 @@ function gamesApp(
     games,
     repertoires,
     repertoireMoves,
-    srsCards: createSqliteSrsCardRepository(db),
+    transactor: createSqliteTransactor(db),
     settings,
     explorer: options.explorer ?? fakeExplorerClient(),
     openingBook,
