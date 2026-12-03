@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, errorMessage, unwrap } from './http';
+import { z } from 'zod';
+import { ApiError, empty, errorMessage, parsed } from './http';
 
-function response(status: number, body: unknown) {
-  return Promise.resolve({ ok: false, status, json: () => Promise.resolve(body) });
-}
+describe('parsed', () => {
+  it('should return the body parsed with the schema', async () => {
+    await expect(parsed(response(200, { name: 'x' }), z.object({ name: z.string() }))).resolves.toEqual({ name: 'x' });
+  });
 
-describe('unwrap', () => {
-  it('should throw the handler error message', async () => {
-    await expect(unwrap(response(422, { error: 'Lichess study x not found' }))).rejects.toEqual(
+  it('should fail if the body does not match the schema', async () => {
+    await expect(parsed(response(200, { name: 1 }), z.object({ name: z.string() }))).rejects.toBeInstanceOf(z.ZodError);
+  });
+
+  it('should fail with the handler error message', async () => {
+    await expect(parsed(response(422, { error: 'Lichess study x not found' }), z.unknown())).rejects.toEqual(
       new ApiError('Lichess study x not found', 422),
     );
   });
 
-  it('should throw the issue messages of a validation failure instead of [object Object]', async () => {
+  it('should fail with the issue messages of a validation failure', async () => {
     const body = {
       success: false,
       error: {
@@ -21,11 +26,21 @@ describe('unwrap', () => {
       },
     };
 
-    const error = await unwrap(response(400, body)).catch((e: unknown) => e);
+    const error = await parsed(response(400, body), z.unknown()).catch((e: unknown) => e);
 
-    expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).message).toBe('Invalid request: Invalid input');
-    expect((error as ApiError).status).toBe(400);
+    expect(error).toEqual(new ApiError('Invalid request: Invalid input', 400));
+  });
+});
+
+describe('empty', () => {
+  it('should resolve on a 2xx answer', async () => {
+    await expect(empty(response(204, undefined))).resolves.toBeUndefined();
+  });
+
+  it('should fail with the handler error message', async () => {
+    await expect(empty(response(404, { error: 'Repertoire not found' }))).rejects.toEqual(
+      new ApiError('Repertoire not found', 404),
+    );
   });
 });
 
@@ -34,9 +49,15 @@ describe('errorMessage', () => {
     expect(errorMessage({ success: false, error: { name: 'ZodError', message: 'bad' } }, 400)).toBe('bad');
   });
 
-  it('should fall back to the status when the body has no message', () => {
-    expect(errorMessage({}, 500)).toBe('Request failed (500)');
-    expect(errorMessage(null, 502)).toBe('Request failed (502)');
-    expect(errorMessage({ error: { name: 'X' } }, 400)).toBe('Request failed (400)');
+  it('should fall back to the status if the body has no message', () => {
+    expect([errorMessage({}, 500), errorMessage(null, 502), errorMessage({ error: { name: 'X' } }, 400)]).toEqual([
+      'Request failed (500)',
+      'Request failed (502)',
+      'Request failed (400)',
+    ]);
   });
 });
+
+function response(status: number, body: unknown) {
+  return Promise.resolve({ ok: status < 300, status, json: () => Promise.resolve(body) });
+}

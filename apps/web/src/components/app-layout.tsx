@@ -1,11 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
-import { PracticeOverview } from '@chessbook/domain/practice/practice-overview';
 import { setSoundEnabled } from '../adapters/sounds';
-import { fetchJson } from '../api/http';
 import { BreadcrumbSlot } from './breadcrumb';
-import { queryKeys } from '../queries/query-keys';
+import { usePracticeOverview } from '../queries/practice';
 import { routes } from '../routes';
 import { useSettings } from '../queries/settings';
 import styles from './app-layout.module.css';
@@ -17,12 +14,7 @@ import styles from './app-layout.module.css';
 export function AppLayout() {
   const [breadcrumbSlot, setBreadcrumbSlot] = useState<HTMLElement | null>(null);
   const { settings } = useSettings();
-  const overview = useQuery({
-    queryKey: queryKeys.practiceOverview(),
-    queryFn: () => fetchJson('/api/practice/overview', PracticeOverview),
-    retry: false,
-    refetchInterval: 60_000,
-  });
+  const overview = usePracticeOverview();
   const due = overview.data?.dueCount ?? 0;
 
   useEffect(() => setSoundEnabled(settings.sound), [settings.sound]);

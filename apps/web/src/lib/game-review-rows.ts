@@ -88,7 +88,7 @@ export function toGapRows(items: readonly GameReviewItem[]): GapRow[] {
     });
   return [...groups.entries()]
     .map(([id, group]) => {
-      const latest = group.toSorted((a, b) => b.playedAt.localeCompare(a.playedAt))[0] as GameReviewItem;
+      const latest = group.reduce((newest, item) => (item.playedAt.localeCompare(newest.playedAt) > 0 ? item : newest));
       return {
         id,
         repertoireId: latest.repertoireId,

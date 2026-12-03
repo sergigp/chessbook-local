@@ -270,13 +270,13 @@ describe('SettingsScreen', () => {
   it('should show the error if the reset fails', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
-    api.failRoute('POST', '/api/practice/reset', 500);
+    api.failRoute('POST', '/api/practice/reset', 500, { error: 'Database is locked' });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
 
     await view.user.click(await screen.findByRole('button', { name: 'Reset learning' }));
     await view.user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset learning' }));
 
-    expect(await screen.findByText('Could not reset learning')).toBeDefined();
+    expect(await screen.findByText('Database is locked')).toBeDefined();
     expect(screen.getByRole('dialog')).toBeDefined();
   });
 });

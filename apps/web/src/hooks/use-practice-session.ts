@@ -2,7 +2,8 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { PauseAfterMove } from '@chessbook/domain/settings/settings';
 import { playSound } from '../adapters/sounds';
-import type { PracticeApi, StartPracticeRequest } from '../api/practice';
+import type { StartPracticeRequest } from '../api/practice';
+import { useAnswerPractice, useLoadPractice, usePracticeHint } from '../queries/practice';
 import {
   INITIAL_PRACTICE_STATE,
   needsRevealedHint,
@@ -16,15 +17,12 @@ export const HOLD_MS = 650;
 export const QUEUE_MS = 260;
 
 export interface PracticeSessionOptions {
-  readonly api: PracticeApi;
   /** resume this session instead of starting one */
   readonly sessionId?: string;
   readonly request: StartPracticeRequest;
   readonly pauseAfterMove: PauseAfterMove;
   /** a new session was created (store its id in the URL) */
   readonly onStarted?: (sessionId: string) => void;
-  /** the session finished (refresh counters elsewhere) */
-  readonly onFinished?: () => void;
 }
 
 export interface PracticeSession {
@@ -42,6 +40,9 @@ export interface PracticeSession {
  */
 export function usePracticeSession(options: PracticeSessionOptions): PracticeSession {
   const [state, dispatch] = useReducer(practiceReducer, INITIAL_PRACTICE_STATE);
+  const load = useLoadPractice().mutateAsync;
+  const answer = useAnswerPractice().mutateAsync;
+  const hint = usePracticeHint().mutateAsync;
   const latest = useRef(options);
   const started = useRef(false);
   const stateRef = useRef(state);
@@ -53,15 +54,14 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const { api, sessionId, request, onStarted } = latest.current;
-    const load = sessionId ? api.resume(sessionId) : api.start(request);
-    load
+    const { sessionId, request, onStarted } = latest.current;
+    load({ sessionId, request })
       .then((step) => {
         if (!sessionId) onStarted?.(step.sessionId);
         dispatch({ type: 'loaded', step });
       })
       .catch((error: unknown) => dispatch({ type: 'failed', message: messageOf(error) }));
-  }, []);
+  }, [load]);
 
   useEffect(() => {
     if (state.phase !== 'holding') return;
@@ -81,32 +81,35 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
     if (state.phase !== 'done' || finishedOnce.current) return;
     finishedOnce.current = true;
     if ((state.step?.correct ?? 0) + (state.step?.wrong ?? 0) > 0) playSound('session-complete');
-    latest.current.onFinished?.();
   }, [state.phase, state.step]);
 
-  const play = useCallback((uci: Uci) => {
-    const current = stateRef.current;
-    const sessionId = current.step?.sessionId;
-    if (current.phase !== 'prompt' || !sessionId) return;
-    dispatch({ type: 'submitted', uci });
-    latest.current.api
-      .answer(sessionId, uci)
-      .then((step) => {
-        playSound(step.lastResult === 'wrong' ? 'wrong' : 'correct');
-        dispatch({ type: 'answered', uci, step, pause: latest.current.pauseAfterMove, key: Date.now() });
-      })
-      .catch((error: unknown) =>
-        dispatch({ type: 'failed', message: messageOf(error), takeBack: { uci, key: Date.now() } }),
-      );
-  }, []);
+  const play = useCallback(
+    (uci: Uci) => {
+      const current = stateRef.current;
+      const sessionId = current.step?.sessionId;
+      if (current.phase !== 'prompt' || !sessionId) return;
+      dispatch({ type: 'submitted', uci });
+      answer({ sessionId, uci })
+        .then((step) => {
+          playSound(step.lastResult === 'wrong' ? 'wrong' : 'correct');
+          dispatch({ type: 'answered', uci, step, pause: latest.current.pauseAfterMove, key: Date.now() });
+        })
+        .catch((error: unknown) =>
+          dispatch({ type: 'failed', message: messageOf(error), takeBack: { uci, key: Date.now() } }),
+        );
+    },
+    [answer],
+  );
 
-  const fetchHint = useCallback((sessionId: string) => {
-    dispatch({ type: 'hintRequested' });
-    latest.current.api
-      .hint(sessionId)
-      .then((hint) => dispatch({ type: 'hintReceived', hint }))
-      .catch((error: unknown) => dispatch({ type: 'failed', message: messageOf(error) }));
-  }, []);
+  const fetchHint = useCallback(
+    (sessionId: string) => {
+      dispatch({ type: 'hintRequested' });
+      hint(sessionId)
+        .then((received) => dispatch({ type: 'hintReceived', hint: received }))
+        .catch((error: unknown) => dispatch({ type: 'failed', message: messageOf(error) }));
+    },
+    [hint],
+  );
 
   const requestHint = useCallback(() => {
     const current = stateRef.current;

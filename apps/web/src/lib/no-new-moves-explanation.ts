@@ -1,4 +1,4 @@
-import type { ImportOutcome } from '../api/import';
+import type { ImportOutcome } from './import-outcome';
 
 /** Why an import added no move: PGN imports add both sides, so either everything is known or the rest was skipped. */
 export function noNewMovesExplanation(outcome: ImportOutcome): string {

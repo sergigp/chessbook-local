@@ -411,13 +411,13 @@ describe('RepertoireScreen', () => {
   it('should show the error if the delete fails', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
-    api.failRoute('DELETE', '/api/repertoires/:id', 500);
+    api.failRoute('DELETE', '/api/repertoires/:id', 500, { error: 'Database is locked' });
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
 
     await view.user.click(await screen.findByRole('button', { name: 'Delete' }));
     await view.user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete repertoire' }));
 
-    expect(await screen.findByText('Could not delete the repertoire')).toBeDefined();
+    expect(await screen.findByText('Database is locked')).toBeDefined();
     expect(await repertoireNames(api)).toEqual(['Italian']);
   });
 });

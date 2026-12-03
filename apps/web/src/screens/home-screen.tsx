@@ -1,16 +1,15 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import type { Side } from '@chessbook/domain/chess/side';
-import { PracticeOverview } from '@chessbook/domain/practice/practice-overview';
+import type { PracticeOverview } from '@chessbook/domain/practice/practice-overview';
 import type { RepertoireSummary } from '@chessbook/domain/repertoire/repertoire-summary';
-import { api, fetchJson, unwrap } from '../api/http';
-import { queryKeys } from '../queries/query-keys';
+import { useGameReview } from '../queries/games';
+import { usePracticeOverview } from '../queries/practice';
 import { routes } from '../routes';
 import { useSettings } from '../queries/settings';
 import { formatDueIn, formatPercent, plural } from '../lib/repertoire-format';
 import { SideIcon } from '../components/ui/side-icon';
-import { useInvalidateRepertoire, useRepertoires } from '../queries/repertoires';
+import { useCreateRepertoire, useRepertoires } from '../queries/repertoires';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
@@ -28,16 +27,8 @@ import styles from './home-screen.module.css';
 export function HomeScreen() {
   const { settings, loaded } = useSettings();
   const repertoires = useRepertoires();
-  const practice = useQuery({
-    queryKey: queryKeys.practiceOverview(),
-    queryFn: () => fetchJson('/api/practice/overview', PracticeOverview),
-    retry: false,
-  });
-  const mistakes = useQuery({
-    queryKey: queryKeys.gameMistakes(),
-    queryFn: () => unwrap(api.api.games.review.$get({ query: { kind: 'mistake' } })),
-    retry: false,
-  });
+  const practice = usePracticeOverview();
+  const mistakes = useGameReview('mistake', { retry: false });
   const [adding, setAdding] = useState(false);
 
   if (loaded && !settings.onboarded) return <Navigate to={routes.onboarding()} replace />;
@@ -176,19 +167,21 @@ function RepertoireCard({ repertoire }: { readonly repertoire: RepertoireSummary
 function AddRepertoireDialog({ open, onClose }: { readonly open: boolean; readonly onClose: () => void }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const invalidate = useInvalidateRepertoire();
   const [name, setName] = useState('');
   const [side, setSide] = useState<Side>('white');
-  const create = useMutation({
-    mutationFn: () => unwrap(api.api.repertoires.$post({ json: { name: name.trim(), side } })),
-    onSuccess: async (repertoire) => {
-      await invalidate(repertoire.id);
-      onClose();
-      setName('');
-      void navigate(routes.build(repertoire.id));
-    },
-    onError: (error) => toast.show(error.message, { tone: 'danger' }),
-  });
+  const create = useCreateRepertoire();
+  const submit = () =>
+    create.mutate(
+      { name: name.trim(), side },
+      {
+        onSuccess: (repertoire) => {
+          onClose();
+          setName('');
+          void navigate(routes.build(repertoire.id));
+        },
+        onError: (error) => toast.show(error.message, { tone: 'danger' }),
+      },
+    );
   const valid = name.trim().length > 0 && name.trim().length <= 80;
   return (
     <Dialog
@@ -201,7 +194,7 @@ function AddRepertoireDialog({ open, onClose }: { readonly open: boolean; readon
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={!valid} loading={create.isPending} onClick={() => create.mutate()}>
+          <Button variant="primary" disabled={!valid} loading={create.isPending} onClick={submit}>
             Create and start building
           </Button>
         </>
@@ -211,7 +204,7 @@ function AddRepertoireDialog({ open, onClose }: { readonly open: boolean; readon
         className={styles.addForm}
         onSubmit={(event) => {
           event.preventDefault();
-          if (valid) create.mutate();
+          if (valid) submit();
         }}
       >
         <label className={fields.field}>

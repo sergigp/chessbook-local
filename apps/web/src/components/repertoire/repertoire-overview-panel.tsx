@@ -1,14 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import type { Gap } from '@chessbook/domain/repertoire/gap';
 import type { RepertoireOverview } from '@chessbook/domain/repertoire/repertoire-overview';
-import { api, unwrap } from '../../api/http';
-import { queryKeys } from '../../queries/query-keys';
 import { routes } from '../../routes';
 import { AutofillDialog } from './autofill-dialog';
 import { formatDueIn, formatIncidence, formatPercent, formatSanLine } from '../../lib/repertoire-format';
-import { UPDATING_POLL_MS } from '../../queries/repertoires';
+import { useRepertoireGaps } from '../../queries/repertoires';
 import { Button } from '../ui/button';
 import { ListRow, RowList } from '../ui/list-row';
 import { Card } from '../ui/panel';
@@ -33,14 +29,7 @@ export function RepertoireOverviewPanel({
   readonly overview: RepertoireOverview | undefined;
 }) {
   const [autofillOpen, setAutofillOpen] = useState(false);
-  const gaps = useQuery({
-    queryKey: queryKeys.repertoireGaps(id, TOP_GAPS),
-    queryFn: async (): Promise<Gap[]> =>
-      (await unwrap(
-        api.api.repertoires[':id'].gaps.$get({ param: { id }, query: { limit: String(TOP_GAPS) } }),
-      )) as Gap[],
-    refetchInterval: overview?.updating ? UPDATING_POLL_MS : false,
-  });
+  const gaps = useRepertoireGaps(id, TOP_GAPS, overview?.updating ?? false);
 
   if (!overview) {
     return (

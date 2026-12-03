@@ -20,3 +20,10 @@ export function whiteShare(score: EngineScore): number {
   if (score.cp === undefined) return 0.5;
   return 1 / (1 + Math.exp(-0.00368208 * score.cp));
 }
+
+/** The score to record for a search: mate wins over centipawns; nothing before the engine has a score. */
+export function recordableScore(score: EngineScore): { cp: number } | { mate: number } | undefined {
+  if (score.mate !== undefined) return { mate: score.mate };
+  if (score.cp !== undefined) return { cp: score.cp };
+  return undefined;
+}

@@ -14,7 +14,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Segmented } from '../ui/tabs';
 import { Toggle } from '../ui/toggle';
 import { EmptyState } from '../ui/empty-state';
-import type { PracticeApi, StartPracticeRequest } from '../../api/practice';
+import type { StartPracticeRequest } from '../../api/practice';
 import { PracticeCounters } from './practice-counters';
 import { promptText } from '../../lib/practice-format';
 import { canPlay, isMidSession, type PracticeState } from '../../lib/practice-reducer';
@@ -26,14 +26,12 @@ import styles from './practice.module.css';
 const PRACTICE_STEP_MS = 240;
 
 export interface PracticeSessionViewProps {
-  readonly api: PracticeApi;
   readonly sessionId?: string;
   readonly request: StartPracticeRequest;
   readonly settings: Settings;
   /** subtitle: repertoire name or "All repertoires" */
   readonly scopeLabel: (repertoireId: string | undefined) => string;
   readonly onStarted: (sessionId: string) => void;
-  readonly onFinished: () => void;
   readonly onExit: () => void;
   readonly onKeepPracticing: () => void;
   readonly onRestart: (mode: PracticeMode) => void;
@@ -43,12 +41,10 @@ export interface PracticeSessionViewProps {
 export function PracticeSessionView(props: PracticeSessionViewProps) {
   const { settings } = props;
   const session = usePracticeSession({
-    api: props.api,
     sessionId: props.sessionId,
     request: props.request,
     pauseAfterMove: settings.pauseAfterMove,
     onStarted: props.onStarted,
-    onFinished: props.onFinished,
   });
   const { state } = session;
   const [confirmExit, setConfirmExit] = useState(false);

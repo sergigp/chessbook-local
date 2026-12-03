@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AutofillWeights } from '@chessbook/domain/repertoire/autofill-weights';
-import { api, ApiError, unwrap } from '../../api/http';
+import { ApiError } from '../../api/http';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { NumberStepper } from '../ui/number-stepper';
 import { useToast } from '../ui/toast';
 import { IDLE_RUN, runAutofill, type AutofillDelta, type AutofillRun } from '../../lib/autofill-run';
 import { plural } from '../../lib/repertoire-format';
-import { useInvalidateRepertoire } from '../../queries/repertoires';
+import { useAutofillPass, useInvalidateRepertoire } from '../../queries/repertoires';
 import styles from './autofill-dialog.module.css';
 
 export const AUTOFILL_POINTS = 6;
@@ -43,6 +43,7 @@ export interface AutofillDialogProps {
 export function AutofillDialog({ open, onClose, repertoireId, gapEpd, target }: AutofillDialogProps) {
   const toast = useToast();
   const invalidate = useInvalidateRepertoire();
+  const pass = useAutofillPass(repertoireId);
   const [weights, setWeights] = useState<AutofillWeights>(DEFAULT_WEIGHTS);
   const [run, setRun] = useState<AutofillRun>(IDLE_RUN);
   const cancelled = useRef(false);
@@ -58,7 +59,7 @@ export function AutofillDialog({ open, onClose, repertoireId, gapEpd, target }: 
 
   const start = async () => {
     cancelled.current = false;
-    const call = (index: number) => autofillOnce(repertoireId, weights, gapEpd, index);
+    const call = (index: number) => autofillOnce(() => pass.mutateAsync({ weights, gapEpd }), gapEpd, index);
     const final = await runAutofill(
       call,
       (next) => {
@@ -156,15 +157,12 @@ export function AutofillDialog({ open, onClose, repertoireId, gapEpd, target }: 
 }
 
 async function autofillOnce(
-  id: string,
-  weights: AutofillWeights,
+  pass: () => Promise<AutofillDelta>,
   gapEpd: string | undefined,
   index: number,
 ): Promise<AutofillDelta> {
   try {
-    return await unwrap(
-      api.api.repertoires[':id'].autofill.$post({ param: { id }, json: { weights, ...(gapEpd ? { gapEpd } : {}) } }),
-    );
+    return await pass();
   } catch (error) {
     // the gap was filled by an earlier call of this run: nothing left to do there
     if (gapEpd && index > 0 && error instanceof ApiError && error.status === 404) return { added: 0 };

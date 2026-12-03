@@ -572,7 +572,7 @@ describe('BuilderScreen', () => {
       const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
-      api.failRoute('PUT', '/api/repertoires/:id/notes', 500);
+      api.failRoute('PUT', '/api/repertoires/:id/notes', 500, { error: 'Database is locked' });
       const view = renderBuilder(white.id, '1.e4 e5');
       const card = await savedMoveCard('2.Nf3');
 
@@ -580,7 +580,7 @@ describe('BuilderScreen', () => {
       await view.user.type(screen.getByRole('textbox'), 'Attack e5');
       await view.user.click(screen.getByRole('button', { name: 'Save note' }));
 
-      expect(await screen.findByText('Could not save the note')).toBeDefined();
+      expect(await screen.findByText('Database is locked')).toBeDefined();
     });
   });
 

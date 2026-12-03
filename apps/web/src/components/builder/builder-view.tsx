@@ -16,7 +16,7 @@ import { useStockfish } from '../../hooks/use-stockfish';
 import { AutofillDialog } from '../repertoire/autofill-dialog';
 import { Dialog } from '../ui/dialog';
 import { formatIncidence, formatSanLine, moveLabel, plural } from '../../lib/repertoire-format';
-import { lineKey } from '../../lib/line-param';
+import { lineKey, parseLineParam } from '../../lib/line-param';
 import { useRepertoireTree } from '../../queries/repertoires';
 import { useStoredFlag } from '../../hooks/use-stored-flag';
 import { Button } from '../ui/button';
@@ -31,14 +31,15 @@ import { PlansList } from './plans-list';
 import { ReplyList } from './reply-list';
 import { SavedMoveCard } from './saved-move-card';
 import {
-  recordBrowserEvaluation,
   useMoveAction,
   usePlans,
   usePositionReport,
   usePrefetchReport,
+  useRecordEvaluation,
   useRestoreMove,
   useSaveLine,
-} from '../../hooks/use-position-report';
+} from '../../queries/positions';
+import { recordableScore } from '../../lib/engine-score';
 import styles from './builder.module.css';
 
 const ModelGamesPanel = lazy(() =>
@@ -113,15 +114,18 @@ export function BuilderView(props: BuilderViewProps) {
   const saveLine = useSaveLine(repertoireId);
   const moveAction = useMoveAction(repertoireId, line);
   const restoreMove = useRestoreMove(repertoireId);
+  const recordEvaluation = useRecordEvaluation().mutate;
 
   const engine = useStockfish(epd, { enabled: engineOn });
   const recorded = useRef(new Set<string>());
   useEffect(() => {
     if (!report || engine.thinking || engine.depth < RECORD_DEPTH || recorded.current.has(epd)) return;
     if ((report.evaluation?.depth ?? 0) >= engine.depth) return;
+    const score = recordableScore({ cp: engine.cp, mate: engine.mate });
+    if (!score) return;
     recorded.current.add(epd);
-    recordBrowserEvaluation({ epd, cp: engine.cp, mate: engine.mate, depth: engine.depth, bestUci: engine.bestUci });
-  }, [report, engine.thinking, engine.depth, engine.cp, engine.mate, engine.bestUci, epd]);
+    recordEvaluation({ epd, depth: engine.depth, score, bestUci: engine.bestUci });
+  }, [report, engine.thinking, engine.depth, engine.cp, engine.mate, engine.bestUci, epd, recordEvaluation]);
 
   const savedMine = myTurn && report ? report.savedMoves.filter((move) => move.mine) : [];
   const enabledSaved = savedMine.filter((move) => !move.disabled);
@@ -139,7 +143,7 @@ export function BuilderView(props: BuilderViewProps) {
     if (autoReplyFor !== key || !upcoming) return;
     const timer = setTimeout(() => {
       setAutoReplyFor(undefined);
-      latestNavigate.current([...(key ? (key.split(',') as Uci[]) : []), upcoming]);
+      latestNavigate.current([...parseLineParam(key), upcoming]);
     }, AUTO_REPLY_MS);
     return () => clearTimeout(timer);
   }, [autoReplyFor, key, upcoming]);

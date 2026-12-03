@@ -1,18 +1,19 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { PracticeMode } from '@chessbook/domain/practice/practice-mode';
-import { api, unwrap } from '../api/http';
+import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
+import { z } from 'zod';
 import { Breadcrumb } from '../components/breadcrumb';
-import { queryKeys } from '../queries/query-keys';
+import { useRefreshPracticeCounts } from '../queries/practice';
+import { useRepertoires } from '../queries/repertoires';
 import { routes } from '../routes';
 import { useSettings, useUpdateSettings } from '../queries/settings';
-import { httpPracticeApi, type StartPracticeRequest } from '../api/practice';
+import type { StartPracticeRequest } from '../api/practice';
 import { PracticeSessionView } from '../components/practice/practice-session-view';
 
-interface RestartState {
-  readonly restart?: number;
-}
+/** Router state of a restarted session: a new value remounts it. */
+const RestartState = z.object({ restart: z.number() });
+type RestartState = z.infer<typeof RestartState>;
 
 /**
  * `/practice?repertoireId=&mode=&all=&session=`: starts a session on mount (or resumes `session`), and keeps the
@@ -22,21 +23,18 @@ export function PracticeScreen() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const client = useQueryClient();
+  const refreshCounts = useRefreshPracticeCounts();
   const { settings, loaded } = useSettings();
   const updateSettings = useUpdateSettings();
-  const repertoires = useQuery({
-    queryKey: queryKeys.repertoires(),
-    queryFn: () => unwrap(api.api.repertoires.$get()),
-  });
+  const repertoires = useRepertoires();
 
   const request: StartPracticeRequest = {
-    repertoireId: params.get('repertoireId') ?? undefined,
+    repertoireId: RepertoireId.safeParse(params.get('repertoireId')).data,
     mode: PracticeMode.safeParse(params.get('mode')).data,
     all: params.get('all') === 'true' ? true : undefined,
   };
   const sessionId = params.get('session') ?? undefined;
-  const restart = (location.state as RestartState | null)?.restart ?? 0;
+  const restart = RestartState.safeParse(location.state).data?.restart ?? 0;
   const sessionKey = `${request.repertoireId ?? ''}|${request.mode ?? ''}|${String(request.all)}|${restart}`;
 
   const scopeLabel = useCallback(
@@ -61,11 +59,6 @@ export function PracticeScreen() {
     [setParams, location.state],
   );
 
-  const onFinished = useCallback(() => {
-    void client.invalidateQueries({ queryKey: queryKeys.practiceOverview() });
-    void client.invalidateQueries({ queryKey: queryKeys.repertoires() });
-  }, [client]);
-
   const startOver = (options: StartPracticeRequest) =>
     navigate(routes.practice(options), { replace: true, state: { restart: Date.now() } satisfies RestartState });
 
@@ -77,16 +70,14 @@ export function PracticeScreen() {
       {breadcrumb}
       <PracticeSessionView
         key={sessionKey}
-        api={httpPracticeApi}
         sessionId={sessionId}
         request={{ ...request, mode: request.mode ?? settings.practiceMode }}
         settings={settings}
         scopeLabel={scopeLabel}
         onStarted={onStarted}
-        onFinished={onFinished}
         onExit={() => {
-          onFinished();
-          navigate(routes.home());
+          refreshCounts();
+          void navigate(routes.home());
         }}
         onKeepPracticing={() => startOver({ repertoireId: request.repertoireId, mode: request.mode, all: true })}
         onRestart={(mode) => {

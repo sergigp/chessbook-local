@@ -1,37 +1,45 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
-import type { RepertoireOverview } from '@chessbook/domain/repertoire/repertoire-overview';
-import type { RepertoireSummary } from '@chessbook/domain/repertoire/repertoire-summary';
-import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
-import { api, unwrap } from '../api/http';
-import { queryKeys } from './query-keys';
+import type { Side } from '@chessbook/domain/chess/side';
+import type { AutofillWeights } from '@chessbook/domain/repertoire/autofill-weights';
+import {
+  autofill,
+  createRepertoire,
+  deleteRepertoire,
+  getRepertoireGaps,
+  getRepertoireOverview,
+  getRepertoireTree,
+  listRepertoires,
+  removeAutofilled,
+  trimRepertoire,
+  updateRepertoire,
+  type RepertoirePatch,
+} from '../api/repertoires';
+import { repertoireListPollDelay, sortRepertoires, UPDATING_POLL_MS, type ListPollWatch } from '../lib/repertoire-list';
+import { practiceKeys } from './practice';
 
-/** Poll interval while the server is still computing coverage / fetching explorer data. */
-export const UPDATING_POLL_MS = 2000;
-
-/** Poll interval of the repertoire list while some coverage is unknown. */
-export const LIST_POLL_MS = 4000;
-
-/** The repertoire list stops polling after this long without any change (explorer data may never arrive). */
-export const LIST_POLL_STALL_MS = 120_000;
-
-/** What the repertoire list looked like last and when it last changed. */
-export interface ListPollWatch {
-  readonly snapshot?: string | undefined;
-  readonly changedAt: number;
-}
+export const repertoireKeys = {
+  list: () => ['repertoires'] as const,
+  /** prefix of every query about any one repertoire */
+  all: () => ['repertoire'] as const,
+  /** prefix of every query about one repertoire (overview, tree, gaps, position reports) */
+  detail: (id: string) => ['repertoire', id] as const,
+  overview: (id: string) => ['repertoire', id, 'overview'] as const,
+  tree: (id: string) => ['repertoire', id, 'tree'] as const,
+  gaps: (id: string, limit: number) => ['repertoire', id, 'gaps', limit] as const,
+  report: (id: string, line: string) => ['repertoire', id, 'report', line] as const,
+};
 
 /**
- * Every repertoire with coverage, mastery and due counts, White first.
+ * Every repertoire with coverage, mastery and due counts, White first; polled while some coverage is unknown.
  *
  * @example const repertoires = useRepertoires(); repertoires.data?.map(…)
  */
 export function useRepertoires() {
   const watch = useRef<ListPollWatch>({ changedAt: 0 });
   return useQuery({
-    queryKey: queryKeys.repertoires(),
-    queryFn: async (): Promise<RepertoireSummary[]> =>
-      sortRepertoires((await unwrap(api.api.repertoires.$get())) as RepertoireSummary[]),
+    queryKey: repertoireKeys.list(),
+    queryFn: async () => sortRepertoires(await listRepertoires()),
     refetchInterval: (query) => {
       const next = repertoireListPollDelay(query.state.data, watch.current, Date.now());
       watch.current = next.watch;
@@ -43,9 +51,8 @@ export function useRepertoires() {
 /** Overview of one repertoire, polled while `updating`. */
 export function useRepertoireOverview(id: string) {
   return useQuery({
-    queryKey: queryKeys.repertoireOverview(id),
-    queryFn: async (): Promise<RepertoireOverview> =>
-      (await unwrap(api.api.repertoires[':id'].overview.$get({ param: { id } }))) as RepertoireOverview,
+    queryKey: repertoireKeys.overview(id),
+    queryFn: () => getRepertoireOverview(id),
     enabled: id !== '',
     retry: false,
     refetchInterval: (query) => (query.state.data?.updating ? UPDATING_POLL_MS : false),
@@ -54,10 +61,15 @@ export function useRepertoireOverview(id: string) {
 
 /** The repertoire tree (browse screen, answered replies in the builder). */
 export function useRepertoireTree(id: string) {
+  return useQuery({ queryKey: repertoireKeys.tree(id), queryFn: () => getRepertoireTree(id) });
+}
+
+/** The `limit` biggest gaps, polled while the overview says coverage is `updating`. */
+export function useRepertoireGaps(id: string, limit: number, updating: boolean) {
   return useQuery({
-    queryKey: queryKeys.repertoireTree(id),
-    queryFn: async (): Promise<TreeNode[]> =>
-      (await unwrap(api.api.repertoires[':id'].tree.$get({ param: { id } }))) as TreeNode[],
+    queryKey: repertoireKeys.gaps(id, limit),
+    queryFn: () => getRepertoireGaps(id, limit),
+    refetchInterval: updating ? UPDATING_POLL_MS : false,
   });
 }
 
@@ -71,35 +83,56 @@ export function useInvalidateRepertoire() {
   return useCallback(
     (id: string) =>
       Promise.all([
-        client.invalidateQueries({ queryKey: queryKeys.repertoire(id) }),
-        client.invalidateQueries({ queryKey: queryKeys.repertoires() }),
-        client.invalidateQueries({ queryKey: queryKeys.practiceOverview() }),
+        client.invalidateQueries({ queryKey: repertoireKeys.detail(id) }),
+        client.invalidateQueries({ queryKey: repertoireKeys.list() }),
+        client.invalidateQueries({ queryKey: practiceKeys.overview() }),
       ]),
     [client],
   );
 }
 
-/**
- * Polls every {@link LIST_POLL_MS} while some coverage is unknown, until the list has not changed for
- * {@link LIST_POLL_STALL_MS}; a changed list starts a new window.
- *
- * @example const { delay, watch } = repertoireListPollDelay(summaries, previous, Date.now());
- */
-export function repertoireListPollDelay(
-  summaries: readonly RepertoireSummary[] | undefined,
-  watch: ListPollWatch,
-  now: number,
-): { delay: number | false; watch: ListPollWatch } {
-  if (!summaries?.some((item) => item.coverage === undefined)) return { delay: false, watch: { changedAt: now } };
-  const snapshot = JSON.stringify(summaries);
-  const next = snapshot === watch.snapshot ? watch : { snapshot, changedAt: now };
-  return { delay: now - next.changedAt >= LIST_POLL_STALL_MS ? false : LIST_POLL_MS, watch: next };
+export function useCreateRepertoire() {
+  const invalidate = useInvalidateRepertoire();
+  return useMutation({
+    mutationFn: ({ name, side }: { name: string; side: Side }) => createRepertoire(name, side),
+    onSuccess: (repertoire) => invalidate(repertoire.id),
+  });
 }
 
-/** White repertoires first, then Black, each group in server order. */
-export function sortRepertoires<T extends { readonly side: 'white' | 'black' }>(repertoires: readonly T[]): T[] {
-  return [
-    ...repertoires.filter((item) => item.side === 'white'),
-    ...repertoires.filter((item) => item.side === 'black'),
-  ];
+export function useUpdateRepertoire(id: string) {
+  const invalidate = useInvalidateRepertoire();
+  return useMutation({
+    mutationFn: (patch: RepertoirePatch) => updateRepertoire(id, patch),
+    onSuccess: () => invalidate(id),
+  });
+}
+
+export function useDeleteRepertoire(id: string) {
+  const invalidate = useInvalidateRepertoire();
+  return useMutation({ mutationFn: () => deleteRepertoire(id), onSuccess: () => invalidate(id) });
+}
+
+export function useRemoveAutofilled(id: string) {
+  const invalidate = useInvalidateRepertoire();
+  return useMutation({ mutationFn: () => removeAutofilled(id), onSuccess: () => invalidate(id) });
+}
+
+/** `dryRun` only counts the moves a trim would remove, so it changes nothing. */
+export function useTrimRepertoire(id: string) {
+  const invalidate = useInvalidateRepertoire();
+  return useMutation({
+    mutationFn: (dryRun: boolean) => trimRepertoire(id, dryRun),
+    onSuccess: (_delta, dryRun) => (dryRun ? undefined : invalidate(id)),
+  });
+}
+
+/**
+ * One autofill pass (whole repertoire, or from `gapEpd`); the caller invalidates once its run of passes ends,
+ * through {@link useInvalidateRepertoire}.
+ */
+export function useAutofillPass(id: string) {
+  return useMutation({
+    mutationFn: ({ weights, gapEpd }: { weights: AutofillWeights; gapEpd?: string | undefined }) =>
+      autofill(id, weights, gapEpd),
+  });
 }

@@ -1,15 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { epdAfterLine, playLine } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
-import { GameReviewItem } from '@chessbook/domain/games/game-review-item';
-import { OpeningPerformance } from '@chessbook/domain/games/opening-performance';
-import { SyncReport } from '@chessbook/domain/games/sync-report';
-import { api, ApiError, unwrap } from '../api/http';
+import { ApiError } from '../api/http';
 import { Breadcrumb } from '../components/breadcrumb';
-import { queryKeys } from '../queries/query-keys';
+import { useGameReview, useOpeningPerformance, useSyncGames } from '../queries/games';
 import { routes } from '../routes';
 import { useSettings } from '../queries/settings';
 import { BoardLayout, SidePanel } from '../components/board/board-layout';
@@ -52,14 +48,8 @@ export function GamesScreen() {
   const { settings, loaded } = useSettings();
   const [tab, setTab] = useState<GamesTab>('mistakes');
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
-  const review = useQuery({
-    queryKey: queryKeys.gamesReview(),
-    queryFn: async () => GameReviewItem.array().parse(await unwrap(api.api.games.review.$get({ query: {} }))),
-  });
-  const performance = useQuery({
-    queryKey: queryKeys.gamesPerformance(),
-    queryFn: async () => OpeningPerformance.array().parse(await unwrap(api.api.games.performance.$get())),
-  });
+  const review = useGameReview();
+  const performance = useOpeningPerformance();
   const sync = useSync();
 
   const now = useMemo(() => new Date(), []);
@@ -108,7 +98,7 @@ export function GamesScreen() {
                   variant="primary"
                   icon={<SyncIcon spinning={sync.isPending} />}
                   loading={sync.isPending}
-                  onClick={() => sync.mutate()}
+                  onClick={() => sync.run()}
                 >
                   {sync.isPending ? 'Syncing…' : 'Sync games'}
                 </Button>
@@ -145,7 +135,7 @@ export function GamesScreen() {
                     error={review.error?.message}
                     selectedId={selected?.row.id}
                     onSelect={setSelectedId}
-                    onSync={() => sync.mutate()}
+                    onSync={() => sync.run()}
                   />
                 )}
                 {tab === 'gaps' && (
@@ -556,25 +546,22 @@ function ListSkeleton() {
   );
 }
 
-/** POST /games/sync with a toast summarising the SyncReport; 422 (no username) links to settings. */
+/** Syncs my games with a toast summarising the SyncReport; a missing username links to settings. */
 function useSync() {
-  const client = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
-  return useMutation({
-    mutationFn: async () => SyncReport.parse(await unwrap(api.api.games.sync.$post())),
-    onSuccess: (report) => {
-      void client.invalidateQueries({ queryKey: queryKeys.gamesReview() });
-      void client.invalidateQueries({ queryKey: queryKeys.gamesPerformance() });
-      void client.invalidateQueries({ queryKey: queryKeys.practiceOverview() });
-      toast.show(syncMessage(report), { tone: report.errors.length ? 'danger' : 'success', duration: 6000 });
-    },
-    onError: (error) => {
-      const noUsername = error instanceof ApiError && error.status === 422;
-      toast.show(noUsername ? 'Add a Lichess or Chess.com username to sync your games.' : error.message, {
-        tone: 'danger',
-        action: noUsername ? { label: 'Open settings', onClick: () => navigate(routes.settings()) } : undefined,
-      });
-    },
-  });
+  const sync = useSyncGames();
+  const run = () =>
+    sync.mutate(undefined, {
+      onSuccess: (report) =>
+        toast.show(syncMessage(report), { tone: report.errors.length ? 'danger' : 'success', duration: 6000 }),
+      onError: (error) => {
+        const noUsername = error instanceof ApiError && error.status === 422;
+        toast.show(noUsername ? 'Add a Lichess or Chess.com username to sync your games.' : error.message, {
+          tone: 'danger',
+          action: noUsername ? { label: 'Open settings', onClick: () => navigate(routes.settings()) } : undefined,
+        });
+      },
+    });
+  return { isPending: sync.isPending, run };
 }

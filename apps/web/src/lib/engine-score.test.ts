@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatScore, whiteShare } from './engine-score';
+import { formatScore, recordableScore, whiteShare } from './engine-score';
 
 describe('formatScore', () => {
   it('should format centipawns as signed pawns', () => {
@@ -39,5 +39,15 @@ describe('whiteShare', () => {
       whiteShare({ mate: -0 }),
       whiteShare({ mate: 0 }),
     ]).toEqual([1, 0, 1, 0]);
+  });
+});
+
+describe('recordableScore', () => {
+  it('should prefer the mate score and skip an unknown score', () => {
+    expect([recordableScore({ cp: 30, mate: 2 }), recordableScore({ cp: 30 }), recordableScore({})]).toEqual([
+      { mate: 2 },
+      { cp: 30 },
+      undefined,
+    ]);
   });
 });

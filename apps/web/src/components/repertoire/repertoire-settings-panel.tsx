@@ -1,14 +1,19 @@
-import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { RepertoireOverview } from '@chessbook/domain/repertoire/repertoire-overview';
-import { api, unwrap } from '../../api/http';
+import type { RepertoirePatch } from '../../api/repertoires';
 import { routes } from '../../routes';
 import { useSettings } from '../../queries/settings';
 import { CoverageDepthPicker } from './coverage-depth-picker';
 import { plural } from '../../lib/repertoire-format';
 import { TextField } from '../ui/text-field';
-import { useInvalidateRepertoire } from '../../queries/repertoires';
+import { useImportFromStoredGames } from '../../queries/imports';
+import {
+  useDeleteRepertoire,
+  useRemoveAutofilled,
+  useTrimRepertoire,
+  useUpdateRepertoire,
+} from '../../queries/repertoires';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Card } from '../ui/panel';
@@ -25,59 +30,58 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
   const id = overview.id;
   const navigate = useNavigate();
   const toast = useToast();
-  const invalidate = useInvalidateRepertoire();
   const { settings } = useSettings();
   const [confirm, setConfirm] = useState<Confirm | undefined>(undefined);
 
-  const update = useMutation({
-    mutationFn: (patch: { name?: string; coverageThreshold?: number | null }) =>
-      unwrap(api.api.repertoires[':id'].$patch({ param: { id }, json: patch })),
-    onSuccess: () => {
-      void invalidate(id);
-      toast.show('Saved', { tone: 'success', duration: 1500 });
-    },
-    onError: (error) => toast.show(error.message, { tone: 'danger' }),
-  });
-  const importGames = useMutation({
-    mutationFn: () =>
-      unwrap(api.api.games['import-repertoire'].$post({ json: { repertoireId: id, source: 'all', minGames: 3 } })),
-    onSuccess: (delta) => {
-      void invalidate(id);
-      toast.show(
-        delta.added === 0
-          ? 'No new moves: sync your games first, or you already have them all'
-          : `Added ${plural(delta.added, 'move')} from your games`,
-        { tone: delta.added === 0 ? 'neutral' : 'success' },
-      );
-    },
-    onError: (error) => toast.show(error.message, { tone: 'danger' }),
-  });
-  const removeAutofilled = useMutation({
-    mutationFn: () => unwrap(api.api.repertoires[':id'].autofill.$delete({ param: { id } })),
-    onSuccess: (delta) => done(`Removed ${plural(delta.removed, 'move')}`),
-    onError: (error) => toast.show(error.message, { tone: 'danger' }),
-  });
-  const trim = useMutation({
-    mutationFn: (dryRun: boolean) => unwrap(api.api.repertoires[':id'].trim.$post({ param: { id }, json: { dryRun } })),
-    onError: (error) => toast.show(error.message, { tone: 'danger' }),
-  });
-  const remove = useMutation({
-    mutationFn: async () => {
-      const res = await api.api.repertoires[':id'].$delete({ param: { id } });
-      if (!res.ok) throw new Error('Could not delete the repertoire');
-    },
-    onSuccess: async () => {
-      await invalidate(id);
-      toast.show(`Deleted ${overview.name}`);
-      void navigate(routes.home());
-    },
-    onError: (error) => toast.show(error.message, { tone: 'danger' }),
-  });
+  const update = useUpdateRepertoire(id);
+  const importGames = useImportFromStoredGames(id);
+  const removeAutofilled = useRemoveAutofilled(id);
+  const trim = useTrimRepertoire(id);
+  const remove = useDeleteRepertoire(id);
+  const onError = (error: Error) => toast.show(error.message, { tone: 'danger' });
+
+  const save = (patch: RepertoirePatch) =>
+    update.mutate(patch, { onSuccess: () => toast.show('Saved', { tone: 'success', duration: 1500 }), onError });
+
+  const importFromGames = () =>
+    importGames.mutate(undefined, {
+      onSuccess: (delta) =>
+        toast.show(
+          delta.added === 0
+            ? 'No new moves: sync your games first, or you already have them all'
+            : `Added ${plural(delta.added, 'move')} from your games`,
+          { tone: delta.added === 0 ? 'neutral' : 'success' },
+        ),
+      onError,
+    });
 
   const done = (message: string) => {
     setConfirm(undefined);
-    void invalidate(id);
     toast.show(message, { tone: 'success' });
+  };
+
+  const confirmed = (kind: Confirm['kind']) => {
+    switch (kind) {
+      case 'delete':
+        return remove.mutate(undefined, {
+          onSuccess: () => {
+            toast.show(`Deleted ${overview.name}`);
+            void navigate(routes.home());
+          },
+          onError,
+        });
+      case 'remove-autofilled':
+        return removeAutofilled.mutate(undefined, {
+          onSuccess: (delta) => done(`Removed ${plural(delta.removed, 'move')}`),
+          onError,
+        });
+      case 'trim':
+        return trim.mutate(false, { onSuccess: (delta) => done(`Trimmed ${plural(delta.removed, 'move')}`), onError });
+      default: {
+        const never: never = kind;
+        return never;
+      }
+    }
   };
 
   const startTrim = () =>
@@ -86,6 +90,7 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
         delta.removed === 0
           ? toast.show('Nothing to trim: every move is still needed')
           : setConfirm({ kind: 'trim', count: delta.removed }),
+      onError,
     });
 
   return (
@@ -96,7 +101,7 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
           value={overview.name}
           maxLength={80}
           validate={(value) => (value.trim() ? undefined : 'Give it a name')}
-          onCommit={(name) => update.mutate({ name: name.trim() })}
+          onCommit={(name) => save({ name: name.trim() })}
         />
       </Card>
 
@@ -107,7 +112,7 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
         <CoverageDepthPicker
           value={overview.ownThreshold}
           globalThreshold={settings.coverageThreshold}
-          onChange={(threshold) => update.mutate({ coverageThreshold: threshold ?? null })}
+          onChange={(threshold) => save({ coverageThreshold: threshold ?? null })}
         />
       </Card>
 
@@ -121,7 +126,7 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
           title="Build from my games"
           description="Adds the moves you play most often in your synced games (at least 3 times)."
         >
-          <Button loading={importGames.isPending} onClick={() => importGames.mutate()}>
+          <Button loading={importGames.isPending} onClick={importFromGames}>
             Import from my games
           </Button>
         </SettingRow>
@@ -192,10 +197,7 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
               variant="danger"
               loading={remove.isPending || removeAutofilled.isPending || trim.isPending}
               onClick={() => {
-                if (confirm?.kind === 'delete') remove.mutate();
-                else if (confirm?.kind === 'remove-autofilled') removeAutofilled.mutate();
-                else if (confirm?.kind === 'trim')
-                  trim.mutate(false, { onSuccess: (delta) => done(`Trimmed ${plural(delta.removed, 'move')}`) });
+                if (confirm) confirmed(confirm.kind);
               }}
             >
               {confirm?.kind === 'delete'

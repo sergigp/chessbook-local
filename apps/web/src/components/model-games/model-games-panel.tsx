@@ -1,12 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { START_EPD } from '@chessbook/domain/chess/epd';
-import type { Line } from '@chessbook/domain/chess/line';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
-import { ModelGame } from '@chessbook/domain/explorer/model-game';
-import { api, unwrap } from '../../api/http';
-import { queryKeys } from '../../queries/query-keys';
+import type { ModelGame } from '@chessbook/domain/explorer/model-game';
+import { useModelGame, useModelGames } from '../../queries/model-games';
 import { useSettings } from '../../queries/settings';
 import { Chessboard } from '../board/chessboard';
 import { MoveList } from '../board/move-list';
@@ -39,12 +36,7 @@ export interface ModelGamesPanelProps {
  */
 export function ModelGamesPanel({ line, onClose, orientation = 'white', bare = false }: ModelGamesPanelProps) {
   const [openId, setOpenId] = useState<string | undefined>(undefined);
-  const lineParam = line.join(',');
-  const games = useQuery({
-    queryKey: queryKeys.modelGames(lineParam),
-    queryFn: async () =>
-      ModelGame.array().parse(await unwrap(api.api.positions['model-games'].$get({ query: { line: lineParam } }))),
-  });
+  const games = useModelGames(line);
   const open = games.data?.find((game) => game.id === openId);
 
   return (
@@ -159,14 +151,9 @@ function ModelGameViewer({
   readonly orientation: Side;
 }) {
   const { settings } = useSettings();
-  const detail = useQuery({
-    queryKey: queryKeys.modelGame(game.id),
-    queryFn: async () =>
-      ModelGame.parse(await unwrap(api.api.positions['model-games'][':id'].$get({ param: { id: game.id } }))),
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+  const detail = useModelGame(game.id);
   const parsed = useMemo(
-    () => (detail.data?.pgn ? modelGameMoves(detail.data.pgn, [...line] as Line) : undefined),
+    () => (detail.data?.pgn ? modelGameMoves(detail.data.pgn, line) : undefined),
     [detail.data, line],
   );
   const [ply, setPly] = useState<number | undefined>(undefined);

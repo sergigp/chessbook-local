@@ -1,57 +1,18 @@
 import { hc } from 'hono/client';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { AppType } from '@chessbook/server/app-type';
 
-/** Typed RPC client: `api.api.settings.$get()`. */
-export const api = hc<AppType>('/');
+/** Typed RPC client, used only by the endpoint functions of `api/`: its types are a claim, every response is parsed. */
+export const client = hc<AppType>('/');
 
-interface JsonResponse {
+/** What `http.ts` needs of a (typed hono) response. */
+export interface JsonResponse {
   readonly ok: boolean;
   readonly status: number;
   json(): Promise<unknown>;
 }
 
-/** JSON body of the 2xx variants of a typed hono response union. */
-export type SuccessBody<R extends JsonResponse> = Awaited<ReturnType<Extract<R, { ok: true }>['json']>>;
-
-/**
- * Throws `ApiError` on non-2xx with the server's `{error}` message; returns the parsed 2xx JSON, typed.
- *
- * @example const settings = await unwrap(api.api.settings.$get());
- */
-export async function unwrap<R extends JsonResponse>(response: Promise<R>): Promise<SuccessBody<R>> {
-  const res = await response;
-  if (!res.ok) {
-    throw new ApiError(errorMessage(await res.json().catch(() => ({})), res.status), res.status);
-  }
-  return (await res.json()) as SuccessBody<R>;
-}
-
-/**
- * Message of a non-2xx body: `{error: string}` from handlers, or the validator's
- * `{success: false, error: {name, message}}` whose `message` is a JSON list of Zod issues.
- */
-export function errorMessage(body: unknown, status: number): string {
-  const fallback = `Request failed (${status})`;
-  const error = (body as { error?: unknown } | null)?.error;
-  if (typeof error === 'string') return error;
-  const message = (error as { message?: unknown } | null | undefined)?.message;
-  if (typeof message !== 'string') return fallback;
-  try {
-    const issues = JSON.parse(message) as unknown;
-    if (Array.isArray(issues)) {
-      const texts = issues
-        .map((issue) => (issue as { message?: unknown } | null)?.message)
-        .filter((m) => typeof m === 'string');
-      if (texts.length > 0) return `Invalid request: ${texts.join('; ')}`;
-    }
-  } catch {
-    // not JSON: use the message as is
-  }
-  return message || fallback;
-}
-
-/** A non-2xx response; `status` lets callers tell 404 / 501 (route not implemented yet) apart. */
+/** A non-2xx response; `status` lets callers tell 404 / 422 / 5xx apart. */
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -63,14 +24,54 @@ export class ApiError extends Error {
 }
 
 /**
- * Untyped escape hatch for routes not yet in `AppType`: fetches JSON and validates it with a shared Zod schema.
+ * Throws `ApiError` on non-2xx with the server's `{error}` message; returns the 2xx body parsed with `schema`.
  *
- * @example fetchJson('/api/practice/overview', PracticeOverview)
+ * @example const settings = await parsed(client.api.settings.$get(), Settings);
  */
-export async function fetchJson<S extends z.ZodType>(url: string, schema: S, init?: RequestInit): Promise<z.output<S>> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    throw new ApiError(errorMessage(await res.json().catch(() => ({})), res.status), res.status);
-  }
+export async function parsed<S extends z.ZodType>(response: Promise<JsonResponse>, schema: S): Promise<z.output<S>> {
+  const res = await ensureOk(response);
   return schema.parse(await res.json());
+}
+
+/** Throws `ApiError` on non-2xx with the server's `{error}` message; for answers without a body (204). */
+export async function empty(response: Promise<JsonResponse>): Promise<void> {
+  await ensureOk(response);
+}
+
+/**
+ * Message of a non-2xx body: `{error: string}` from handlers, or the validator's
+ * `{success: false, error: {name, message}}` whose `message` is a JSON list of Zod issues.
+ */
+export function errorMessage(body: unknown, status: number): string {
+  const handlerError = ErrorBody.safeParse(body);
+  if (handlerError.success) return handlerError.data.error;
+  // TODO(server-dto): drop once every 400 body is `{error}`
+  const validatorError = ValidatorErrorBody.safeParse(body);
+  if (!validatorError.success) return `Request failed (${status})`;
+  const { message } = validatorError.data.error;
+  const issues = ZodIssues.safeParse(parseJson(message));
+  if (issues.success && issues.data.length > 0) {
+    return `Invalid request: ${issues.data.map((issue) => issue.message).join('; ')}`;
+  }
+  return message || `Request failed (${status})`;
+}
+
+const ErrorBody = z.object({ error: z.string() });
+
+const ValidatorErrorBody = z.object({ error: z.object({ message: z.string() }) });
+
+const ZodIssues = z.array(z.object({ message: z.string() }));
+
+async function ensureOk(response: Promise<JsonResponse>): Promise<JsonResponse> {
+  const res = await response;
+  if (!res.ok) throw new ApiError(errorMessage(await res.json().catch(() => undefined), res.status), res.status);
+  return res;
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
 }

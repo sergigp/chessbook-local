@@ -1,9 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { PracticeMode } from '@chessbook/domain/practice/practice-mode';
 import { Username, type AnimationSpeed, type PauseAfterMove } from '@chessbook/domain/settings/settings';
-import { api } from '../api/http';
 import { Breadcrumb } from '../components/breadcrumb';
+import { useResetPractice } from '../queries/practice';
 import { useSettings, useUpdateSettings } from '../queries/settings';
 import { CoverageDepthPicker } from '../components/repertoire/coverage-depth-picker';
 import { RadioList } from '../components/ui/radio-list';
@@ -55,22 +54,18 @@ export function SettingsScreen() {
   const { settings } = useSettings();
   const update = useUpdateSettings();
   const toast = useToast();
-  const client = useQueryClient();
   const [confirmReset, setConfirmReset] = useState(false);
   const save = (patch: Parameters<typeof update.mutate>[0]) =>
     update.mutate(patch, { onError: (error) => toast.show(error.message, { tone: 'danger' }) });
-  const reset = useMutation({
-    mutationFn: async () => {
-      const res = await api.api.practice.reset.$post();
-      if (!res.ok) throw new Error('Could not reset learning');
-    },
-    onSuccess: async () => {
-      setConfirmReset(false);
-      await client.invalidateQueries();
-      toast.show('Learning progress reset', { tone: 'success' });
-    },
-    onError: (error) => toast.show(error.message, { tone: 'danger' }),
-  });
+  const reset = useResetPractice();
+  const resetLearning = () =>
+    reset.mutate(undefined, {
+      onSuccess: () => {
+        setConfirmReset(false);
+        toast.show('Learning progress reset', { tone: 'success' });
+      },
+      onError: (error) => toast.show(error.message, { tone: 'danger' }),
+    });
 
   return (
     <div className={`${page.page} ${page.narrow}`}>
@@ -180,7 +175,7 @@ export function SettingsScreen() {
             <Button variant="ghost" onClick={() => setConfirmReset(false)}>
               Cancel
             </Button>
-            <Button variant="danger" loading={reset.isPending} onClick={() => reset.mutate()}>
+            <Button variant="danger" loading={reset.isPending} onClick={resetLearning}>
               Reset learning
             </Button>
           </>

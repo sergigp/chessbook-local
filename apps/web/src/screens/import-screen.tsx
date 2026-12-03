@@ -1,19 +1,19 @@
 import { isLichessStudyUrl } from '@chessbook/domain/repertoire/lichess-study-url';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type DragEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { api, ApiError, unwrap } from '../api/http';
+import type { GamesSource } from '../api/games';
+import { ApiError } from '../api/http';
 import { Breadcrumb } from '../components/breadcrumb';
-import { queryKeys } from '../queries/query-keys';
+import { useImportRepertoire, type ImportRequest } from '../queries/imports';
+import { useRepertoires } from '../queries/repertoires';
 import { routes } from '../routes';
 import { useSettings } from '../queries/settings';
 import { Button } from '../components/ui/button';
 import { Icon } from '../components/ui/icon';
 import { NumberStepper } from '../components/ui/number-stepper';
 import { Segmented } from '../components/ui/tabs';
-import { importFromGames, importPgn, importStudy, type GamesSource, type ImportOutcome } from '../api/import';
+import type { ImportOutcome } from '../lib/import-outcome';
 import styles from './import-screen.module.css';
-import { invalidateAfterImport } from '../queries/invalidate-after-import';
 import { noNewMovesExplanation } from '../lib/no-new-moves-explanation';
 
 type Source = 'pgn' | 'study' | 'games';
@@ -28,20 +28,13 @@ const SOURCES: readonly { readonly id: Source; readonly title: string; readonly 
 export function ImportScreen() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const client = useQueryClient();
-  const repertoires = useQuery({
-    queryKey: queryKeys.repertoires(),
-    queryFn: () => unwrap(api.api.repertoires.$get()),
-  });
+  const repertoires = useRepertoires();
   const repertoire = repertoires.data?.find((candidate) => candidate.id === id);
   const [source, setSource] = useState<Source>('pgn');
   const [phase, setPhase] = useState<'syncing' | 'building' | undefined>(undefined);
 
-  const run = useMutation({
-    mutationFn: (task: () => Promise<ImportOutcome>) => task(),
-    onSuccess: () => void invalidateAfterImport(client, id),
-    onSettled: () => setPhase(undefined),
-  });
+  const run = useImportRepertoire(id);
+  const start = (request: ImportRequest) => run.mutate(request, { onSettled: () => setPhase(undefined) });
 
   const name = repertoire?.name ?? 'Repertoire';
   return (
@@ -86,18 +79,16 @@ export function ImportScreen() {
             ))}
           </div>
           <section className={styles.form}>
-            {source === 'pgn' && (
-              <PgnForm pending={run.isPending} onSubmit={(pgn) => run.mutate(() => importPgn(id, pgn))} />
-            )}
+            {source === 'pgn' && <PgnForm pending={run.isPending} onSubmit={(pgn) => start({ kind: 'pgn', pgn })} />}
             {source === 'study' && (
-              <StudyForm pending={run.isPending} onSubmit={(url) => run.mutate(() => importStudy(id, url))} />
+              <StudyForm pending={run.isPending} onSubmit={(url) => start({ kind: 'study', studyUrl: url })} />
             )}
             {source === 'games' && (
               <GamesForm
                 pending={run.isPending}
                 phase={phase}
                 onSubmit={(gamesSource, minGames) =>
-                  run.mutate(() => importFromGames(id, gamesSource, minGames, setPhase))
+                  start({ kind: 'games', source: gamesSource, minGames, onPhase: setPhase })
                 }
               />
             )}

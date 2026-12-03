@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DEFAULT_SETTINGS, type Settings, type SettingsPatch } from '@chessbook/domain/settings/settings';
-import { api, unwrap } from '../api/http';
-import { queryKeys } from './query-keys';
+import { getSettings, updateSettings } from '../api/settings';
+
+export const settingsKeys = {
+  all: () => ['settings'] as const,
+};
 
 /**
  * Server settings. `settings` falls back to the defaults while loading, so boards and sounds never wait on it.
@@ -9,10 +12,7 @@ import { queryKeys } from './query-keys';
  * @example const { settings } = useSettings(); <Chessboard animation={settings.animation} … />
  */
 export function useSettings(): { settings: Settings; loaded: boolean } {
-  const query = useQuery({
-    queryKey: queryKeys.settings(),
-    queryFn: () => unwrap(api.api.settings.$get()),
-  });
+  const query = useQuery({ queryKey: settingsKeys.all(), queryFn: getSettings });
   return { settings: query.data ?? DEFAULT_SETTINGS, loaded: query.isSuccess };
 }
 
@@ -24,17 +24,17 @@ export function useSettings(): { settings: Settings; loaded: boolean } {
 export function useUpdateSettings() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (patch: SettingsPatch) => unwrap(api.api.settings.$patch({ json: patch })),
-    onMutate: async (patch) => {
-      await client.cancelQueries({ queryKey: queryKeys.settings() });
-      const previous = client.getQueryData<Settings>(queryKeys.settings());
-      if (previous) client.setQueryData<Settings>(queryKeys.settings(), applyPatch(previous, patch));
+    mutationFn: updateSettings,
+    onMutate: async (patch: SettingsPatch) => {
+      await client.cancelQueries({ queryKey: settingsKeys.all() });
+      const previous = client.getQueryData<Settings>(settingsKeys.all());
+      if (previous) client.setQueryData<Settings>(settingsKeys.all(), applyPatch(previous, patch));
       return { previous };
     },
     onError: (_error, _patch, context) => {
-      if (context?.previous) client.setQueryData(queryKeys.settings(), context.previous);
+      if (context?.previous) client.setQueryData(settingsKeys.all(), context.previous);
     },
-    onSuccess: (settings) => client.setQueryData(queryKeys.settings(), settings),
+    onSuccess: (settings) => client.setQueryData(settingsKeys.all(), settings),
   });
 }
 

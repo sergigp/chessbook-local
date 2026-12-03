@@ -1,7 +1,8 @@
 import { useState, type CSSProperties } from 'react';
 import type { RatingSystem } from '@chessbook/domain/settings/rating-system';
 import type { TimeControl } from '@chessbook/domain/settings/time-control';
-import { api, unwrap } from '../../api/http';
+import type { PlayerRatings } from '../../api/games';
+import { useDetectRatings } from '../../queries/games';
 import { Button } from '../ui/button';
 import { Segmented } from '../ui/tabs';
 import styles from '../ui/fields.module.css';
@@ -30,8 +31,6 @@ const TIME_CONTROLS: readonly { readonly id: TimeControl; readonly label: string
   { id: 'classical', label: 'Classical' },
 ];
 
-type DetectedRatings = Partial<Record<TimeControl, number>>;
-
 export interface RatingFieldsProps {
   readonly value: RatingValue;
   /** called on every committed change (slider release, segment click, detection) */
@@ -48,9 +47,13 @@ export interface RatingFieldsProps {
 export function RatingFields({ value, onChange, chesscomUsername }: RatingFieldsProps) {
   const [draft, setDraft] = useState(value.rating);
   const [synced, setSynced] = useState(value.rating);
-  const [detected, setDetected] = useState<DetectedRatings | undefined>(undefined);
-  const [detecting, setDetecting] = useState(false);
-  const [detectError, setDetectError] = useState<string | undefined>(undefined);
+  const detection = useDetectRatings();
+  const detected = detection.data;
+  const detectError = detection.error
+    ? detection.error.message
+    : detected && !preferredTimeControl(detected)
+      ? 'No rated games found on Chess.com.'
+      : undefined;
   if (synced !== value.rating) {
     setSynced(value.rating);
     setDraft(value.rating);
@@ -60,22 +63,14 @@ export function RatingFields({ value, onChange, chesscomUsername }: RatingFields
     if (draft !== value.rating) onChange({ rating: draft });
   };
 
-  const detect = async () => {
-    setDetecting(true);
-    setDetectError(undefined);
-    try {
-      const ratings = (await unwrap(api.api.games.ratings.$get({ query: { source: 'chesscom' } }))) as DetectedRatings;
-      const best = preferredTimeControl(ratings);
-      setDetected(ratings);
-      if (best)
-        onChange({ rating: clampRating(ratings[best] ?? value.rating), ratingSystem: 'chesscom', timeControl: best });
-      else setDetectError('No rated games found on Chess.com.');
-    } catch (error) {
-      setDetectError(error instanceof Error ? error.message : 'Could not reach Chess.com.');
-    } finally {
-      setDetecting(false);
-    }
-  };
+  const detect = () =>
+    detection.mutate('chesscom', {
+      onSuccess: (ratings) => {
+        const best = preferredTimeControl(ratings);
+        if (best)
+          onChange({ rating: clampRating(ratings[best] ?? value.rating), ratingSystem: 'chesscom', timeControl: best });
+      },
+    });
 
   return (
     <div className={styles.ratingFields}>
@@ -84,7 +79,7 @@ export function RatingFields({ value, onChange, chesscomUsername }: RatingFields
           {draft}
         </output>
         {chesscomUsername && (
-          <Button size="sm" variant="secondary" loading={detecting} onClick={() => void detect()}>
+          <Button size="sm" variant="secondary" loading={detection.isPending} onClick={detect}>
             Detect from Chess.com
           </Button>
         )}
@@ -155,7 +150,7 @@ export function RatingFields({ value, onChange, chesscomUsername }: RatingFields
 }
 
 /** The detected time control to use first (the chips let the user pick another): rapid, blitz, classical, bullet. */
-export function preferredTimeControl(ratings: DetectedRatings): TimeControl | undefined {
+export function preferredTimeControl(ratings: PlayerRatings): TimeControl | undefined {
   const order: TimeControl[] = ['rapid', 'blitz', 'classical', 'bullet'];
   return order.find((control) => ratings[control] !== undefined);
 }
