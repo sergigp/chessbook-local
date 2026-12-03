@@ -1,5 +1,8 @@
 import { INITIAL_FEN } from 'chessops/fen';
-import type { GameSource, ImportedGame, PlayerRatings } from './game-source';
+import { GameId } from '../../domain/games/game-id';
+import type { ImportedGame } from '../../domain/games/imported-game';
+import type { PlayerRatings } from '../../domain/games/player-ratings';
+import type { GameSource } from './game-source';
 
 export interface ChesscomGameSourceOptions {
   readonly baseUrl?: string | undefined;
@@ -87,7 +90,7 @@ function toImportedGame(game: ChesscomGame): ImportedGame | undefined {
   const standard = !game.initial_setup || game.initial_setup === INITIAL_FEN;
   if (game.rules !== 'chess' || !standard || !game.pgn) return undefined;
   return {
-    id: `chesscom:${game.url.split('/').at(-1)}`,
+    id: GameId.parse(`chesscom:${game.url.split('/').at(-1)}`),
     source: 'chesscom',
     url: game.url,
     playedAt: new Date(game.end_time * 1000).toISOString(),

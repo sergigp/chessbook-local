@@ -1,39 +1,30 @@
+import { z } from 'zod';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playUci } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import { totalGames } from '@chessbook/domain/explorer/results';
 import type { ExplorerPosition } from '../explorer/explorer-position';
+import { GapCandidate } from './gap-candidate';
+import { PositionIncidence } from './position-incidence';
 import { enabledOwnMoves, isOwnTurn, movesAt, type RepertoireGraph } from './repertoire-graph';
 
 /** Explorer answers known so far: a missing key is not looked up yet, `undefined` means unavailable. */
 export type ExplorerSnapshot = ReadonlyMap<Epd, ExplorerPosition | undefined>;
 
-export interface PositionIncidence {
-  /** probability of reaching the position, summed over every path */
-  readonly incidence: number;
-  /** highest-incidence path reaching it */
-  readonly line: Line;
-}
-
-export interface GapCandidate {
-  readonly epd: Epd;
-  readonly line: Line;
-  readonly incidence: number;
-}
-
 /** Incidence, gaps and coverage of a repertoire against band explorer data (PLAN §5.2). JSON-serialisable. */
-export interface RepertoireAnalysis {
+export const RepertoireAnalysis = z.object({
   /** every opponent-turn position reached had explorer data */
-  readonly complete: boolean;
+  complete: z.boolean(),
   /** 0..1, undefined when incomplete */
-  readonly coverage?: number | undefined;
-  readonly positions: Readonly<Record<string, PositionIncidence>>;
+  coverage: z.number().optional(),
+  positions: z.record(z.string(), PositionIncidence),
   /** incidence of each walked edge, keyed by `moveKey` */
-  readonly moveIncidence: Readonly<Record<string, number>>;
+  moveIncidence: z.record(z.string(), z.number()),
   /** biggest first */
-  readonly gaps: readonly GapCandidate[];
-}
+  gaps: z.array(GapCandidate),
+});
+export type RepertoireAnalysis = z.infer<typeof RepertoireAnalysis>;
 
 export interface AnalysisResult {
   readonly analysis: RepertoireAnalysis;

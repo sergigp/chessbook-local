@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { cardMastery, isDue, newSrsCard, retrievability, reviewSrsCard, type SrsCard, type SrsGrade } from './srs-card';
+import { cardMastery, isDue, newSrsCard, retrievability, reviewSrsCard, type SrsCard } from './srs-card';
+import type { SrsGrade } from './srs-grade';
 
 const START = new Date('2026-01-01T09:00:00.000Z');
 const HOUR_MS = 60 * 60 * 1000;

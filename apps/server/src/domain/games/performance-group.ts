@@ -1,7 +1,7 @@
 import type { Epd } from '@chessbook/domain/chess/epd';
 import type { PlayedMove } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
-import type { GameOutcome } from './game';
+import type { GameOutcome } from './game-outcome';
 
 /** A game reduced to the repertoire moves it followed. */
 export interface PerformanceEntry {

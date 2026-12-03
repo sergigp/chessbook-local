@@ -2,6 +2,7 @@ import { Result } from 'better-result';
 import { NoUsernameConfigured } from '../games/errors';
 import type { SyncReport } from '@chessbook/domain/games/sync-report';
 import type { Settings } from '@chessbook/domain/settings/settings';
+import type { GameId } from '../games/game-id';
 import { createGame, usernameFor, type Game } from '../games/game';
 import type { GameReviewer } from './game-reviewer';
 import type { GameSource } from '../../infrastructure/client/game-source';
@@ -61,7 +62,7 @@ async function syncSource(deps: GameSynchronizerDeps, source: GameSource, userna
   try {
     const latest = await deps.games.findLatest(source.name, username);
     const since = latest && new Date(latest.playedAt);
-    const isStored = async (id: string): Promise<boolean> => (await deps.games.findById(id)) !== undefined;
+    const isStored = async (id: GameId): Promise<boolean> => (await deps.games.findById(id)) !== undefined;
     const imported = await source.recentGames(username, { since, max: SYNC_MAX_GAMES, isStored });
     const fresh = await newGames(
       deps.games,

@@ -9,18 +9,14 @@ import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-mov
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import { ratingBandFor, type RatingBand } from '../explorer/rating-band';
 import { analysisVersion } from '../repertoire/analysis-version';
-import {
-  analyseRepertoire,
-  type GapCandidate,
-  type RepertoireAnalysis,
-  type ExplorerSnapshot,
-} from '../repertoire/repertoire-analysis';
+import { analyseRepertoire, type RepertoireAnalysis, type ExplorerSnapshot } from '../repertoire/repertoire-analysis';
 import { buildRepertoireGraph, type RepertoireGraph } from '../repertoire/repertoire-graph';
 import type { CoverageCacheRepository } from '../../infrastructure/repositories/sqlite-coverage-cache-repository';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import { settingsOrDefaults } from '../settings/stored-settings';
+import type { GapCandidate } from '../repertoire/gap-candidate';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';

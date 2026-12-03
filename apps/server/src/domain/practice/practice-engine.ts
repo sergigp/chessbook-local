@@ -9,7 +9,8 @@ import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-mov
 import { findGraphMove, mastery, moveIncidence, ownMoves, routeTo, type PracticeGraph } from './practice-graph';
 import type { PendingCard, PracticePrompt, PracticeState } from './practice-session';
 import type { ReviewOutcome } from './review-log';
-import { isDue, type SrsCard, type SrsGrade } from './srs-card';
+import { isDue, type SrsCard } from './srs-card';
+import type { SrsGrade } from './srs-grade';
 
 /** Uniform random number in [0, 1), injected so sessions are deterministic in tests. */
 export type RandomSource = () => number;

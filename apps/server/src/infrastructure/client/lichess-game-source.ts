@@ -1,4 +1,7 @@
-import type { GameSource, ImportedGame, PlayerRatings } from './game-source';
+import { GameId } from '../../domain/games/game-id';
+import type { ImportedGame } from '../../domain/games/imported-game';
+import type { PlayerRatings } from '../../domain/games/player-ratings';
+import type { GameSource } from './game-source';
 
 export interface LichessGameSourceOptions {
   /** personal API token (higher rate limits); never logged */
@@ -108,7 +111,7 @@ function toImportedGame(game: LichessGame): ImportedGame | undefined {
   const standard = game.variant === 'standard' && !game.initialFen;
   if (!standard || !game.pgn || NOT_PLAYED.has(game.status)) return undefined;
   return {
-    id: `lichess:${game.id}`,
+    id: GameId.parse(`lichess:${game.id}`),
     source: 'lichess',
     url: `https://lichess.org/${game.id}`,
     playedAt: new Date(game.lastMoveAt ?? game.createdAt).toISOString(),

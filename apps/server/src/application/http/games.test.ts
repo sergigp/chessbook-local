@@ -10,13 +10,15 @@ import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-mov
 import { DEFAULT_SETTINGS, type Settings } from '@chessbook/domain/settings/settings';
 import type { ExplorerPosition } from '../../domain/explorer/explorer-position';
 import type { Game } from '../../domain/games/game';
+import { GameId } from '../../domain/games/game-id';
 import { newSrsCard } from '../../domain/practice/srs-card';
 import { createGamePerformanceReporter } from '../../domain/services/game-performance-reporter';
 import { createGameRatingsDetector } from '../../domain/services/game-ratings-detector';
 import { createGameRepertoireImporter } from '../../domain/services/game-repertoire-importer';
 import { createGameReviewer } from '../../domain/services/game-reviewer';
 import { createGameSynchronizer } from '../../domain/services/game-synchronizer';
-import type { GameSource, ImportedGame } from '../../infrastructure/client/game-source';
+import type { ImportedGame } from '../../domain/games/imported-game';
+import type { GameSource } from '../../infrastructure/client/game-source';
 import { createLichessGameSource } from '../../infrastructure/client/lichess-game-source';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import { createSqliteGameRepository } from '../../infrastructure/repositories/sqlite-game-repository';
@@ -773,7 +775,7 @@ function importedGame(
 ): ImportedGame {
   const { sans = ['e4', 'e5'], ...rest } = overrides;
   return {
-    id: `${source}:${nativeId}`,
+    id: GameId.parse(`${source}:${nativeId}`),
     source,
     url: `https://example.com/${nativeId}`,
     playedAt: '2026-11-10T10:00:00.000Z',

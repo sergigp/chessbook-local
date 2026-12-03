@@ -1,12 +1,17 @@
 import type { GameSourceName } from '@chessbook/domain/games/game-source';
-import type { GameSource, ImportedGame, PlayerRatings } from '../client/game-source';
+import type { z } from 'zod';
+import { ImportedGame } from '../../domain/games/imported-game';
+import type { PlayerRatings } from '../../domain/games/player-ratings';
+import type { GameSource } from '../client/game-source';
 
+/** Serves `games` (parsed like a real source's answer, so plain ids are accepted) and `ratings`. */
 export function fakeGameSource(
   name: GameSourceName,
-  games: ImportedGame[] = [],
+  served: readonly z.input<typeof ImportedGame>[] = [],
   ratings?: PlayerRatings,
 ): GameSource & { requests: string[] } {
   const requests: string[] = [];
+  const games = served.map((game) => ImportedGame.parse(game));
   return {
     name,
     requests,

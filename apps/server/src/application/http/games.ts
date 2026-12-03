@@ -4,7 +4,7 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { GameSourceName } from '@chessbook/domain/games/game-source';
 import type { PlayerRatingsResponse } from '@chessbook/domain/games/player-ratings-response';
-import type { PlayerRatings } from '../../infrastructure/client/game-source';
+import type { PlayerRatings } from '../../domain/games/player-ratings';
 import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { NoUsernameConfigured, PlayerNotFound } from '../../domain/games/errors';
 import type { RepertoireNotFound } from '../../domain/repertoire/errors';
