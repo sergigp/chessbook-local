@@ -43,6 +43,7 @@ import { createSqliteReviewLogRepository } from './infrastructure/repositories/s
 import { createSqliteSettingsRepository } from './infrastructure/repositories/sqlite-settings-repository';
 import { createSqliteSrsCardRepository } from './infrastructure/repositories/sqlite-srs-card-repository';
 import type { OpeningBook } from './infrastructure/repositories/tsv-opening-book';
+import { createTimerBudget } from './infrastructure/shared/time-budget';
 import type { Clock } from './infrastructure/shared/clock';
 import type { Database } from './infrastructure/shared/database';
 import type { IdGenerator } from './infrastructure/shared/id-generator';
@@ -109,6 +110,7 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
     settings: settingsRepository,
     explorer,
   });
+  const networkBudget = createTimerBudget();
   const positions: PositionsRouterDeps = {
     reporter: createPositionReporter({
       repertoires: repertoireRepository,
@@ -118,12 +120,13 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
       explorer,
       evaluator,
       openings: openingBook,
+      budget: networkBudget,
       incidence: async (repertoire, epd) => (await coverage.analyse(repertoire)).analysis.positions[epd]?.incidence,
     }),
     evaluations: createEvaluationFinder(evaluator),
     evaluationRecorder: createEvaluationRecorder(evaluator),
-    plans: createPlanFinder({ explorer }),
-    modelGames: createModelGameFinder({ explorer }),
+    plans: createPlanFinder({ explorer, budget: networkBudget }),
+    modelGames: createModelGameFinder({ explorer, budget: networkBudget }),
   };
 
   const services: AppDeps = {

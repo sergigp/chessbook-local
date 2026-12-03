@@ -9,11 +9,12 @@ import type { IllegalLine } from '../repertoire/errors';
 import type { ExplorerClient, ExplorerLookupOptions } from '../../infrastructure/repositories/lichess-explorer-client';
 import { walkLine } from '../explorer/line-walk';
 import { derivePlans, mostPlayedMove, type PlanStep } from '../explorer/plan-derivation';
-import { NETWORK_BUDGET_MS, withinBudget } from '../shared/time-budget';
+import type { TimeBudget } from '../../infrastructure/shared/time-budget';
 
 export interface PlanFinderDeps {
   readonly explorer: ExplorerClient;
-  readonly networkBudgetMs?: number | undefined;
+  /** How long a request waits for the network before answering with what is cached. */
+  readonly budget: TimeBudget;
 }
 
 export interface PlansAnswer {
@@ -41,10 +42,7 @@ export function createPlanFinder(deps: PlanFinderDeps): PlanFinder {
     find: (line, side) =>
       Result.gen(async function* () {
         const walked = yield* walkLine(line);
-        const fetched = await withinBudget(
-          followMainLine(deps.explorer, walked.epd, {}),
-          deps.networkBudgetMs ?? NETWORK_BUDGET_MS,
-        );
+        const fetched = await deps.budget.within(followMainLine(deps.explorer, walked.epd, {}));
         const steps = fetched ?? (await followMainLine(deps.explorer, walked.epd, { cacheOnly: true }));
         return Result.ok({ plans: derivePlans(steps, side), pending: fetched === undefined });
       }),

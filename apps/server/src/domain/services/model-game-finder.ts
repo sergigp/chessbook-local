@@ -6,11 +6,12 @@ import type { IllegalLine } from '../repertoire/errors';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import { walkLine } from '../explorer/line-walk';
 import { modelGameFromPgn, modelGameFromTopGame } from '../explorer/model-game-mapping';
-import { NETWORK_BUDGET_MS, withinBudget } from '../shared/time-budget';
+import type { TimeBudget } from '../../infrastructure/shared/time-budget';
 
 export interface ModelGameFinderDeps {
   readonly explorer: ExplorerClient;
-  readonly networkBudgetMs?: number | undefined;
+  /** How long a request waits for the network before answering with what is cached. */
+  readonly budget: TimeBudget;
 }
 
 export interface ModelGameFinder {
@@ -24,18 +25,17 @@ export interface ModelGameFinder {
 }
 
 export function createModelGameFinder(deps: ModelGameFinderDeps): ModelGameFinder {
-  const budget = deps.networkBudgetMs ?? NETWORK_BUDGET_MS;
   return {
     list: (line) =>
       Result.gen(async function* () {
         const walked = yield* walkLine(line);
         const masters =
-          (await withinBudget(deps.explorer.masters(walked.epd), budget)) ??
+          (await deps.budget.within(deps.explorer.masters(walked.epd))) ??
           (await deps.explorer.masters(walked.epd, { cacheOnly: true }));
         return Result.ok((masters?.topGames ?? []).map(modelGameFromTopGame));
       }),
     find: async (id) => {
-      const pgn = await withinBudget(deps.explorer.masterGamePgn(id), budget);
+      const pgn = await deps.budget.within(deps.explorer.masterGamePgn(id));
       if (pgn === null) return Result.err(new ModelGameNotFound({ id, message: 'Model game not found' }));
       if (pgn === undefined) return Result.err(new ModelGameUnavailable({ id, message: 'Model game is unavailable' }));
       return Result.ok(modelGameFromPgn(id, pgn));

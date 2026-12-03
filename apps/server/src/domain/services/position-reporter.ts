@@ -25,7 +25,7 @@ import { sortCandidates } from '../explorer/candidate-order';
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import { walkLine, type WalkedLine } from '../explorer/line-walk';
 import { ratingBandFor } from '../explorer/rating-band';
-import { NETWORK_BUDGET_MS, withinBudget } from '../shared/time-budget';
+import type { TimeBudget } from '../../infrastructure/shared/time-budget';
 import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export type PositionReportError = RepertoireNotFound | IllegalLine;
@@ -38,7 +38,8 @@ export interface PositionReporterDeps {
   readonly explorer: ExplorerClient;
   readonly evaluator: Evaluator;
   readonly openings: OpeningBook;
-  readonly networkBudgetMs?: number | undefined;
+  /** How long a request waits for the network before answering with what is cached. */
+  readonly budget: TimeBudget;
   /** Probability of reaching `epd` within the repertoire (coverage analysis), when known. */
   readonly incidence?: ((repertoire: Repertoire, epd: Epd) => Promise<number | undefined>) | undefined;
 }
@@ -130,13 +131,12 @@ async function loadSources(deps: PositionReporterDeps, epd: Epd): Promise<Positi
   ] as const);
   const fetched = cached.every((value) => value !== undefined)
     ? cached
-    : await withinBudget(
+    : await deps.budget.within(
         Promise.all([
           cached[0] ?? deps.explorer.lichess(epd, band),
           cached[1] ?? deps.explorer.masters(epd),
           cached[2] ?? deps.evaluator.evaluate(epd),
         ] as const),
-        deps.networkBudgetMs ?? NETWORK_BUDGET_MS,
       );
   const [lichess, masters, evaluation] = fetched ?? cached;
   const missing = (

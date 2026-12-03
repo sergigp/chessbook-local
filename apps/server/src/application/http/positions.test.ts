@@ -1,3 +1,4 @@
+import { settledOnlyBudget } from '../../infrastructure/testing/fake-time-budget';
 import { describe, expect, it } from 'vitest';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
@@ -818,13 +819,13 @@ function createRouter(deps: {
       explorer: deps.explorer,
       evaluator: deps.evaluator,
       openings: deps.openings,
-      networkBudgetMs: 50,
+      budget: settledOnlyBudget(),
       incidence: deps.incidence,
     }),
     evaluations: createEvaluationFinder(deps.evaluator),
     evaluationRecorder: createEvaluationRecorder(deps.evaluator),
-    plans: createPlanFinder({ explorer: deps.explorer, networkBudgetMs: 50 }),
-    modelGames: createModelGameFinder({ explorer: deps.explorer, networkBudgetMs: 50 }),
+    plans: createPlanFinder({ explorer: deps.explorer, budget: settledOnlyBudget() }),
+    modelGames: createModelGameFinder({ explorer: deps.explorer, budget: settledOnlyBudget() }),
   });
 }
 
