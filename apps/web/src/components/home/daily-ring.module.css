@@ -1,0 +1,54 @@
+.ring {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--panel-hover);
+  stroke-width: 7;
+}
+
+.ringFill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 600ms var(--ease);
+}
+
+.ring[data-complete] .ringFill {
+  stroke: var(--success);
+}
+
+.ringLabel {
+  position: absolute;
+  top: 0;
+  height: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.ringLabel strong {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ringCaption {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-weight: 550;
+}

@@ -1,0 +1,188 @@
+/* The root fills its parent; the square inside is the largest square that fits (container query units). */
+.root {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.square {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+}
+
+.board {
+  width: 100%;
+  height: 100%;
+}
+
+/* squares: a 2×2 conic tile repeated 4×4 — top-left (a8 / h1) is light in both orientations */
+.board :global(cg-board) {
+  background: conic-gradient(
+      var(--board-dark) 0 90deg,
+      var(--board-light) 90deg 180deg,
+      var(--board-dark) 180deg 270deg,
+      var(--board-light) 270deg
+    )
+    0 0 / 25% 25%;
+}
+
+.board :global(cg-board square.last-move) {
+  background-color: var(--board-last-move);
+}
+
+.board :global(cg-board square.move-dest) {
+  background: radial-gradient(var(--board-dest) 19%, transparent 20%);
+}
+
+.board :global(cg-board square.oc.move-dest) {
+  background: radial-gradient(transparent 0 79%, var(--board-dest) 80%);
+}
+
+.board :global(cg-board square.move-dest:hover),
+.board :global(cg-board square.move-dest.hover) {
+  background: rgb(26 38 16 / 22%);
+}
+
+.board :global(cg-board square.selected) {
+  background-color: rgb(246 222 92 / 55%);
+}
+
+.board :global(cg-board square.check) {
+  background: radial-gradient(ellipse at center, var(--board-check) 0%, var(--danger-border) 45%, transparent 72%);
+}
+
+.board :global(cg-board square.wrong) {
+  background-color: var(--board-wrong);
+  animation: wrong-flash 500ms ease-out;
+}
+
+@keyframes wrong-flash {
+  0% {
+    background-color: rgb(229 83 75 / 0%);
+  }
+  25% {
+    background-color: rgb(229 83 75 / 85%);
+  }
+  100% {
+    background-color: var(--board-wrong);
+  }
+}
+
+.board :global(piece.dragging) {
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 35%));
+}
+
+/* coordinates: rank numbers top-left of the edge file, file letters bottom-right of the edge rank */
+.board :global(coords) {
+  font-family: var(--font-body);
+  font-size: clamp(8px, 1.9cqmin, 12px);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.board :global(coords.ranks) {
+  left: 0;
+  top: 0;
+  width: 12.5%;
+  height: 100%;
+}
+
+.board :global(coords.ranks coord) {
+  transform: none;
+  padding: 3px 0 0 var(--space-4);
+}
+
+.board :global(coords.files) {
+  left: 0;
+  bottom: 0;
+  height: 12.5%;
+  align-items: flex-end;
+}
+
+.board :global(coords.files coord) {
+  text-align: right;
+  padding: 0 var(--space-4) var(--space-2) 0;
+  text-transform: lowercase;
+}
+
+/* chessground tags each coordinate with the colour of the square it sits on */
+.board :global(coords coord.coord-dark) {
+  color: var(--board-coord-on-dark);
+}
+
+.board :global(coords coord.coord-light) {
+  color: var(--board-coord-on-light);
+}
+
+.board :global(.cg-shapes) {
+  opacity: 0.8;
+}
+
+/* promotion picker */
+.promotion[data-edge='top'] {
+  top: 0;
+}
+
+.promotion[data-edge='bottom'] {
+  bottom: 0;
+  flex-direction: column-reverse;
+}
+
+.promotionBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgb(10 10 12 / 45%);
+  backdrop-filter: blur(1px);
+}
+
+.promotion {
+  position: absolute;
+  width: 12.5%;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-raised);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+}
+
+.promotion .promotionChoice {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.promotion .promotionChoice:hover {
+  background: var(--accent-soft);
+}
+
+.pieceSlot {
+  position: absolute;
+  inset: 0;
+}
+
+.promotion .promotionChoice :global(piece) {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+  transform: none;
+  transition: transform var(--duration-fast) var(--ease);
+}
+
+.promotion .promotionChoice:hover :global(piece) {
+  transform: scale(1.08);
+}

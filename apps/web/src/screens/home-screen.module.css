@@ -1,0 +1,247 @@
+/* ---------- hero: today's practice, on a fading board ---------- */
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-32);
+  padding: var(--space-32) 34px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 45%;
+  z-index: -1;
+  background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 / 56px 56px;
+  opacity: 0.16;
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.heroTitle {
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.heroDetail {
+  color: var(--text-muted);
+  max-width: 46ch;
+}
+
+.heroActions {
+  margin-top: var(--space-14);
+  display: flex;
+  gap: var(--space-10);
+}
+
+.heroButton,
+.heroSecondary {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: var(--radius-lg);
+  font-weight: 650;
+  font-size: var(--text-base);
+  text-decoration: none;
+  transition:
+    background var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+
+.heroButton {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 6px 20px var(--accent-glow);
+}
+
+.heroButton:hover {
+  background: var(--accent-strong);
+  transform: translateY(-1px);
+}
+
+.heroSecondary {
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+}
+
+.heroSecondary:hover {
+  background: var(--panel-hover);
+}
+
+.heroStats {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-16) 22px;
+  border-radius: var(--radius-lg);
+  background: var(--glass);
+  backdrop-filter: blur(6px);
+}
+
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.streak[data-active] {
+  color: var(--accent-strong);
+}
+
+.streak strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- repertoire cards ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-14);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    background var(--duration-fast) var(--ease);
+}
+
+a.card:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-raised);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+}
+
+.cardName {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cardName h3 {
+  font-size: var(--text-lg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.addCard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: 150px;
+  border-radius: var(--radius-lg);
+  border: 1.5px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addCard:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.addForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: min(380px, 80vw);
+}
+
+/* ---------- game review ---------- */
+
+.reviewCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  padding: var(--space-16) 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  text-decoration: none;
+}
+
+.reviewCard:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-raised);
+}
+
+.reviewIcon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.reviewText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.reviewTitle {
+  font-weight: 600;
+}
+
+.reviewChevron {
+  color: var(--text-faint);
+}
+
+@media (width < 720px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 22px;
+  }
+
+  .heroTitle {
+    font-size: 26px;
+  }
+
+  .heroStats {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}

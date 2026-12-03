@@ -1,0 +1,40 @@
+.under {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.candidateTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.share {
+  width: 34px;
+  text-align: right;
+}
+
+.results {
+  width: 120px;
+}
