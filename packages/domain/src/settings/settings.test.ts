@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, Settings, SettingsPatch, Username } from './settings';
+import { DEFAULT_SETTINGS, Settings } from './settings';
 
 describe('Settings', () => {
   it('should accept the defaults, with sound on', () => {
@@ -24,28 +24,5 @@ describe('Settings', () => {
     ['an unknown rating system', { ratingSystem: 'elo' }],
   ])('should reject %s', (_, overrides) => {
     expect(Settings.safeParse({ ...DEFAULT_SETTINGS, ...overrides }).success).toEqual(false);
-  });
-});
-
-describe('Username', () => {
-  it('should trim a username', () => {
-    expect(Username.safeParse('  hero_1-2 ')).toEqual({ success: true, data: 'hero_1-2' });
-  });
-
-  it.each(['a', 'my name', 'x'.repeat(41), 'héro'])('should reject %s', (value) => {
-    expect(Username.safeParse(value).success).toEqual(false);
-  });
-
-  it('should explain an invalid character', () => {
-    expect(Username.safeParse('my name').error?.issues.map((issue) => issue.message)).toEqual(['Invalid username']);
-  });
-});
-
-describe('SettingsPatch', () => {
-  it('should clear a username with null', () => {
-    expect(SettingsPatch.safeParse({ lichessUsername: null })).toEqual({
-      success: true,
-      data: { lichessUsername: null },
-    });
   });
 });

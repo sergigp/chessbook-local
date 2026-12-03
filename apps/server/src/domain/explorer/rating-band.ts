@@ -1,11 +1,13 @@
+import { z } from 'zod';
 import type { Settings } from '@chessbook/domain/settings/settings';
 
 /** Lichess explorer filter derived from the user's rating. `key` identifies it in caches. */
-export interface RatingBand {
-  readonly ratings: readonly number[];
-  readonly speeds: readonly string[];
-  readonly key: string;
-}
+export const RatingBand = z.object({
+  ratings: z.array(z.number().int()).readonly(),
+  speeds: z.array(z.string()).readonly(),
+  key: z.string(),
+});
+export type RatingBand = z.infer<typeof RatingBand>;
 
 const BUCKETS = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500] as const;
 

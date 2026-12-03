@@ -5,6 +5,7 @@ import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { sql } from 'kysely';
 import type { Database } from '../shared/database';
 import type { DatabaseSchema } from '../shared/database-schema';
+import { chunks } from '../shared/chunks';
 
 export interface RepertoireMoveRepository {
   /** Every move of a repertoire, ordered by creation. */
@@ -13,7 +14,7 @@ export interface RepertoireMoveRepository {
   find(repertoireId: RepertoireId, epd: Epd, uci: Uci): Promise<RepertoireMove | undefined>;
   insert(moves: readonly RepertoireMove[]): Promise<void>;
   save(move: RepertoireMove): Promise<void>;
-  /** Deletes the moves together with their notes (cards and reviews cascade). */
+  /** Deletes the moves (their cards and reviews cascade; notes are kept). */
   delete(ids: readonly string[]): Promise<void>;
 }
 
@@ -48,19 +49,6 @@ export function createSqliteRepertoireMoveRepository(db: Database): RepertoireMo
     },
     delete: async (ids) => {
       for (const chunk of chunks([...ids], 500)) {
-        await db
-          .deleteFrom('note')
-          .where(({ exists, selectFrom }) =>
-            exists(
-              selectFrom('repertoire_move')
-                .select('repertoire_move.id')
-                .whereRef('repertoire_move.repertoire_id', '=', 'note.repertoire_id')
-                .whereRef('repertoire_move.epd', '=', 'note.epd')
-                .whereRef('repertoire_move.uci', '=', 'note.uci')
-                .where('repertoire_move.id', 'in', chunk),
-            ),
-          )
-          .execute();
         await db.deleteFrom('repertoire_move').where('id', 'in', chunk).execute();
       }
     },
@@ -95,10 +83,4 @@ function toRow(move: RepertoireMove): DatabaseSchema['repertoire_move'] {
     disabled: move.disabled ? 1 : 0,
     created_at: move.createdAt,
   };
-}
-
-function chunks<T>(items: readonly T[], size: number): T[][] {
-  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
-    items.slice(index * size, (index + 1) * size),
-  );
 }

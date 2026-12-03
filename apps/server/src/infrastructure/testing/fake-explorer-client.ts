@@ -29,7 +29,11 @@ export function fakeExplorerClient(
     prefetched,
     lichess: async (epd) => lichess.get(epd),
     masters: async (epd) => masters.get(epd),
-    masterGamePgn: async (id) => (seed.unavailableMasterGames?.includes(id) ? undefined : (pgns.get(id) ?? null)),
+    masterGamePgn: async (id) => {
+      if (seed.unavailableMasterGames?.includes(id)) return undefined;
+      const pgn = pgns.get(id);
+      return pgn === undefined ? { kind: 'unknown' } : { kind: 'found', pgn };
+    },
     prefetch: (requests) => {
       prefetched.push(...requests);
     },

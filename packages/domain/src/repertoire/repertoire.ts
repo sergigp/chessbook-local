@@ -17,6 +17,9 @@ export function withName(repertoire: Repertoire, name: RepertoireName): Repertoi
   return { ...repertoire, name };
 }
 
-export function withCoverageThreshold(repertoire: Repertoire, coverageThreshold: number | undefined): Repertoire {
+export function withCoverageThreshold(
+  repertoire: Repertoire,
+  coverageThreshold: CoverageThreshold | undefined,
+): Repertoire {
   return { ...repertoire, coverageThreshold };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import type { Epd } from '@chessbook/domain/chess/epd';
 import type { San } from '@chessbook/domain/chess/san';
 import type { Uci } from '@chessbook/domain/chess/uci';
@@ -55,7 +56,7 @@ describe('analysisVersion', () => {
 
 function move(id: string, uci: string): RepertoireMove {
   return {
-    id,
+    id: RepertoireMoveId.parse(id),
     repertoireId: 'r-1' as RepertoireId,
     epd: 'start' as Epd,
     uci: uci as Uci,

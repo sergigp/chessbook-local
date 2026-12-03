@@ -1,19 +1,18 @@
-import { Side } from '@chessbook/domain/chess/side';
-import { Uci } from '@chessbook/domain/chess/uci';
-import { GameSourceName } from '@chessbook/domain/games/game-source';
-import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
-import type { DeviationKind, Game, GameResult, GameReview } from '../../domain/games/game';
+import type { GameSourceName } from '@chessbook/domain/games/game-source';
+import { Game } from '../../domain/games/game';
+import type { GameId } from '../../domain/games/game-id';
 import type { Database } from '../shared/database';
 import type { DatabaseSchema } from '../shared/database-schema';
+import { chunks } from '../shared/chunks';
 
 export interface GameRepository {
   /** Every stored game, newest first. */
   list(): Promise<Game[]>;
-  findById(id: string): Promise<Game | undefined>;
+  findById(id: GameId): Promise<Game | undefined>;
   /** Most recently played game of a source played by `username` (case-insensitive). */
   findLatest(source: GameSourceName, username: string): Promise<Game | undefined>;
-  /** Stores the games whose id is not stored yet (others are left unchanged); resolves to how many were stored. */
-  insert(games: readonly Game[]): Promise<number>;
+  /** Stores new games; a game whose id is already stored is left unchanged. */
+  insert(games: readonly Game[]): Promise<void>;
   save(game: Game): Promise<void>;
 }
 
@@ -34,16 +33,13 @@ export function createSqliteGameRepository(db: Database): GameRepository {
       return row && toGame(row);
     },
     insert: async (games) => {
-      let inserted = 0;
-      for (const game of games) {
-        const result = await db
+      for (const chunk of chunks(games.map(toRow), 50)) {
+        await db
           .insertInto('game')
-          .values(toRow(game))
+          .values(chunk)
           .onConflict((conflict) => conflict.column('id').doNothing())
-          .executeTakeFirst();
-        inserted += Number(result.numInsertedOrUpdatedRows ?? 0n);
+          .execute();
       }
-      return inserted;
     },
     save: async (game) => {
       await db.updateTable('game').set(toRow(game)).where('id', '=', game.id).execute();
@@ -52,30 +48,30 @@ export function createSqliteGameRepository(db: Database): GameRepository {
 }
 
 function toGame(row: DatabaseSchema['game']): Game {
-  return {
+  return Game.parse({
     id: row.id,
-    source: GameSourceName.parse(row.source),
+    source: row.source,
     url: row.url,
     playedAt: row.played_at,
-    mySide: Side.parse(row.my_side),
+    mySide: row.my_side,
     white: row.white,
     black: row.black,
     whiteRating: row.white_rating ?? undefined,
     blackRating: row.black_rating ?? undefined,
-    result: row.result as GameResult,
+    result: row.result,
     timeClass: row.time_class,
     pgn: row.pgn,
-    review: toReview(row),
-  };
+    review: reviewOf(row),
+  });
 }
 
-function toReview(row: DatabaseSchema['game']): GameReview | undefined {
+function reviewOf(row: DatabaseSchema['game']) {
   if (row.repertoire_id === null || row.deviation_kind === null) return undefined;
   return {
-    repertoireId: RepertoireId.parse(row.repertoire_id),
-    kind: row.deviation_kind as DeviationKind,
+    repertoireId: row.repertoire_id,
+    kind: row.deviation_kind,
     ply: row.deviation_ply ?? undefined,
-    expectedUci: row.expected_uci === null ? undefined : Uci.parse(row.expected_uci),
+    expectedUci: row.expected_uci ?? undefined,
   };
 }
 

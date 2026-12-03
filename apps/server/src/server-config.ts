@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { LICHESS_URL } from './infrastructure/repositories/cloud-eval-evaluator';
+import { LICHESS_URL } from './infrastructure/repositories/lichess-cloud-eval-client';
 import { LICHESS_EXPLORER_URL } from './infrastructure/repositories/lichess-explorer-client';
 
 /** Environment variables as `process.env` holds them. */

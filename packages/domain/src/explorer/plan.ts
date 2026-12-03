@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-export const Square = z.string().regex(/^[a-h][1-8]$/);
+import { Square } from './square';
 
 export const Plan = z.object({
   from: Square,

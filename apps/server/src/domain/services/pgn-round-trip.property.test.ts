@@ -1,5 +1,7 @@
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
+import fc from 'fast-check';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import type { Note } from '@chessbook/domain/repertoire/note';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
@@ -47,7 +49,9 @@ describe('pgn export and import round trip', () => {
           await moves.insert(stored);
           const storedNotes = stored.flatMap((move, index): Note[] => {
             const words = noteWords[index % noteWords.length];
-            return words ? [{ repertoireId: source.id, epd: move.epd, uci: move.uci, text: words.join(' ') }] : [];
+            return words
+              ? [{ repertoireId: source.id, epd: move.epd, uci: move.uci, text: NoteText.parse(words.join(' ')) }]
+              : [];
           });
           for (const note of storedNotes) await notes.save(note);
           const exporter = createPgnExporter({ repertoires, moves, notes });
@@ -72,7 +76,7 @@ describe('pgn export and import round trip', () => {
           expect((await notes.listByRepertoire(target.id)).map(noteShape).toSorted()).toEqual(
             storedNotes
               .filter((note) => expectedKeys.has(`${note.epd}|${note.uci}`))
-              .map((note) => ({ ...note, text: asPgnComment(note.text) }))
+              .map((note) => ({ ...note, text: NoteText.parse(asPgnComment(note.text)) }))
               .filter((note) => note.text !== '')
               .map(noteShape)
               .toSorted(),
@@ -86,7 +90,7 @@ describe('pgn export and import round trip', () => {
 });
 
 function repertoire(id: string, side: Repertoire['side']): Repertoire {
-  return { id: id as RepertoireId, name: `Round trip ${id}`, side, createdAt: NOW };
+  return { id: id as RepertoireId, name: RepertoireName.parse(`Round trip ${id}`), side, createdAt: NOW };
 }
 
 /** Enabled moves reachable from the start through enabled moves: what an export can contain. */

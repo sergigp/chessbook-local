@@ -1,62 +1,54 @@
-import { Result } from 'better-result';
-import { Username, type Settings, type SettingsPatch } from '@chessbook/domain/settings/settings';
+import type { Settings } from '@chessbook/domain/settings/settings';
+import type { Username } from '@chessbook/domain/settings/username';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
+import type { Transactor } from '../../infrastructure/shared/transactor';
+import { applySettingsUpdate, type SettingsUpdate } from '../settings/settings-update';
+import { settingsOrDefaults } from '../settings/stored-settings';
+
+export interface UsernameSeeds {
+  readonly chesscomUsername?: Username | undefined;
+  readonly lichessUsername?: Username | undefined;
+}
+
+const USERNAME_FIELDS = ['chesscomUsername', 'lichessUsername'] as const;
 
 export interface SettingsManager {
   get(): Promise<Settings>;
-  /** Applies a partial update; a `null` username clears it. */
-  update(patch: SettingsPatch): Promise<Result<Settings, never>>;
+  /** Applies a partial update; concurrent updates each see the previous one, so no field is lost. */
+  update(update: SettingsUpdate): Promise<Settings>;
   /**
-   * Fills missing usernames from the given defaults (e.g. environment variables) while onboarding is not finished.
-   * Values that are not valid usernames are ignored and returned in `ignored`; valid ones are trimmed.
+   * Fills missing usernames from the given seeds (e.g. environment variables) while onboarding is not finished, so a
+   * username the user cleared later is not brought back.
    */
-  seedUsernames(defaults: UsernameDefaults): Promise<{ ignored: (keyof UsernameDefaults)[] }>;
+  seedUsernames(seeds: UsernameSeeds): Promise<void>;
 }
 
-export interface UsernameDefaults {
-  chesscomUsername?: string;
-  lichessUsername?: string;
-}
-
-export function createSettingsManager(repository: SettingsRepository): SettingsManager {
-  // Updates read, merge and save across awaits: run them one at a time so concurrent patches don't overwrite each other.
-  let queue: Promise<unknown> = Promise.resolve();
+export function createSettingsManager(deps: {
+  readonly settings: SettingsRepository;
+  readonly transactor: Transactor;
+}): SettingsManager {
   return {
-    get: () => repository.get(),
-    update: (patch) => {
-      const next = queue.then(async () => {
-        const settings = applyPatch(await repository.get(), patch);
-        await repository.save(settings);
-        return Result.ok(settings);
-      });
-      queue = next.catch(() => undefined);
-      return next;
-    },
-    seedUsernames: async (defaults) => {
-      const current = await repository.get();
-      // Only before onboarding, so a username the user cleared later is not brought back.
-      if (current.onboarded) return { ignored: [] };
-      const ignored: (keyof UsernameDefaults)[] = [];
-      const patch: SettingsPatch = {};
-      for (const key of ['chesscomUsername', 'lichessUsername'] as const) {
-        const value = defaults[key];
-        if (current[key] !== undefined || value === undefined || value === '') continue;
-        const parsed = Username.safeParse(value);
-        if (parsed.success) patch[key] = parsed.data;
-        else ignored.push(key);
-      }
-      if (Object.keys(patch).length > 0) await repository.save(applyPatch(current, patch));
-      return { ignored };
-    },
+    get: async () => settingsOrDefaults(await deps.settings.get()),
+    // Read and save in one transaction, so a concurrent update waits and merges over this one's result.
+    update: (update) =>
+      deps.transactor.run(async (trx) => {
+        const settings = applySettingsUpdate(settingsOrDefaults(await trx.settings.get()), update);
+        await trx.settings.save(settings);
+        return settings;
+      }),
+    seedUsernames: (seeds) =>
+      deps.transactor.run(async (trx) => {
+        const current = settingsOrDefaults(await trx.settings.get());
+        if (current.onboarded) return;
+        const missing = missingUsernames(current, seeds);
+        if (Object.keys(missing).length > 0) await trx.settings.save({ ...current, ...missing });
+      }),
   };
 }
 
-function applyPatch(settings: Settings, patch: SettingsPatch): Settings {
-  const { lichessUsername, chesscomUsername, ...rest } = patch;
-  return {
-    ...settings,
-    ...rest,
-    lichessUsername: lichessUsername === undefined ? settings.lichessUsername : (lichessUsername ?? undefined),
-    chesscomUsername: chesscomUsername === undefined ? settings.chesscomUsername : (chesscomUsername ?? undefined),
-  };
+function missingUsernames(current: Settings, seeds: UsernameSeeds): UsernameSeeds {
+  return USERNAME_FIELDS.reduce<UsernameSeeds>((missing, field) => {
+    const seed = seeds[field];
+    return current[field] === undefined && seed !== undefined ? { ...missing, [field]: seed } : missing;
+  }, {});
 }

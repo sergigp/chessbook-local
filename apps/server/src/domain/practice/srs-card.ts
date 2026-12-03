@@ -1,29 +1,30 @@
-import { createEmptyCard, fsrs, Rating, type Card, type Grade, type State } from 'ts-fsrs';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { z } from 'zod';
+import type { SrsGrade } from './srs-grade';
+import { createEmptyCard, fsrs, Rating, type Card, type Grade, State } from 'ts-fsrs';
 
 /** Spaced-repetition state of one own repertoire move. A move without a stored card is new and due now. */
-export interface SrsCard {
-  readonly moveId: string;
+export const SrsCard = z.object({
+  moveId: RepertoireMoveId,
   /** ts-fsrs State: 0 New, 1 Learning, 2 Review, 3 Relearning */
-  readonly state: number;
-  readonly stability: number;
-  readonly difficulty: number;
-  readonly dueAt: string;
-  readonly lastReviewAt?: string | undefined;
-  readonly reps: number;
-  readonly lapses: number;
-  readonly learningSteps: number;
-  readonly scheduledDays: number;
-}
-
-/** How well a move was recalled: Good (first try), Hard (one mistake or opening hint), Again (revealed or ≥2 mistakes). */
-export type SrsGrade = 'again' | 'hard' | 'good';
+  state: z.enum(State),
+  stability: z.number(),
+  difficulty: z.number(),
+  dueAt: z.iso.datetime(),
+  lastReviewAt: z.iso.datetime().optional(),
+  reps: z.number().int().min(0),
+  lapses: z.number().int().min(0),
+  learningSteps: z.number().int().min(0),
+  scheduledDays: z.number().int().min(0),
+});
+export type SrsCard = z.infer<typeof SrsCard>;
 
 export const DESIRED_RETENTION = 0.9;
 
 /** No intra-day learning steps: a failed move is re-asked within the session instead (as chessbook does). */
 const scheduler = fsrs({ request_retention: DESIRED_RETENTION, enable_short_term: false });
 
-export function newSrsCard(moveId: string, now: Date): SrsCard {
+export function newSrsCard(moveId: RepertoireMoveId, now: Date): SrsCard {
   return fromFsrsCard(moveId, createEmptyCard(now));
 }
 
@@ -63,12 +64,12 @@ export function toFsrsCard(card: SrsCard): Card {
     learning_steps: card.learningSteps,
     reps: card.reps,
     lapses: card.lapses,
-    state: card.state as State,
+    state: card.state,
     last_review: card.lastReviewAt ? new Date(card.lastReviewAt) : undefined,
   };
 }
 
-export function fromFsrsCard(moveId: string, card: Card): SrsCard {
+export function fromFsrsCard(moveId: RepertoireMoveId, card: Card): SrsCard {
   return {
     moveId,
     state: card.state,

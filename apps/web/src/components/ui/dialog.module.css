@@ -1,0 +1,109 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  background: var(--backdrop);
+  animation: fade var(--duration) var(--ease);
+}
+
+.dialog {
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16);
+}
+
+.sheet {
+  justify-content: flex-end;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+  outline: none;
+  max-height: 100%;
+}
+
+.dialog .panel {
+  width: min(480px, 100%);
+  border-radius: var(--radius-lg);
+  animation: rise var(--duration) var(--ease);
+}
+
+.sheet .panel {
+  width: min(440px, 100%);
+  height: 100%;
+  border-width: 0 0 0 1px;
+  animation: slide 260ms var(--ease);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-20) var(--space-20) 0;
+}
+
+.title {
+  font-size: var(--text-xl);
+}
+
+.description {
+  color: var(--text-muted);
+  margin-top: var(--space-4);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -4px -6px 0 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+.body {
+  padding: var(--space-16) var(--space-20);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  padding: var(--space-14) var(--space-20) 18px;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}

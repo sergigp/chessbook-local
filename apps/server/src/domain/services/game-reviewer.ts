@@ -4,7 +4,8 @@ import type { GameReviewItem } from '@chessbook/domain/games/game-review-item';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { Settings } from '@chessbook/domain/settings/settings';
 import { ratingBandFor, type RatingBand } from '../explorer/rating-band';
-import { isMyGame, myOutcome, opponentOf, sameReview, withReview, type Game, type GameReview } from '../games/game';
+import { isMyGame, myOutcome, opponentOf, withReview, type Game } from '../games/game';
+import { sameReview, type GameReview } from '../games/game-review';
 import { pliesOf } from '../games/game-plies';
 import { bookOf, findDeviation, followedPlies, type Deviation, type RepertoireBook } from '../games/deviation';
 import { isNeeded, lineIncidence, moveProbability } from '../games/incidence';
@@ -12,12 +13,21 @@ import type { GameRepository } from '../../infrastructure/repositories/sqlite-ga
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
-import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
+import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
 
 export type ReviewKind = 'mistake' | 'gap';
+
+/** A stored review shown in the list, with the move where the game left the repertoire. */
+interface ListedReview {
+  readonly game: Game;
+  readonly review: GameReview & { readonly kind: ReviewKind; readonly ply: number };
+  readonly plies: readonly PlayedMove[];
+  readonly played: PlayedMove;
+}
 
 /** Reviews whose outcome changed in a pass. */
 export interface ReviewCounts {
@@ -29,11 +39,18 @@ export interface GameReviewerDeps {
   readonly games: GameRepository;
   readonly repertoires: RepertoireRepository;
   readonly repertoireMoves: RepertoireMoveRepository;
-  readonly srsCards: SrsCardRepository;
+  /** Saves a changed review and the card it puts due together. */
+  readonly transactor: Transactor;
   readonly settings: SettingsRepository;
   readonly explorer: ExplorerClient;
   readonly openingBook: OpeningBook;
   readonly clock: Clock;
+}
+
+interface ReviewContext {
+  readonly repertoires: readonly { readonly repertoire: Repertoire; readonly book: RepertoireBook }[];
+  readonly settings: Settings;
+  readonly band: RatingBand;
 }
 
 export interface GameReviewer {
@@ -46,31 +63,25 @@ export interface GameReviewer {
   list(kind: ReviewKind | undefined): Promise<GameReviewItem[]>;
 }
 
-interface ReviewContext {
-  readonly repertoires: readonly { readonly repertoire: Repertoire; readonly book: RepertoireBook }[];
-  readonly settings: Settings;
-  readonly band: RatingBand;
-}
-
 export function createGameReviewer(deps: GameReviewerDeps): GameReviewer {
   return {
     reviewAll: async () => {
       const context = await loadContext(deps);
-      const changed: GameReview[] = [];
-      for (const game of await myGames(deps.games, context.settings)) {
+      const games = await myGames(deps.games, context.settings);
+      const changed = await games.reduce<Promise<readonly GameReview[]>>(async (reviews, game) => {
+        const done = await reviews;
         const review = await reviewGame(deps, context, game);
-        if (sameReview(review, game.review)) continue;
-        await deps.games.save(withReview(game, review));
-        if (review) changed.push(review);
-        if (review?.kind === 'mistake') await markExpectedDue(deps, game, review);
-      }
+        if (sameReview(review, game.review)) return done;
+        await deps.transactor.run((scope) => saveReview(scope, deps.clock, game, review));
+        return review ? [...done, review] : done;
+      }, Promise.resolve([]));
       return countKinds(changed);
     },
     list: async (kind) => {
-      const settings = await deps.settings.get();
+      const settings = settingsOrDefaults(await deps.settings.get());
       const band = ratingBandFor(settings);
-      const reviewed = (await myGames(deps.games, settings)).filter((game) => isListed(game.review, kind));
-      return Promise.all(reviewed.map((game) => toReviewItem(deps, band, game)));
+      const listed = (await myGames(deps.games, settings)).flatMap((game) => listedReview(game, kind) ?? []);
+      return Promise.all(listed.map((item) => toReviewItem(deps, band, item)));
     },
   };
 }
@@ -80,7 +91,7 @@ async function myGames(games: GameRepository, settings: Settings): Promise<Game[
 }
 
 async function loadContext(deps: GameReviewerDeps): Promise<ReviewContext> {
-  const settings = await deps.settings.get();
+  const settings = settingsOrDefaults(await deps.settings.get());
   const repertoires = await Promise.all(
     (await deps.repertoires.list()).map(async (repertoire) => ({
       repertoire,
@@ -148,12 +159,23 @@ async function incidenceAt(
   return lineIncidence(probabilities);
 }
 
-async function markExpectedDue(deps: GameReviewerDeps, game: Game, review: GameReview): Promise<void> {
+/** Stores the new review; a mistake also puts the expected move's card due now. */
+async function saveReview(
+  scope: TransactionScope,
+  clock: Clock,
+  game: Game,
+  review: GameReview | undefined,
+): Promise<void> {
+  await scope.games.save(withReview(game, review));
+  if (review?.kind === 'mistake') await markExpectedDue(scope, clock, game, review);
+}
+
+async function markExpectedDue(scope: TransactionScope, clock: Clock, game: Game, review: GameReview): Promise<void> {
   const position = review.ply === undefined ? undefined : pliesOf(game.pgn)[review.ply];
   if (!position || !review.expectedUci) return;
-  const move = await deps.repertoireMoves.find(review.repertoireId, position.epdBefore, review.expectedUci);
-  const card = move && (await deps.srsCards.findByMoveId(move.id));
-  if (card) await deps.srsCards.save({ ...card, dueAt: deps.clock.now().toISOString() });
+  const move = await scope.moves.find(review.repertoireId, position.epdBefore, review.expectedUci);
+  const card = move && (await scope.cards.findByMoveId(move.id));
+  if (card) await scope.cards.save({ ...card, dueAt: clock.now().toISOString() });
 }
 
 function countKinds(reviews: readonly GameReview[]): ReviewCounts {
@@ -163,16 +185,22 @@ function countKinds(reviews: readonly GameReview[]): ReviewCounts {
   };
 }
 
-function isListed(review: GameReview | undefined, kind: ReviewKind | undefined): boolean {
-  if (!review || review.kind === 'none' || review.ply === undefined) return false;
-  return kind === undefined || review.kind === kind;
+/** The game's review when it is of `kind` (any listed kind when undefined) and its deviating move is known. */
+function listedReview(game: Game, kind: ReviewKind | undefined): ListedReview | undefined {
+  const review = game.review;
+  if (!review || review.kind === 'none' || review.ply === undefined) return undefined;
+  if (kind !== undefined && review.kind !== kind) return undefined;
+  const plies = pliesOf(game.pgn);
+  const played = plies[review.ply];
+  return played && { game, review: { ...review, kind: review.kind, ply: review.ply }, plies, played };
 }
 
-async function toReviewItem(deps: GameReviewerDeps, band: RatingBand, game: Game): Promise<GameReviewItem> {
-  const review = game.review as GameReview & { kind: ReviewKind; ply: number };
-  const plies = pliesOf(game.pgn);
+async function toReviewItem(
+  deps: GameReviewerDeps,
+  band: RatingBand,
+  { game, review, plies, played }: ListedReview,
+): Promise<GameReviewItem> {
   const before = plies.slice(0, review.ply);
-  const played = plies[review.ply] as PlayedMove;
   const opponent = opponentOf(game);
   const expected = review.expectedUci && playUci(played.epdBefore, review.expectedUci);
   const incidence =

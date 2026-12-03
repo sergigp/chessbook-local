@@ -1,5 +1,6 @@
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import fc from 'fast-check';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { legalUcis, playLine, playUci, sideToMove, type PlayedMove } from '@chessbook/domain/chess/position';
@@ -223,7 +224,7 @@ function movesOf(side: Side, lines: readonly string[]): RepertoireMove[] {
 
 function toMove(played: PlayedMove, side: Side, id: string): RepertoireMove {
   return {
-    id,
+    id: RepertoireMoveId.parse(id),
     repertoireId: 'r-1' as RepertoireId,
     epd: played.epdBefore,
     uci: played.uci,

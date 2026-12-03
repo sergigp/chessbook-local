@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
 import { START_EPD } from '@chessbook/domain/chess/epd';
 import { playUci } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
@@ -24,7 +27,12 @@ describe('sqlite transactor', () => {
 
     const result = await createSqliteTransactor(db).run(async (scope) => {
       await scope.moves.insert([e4]);
-      await scope.notes.save({ repertoireId: repertoire.id, epd: e4.epd, uci: e4.uci, text: 'main line' });
+      await scope.notes.save({
+        repertoireId: repertoire.id,
+        epd: e4.epd,
+        uci: e4.uci,
+        text: NoteText.parse('main line'),
+      });
       await scope.activity.save({ date: '2026-11-30', movesPracticed: 3 });
       return 'committed';
     });
@@ -61,7 +69,7 @@ describe('sqlite transactor', () => {
 
     const run = createSqliteTransactor(db).run(async (scope) => {
       await scope.moves.insert([e4]);
-      await scope.moves.insert([{ ...e4, id: 'duplicate-of-e4' }]);
+      await scope.moves.insert([{ ...e4, id: RepertoireMoveId.parse('duplicate-of-e4') }]);
     });
 
     await expect(run).rejects.toThrow(/UNIQUE constraint failed/);
@@ -105,7 +113,7 @@ describe('sqlite transactor', () => {
 
 const repertoire: Repertoire = {
   id: 'white-1' as RepertoireId,
-  name: 'White openings',
+  name: RepertoireName.parse('White openings'),
   side: 'white',
   createdAt: NOW,
 };
@@ -116,7 +124,7 @@ function moveFromStart(id: string, uci: Uci): RepertoireMove {
   const played = playUci(START_EPD, uci);
   if (!played) throw new Error(`illegal ${uci}`);
   return {
-    id,
+    id: RepertoireMoveId.parse(id),
     repertoireId: repertoire.id,
     epd: START_EPD,
     uci,

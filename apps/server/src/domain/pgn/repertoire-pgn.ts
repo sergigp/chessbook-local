@@ -22,20 +22,21 @@ export function repertoirePgn(input: RepertoirePgnInput): string {
   const build = (epd: Epd): ChildNode<PgnNodeData>[] =>
     (movesByEpd.get(epd) ?? []).map((move) => {
       const note = notes.get(noteKey(move.epd, move.uci));
-      const node = new ChildNode<PgnNodeData>({ san: move.san, ...(note ? { comments: [note] } : {}) });
-      if (!expanded.has(move.epdAfter)) {
-        expanded.add(move.epdAfter);
-        node.children.push(...build(move.epdAfter));
-      }
-      return node;
+      const data = { san: move.san, ...(note ? { comments: [note] } : {}) };
+      const firstVisit = !expanded.has(move.epdAfter);
+      expanded.add(move.epdAfter);
+      return withChildren(new ChildNode<PgnNodeData>(data), firstVisit ? build(move.epdAfter) : []);
     });
-  const root = new Node<PgnNodeData>();
-  root.children.push(...build(START_EPD));
+  const root = withChildren(new Node<PgnNodeData>(), build(START_EPD));
   const headers = new Map([
     ['Event', input.name],
     ['Result', '*'],
   ]);
   return makePgn({ headers, moves: root });
+}
+
+function withChildren<N extends Node<PgnNodeData>>(node: N, children: ChildNode<PgnNodeData>[]): N {
+  return Object.assign(node, { children });
 }
 
 function groupByEpd(moves: readonly RepertoireMove[]): Map<Epd, RepertoireMove[]> {

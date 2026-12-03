@@ -1,7 +1,7 @@
 import { Result } from 'better-result';
 import type { PlayedMove } from '@chessbook/domain/chess/position';
 import type { GameSourceName } from '@chessbook/domain/games/game-source';
-import { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
@@ -12,9 +12,12 @@ import { repertoireFromTally, tallyMoves, type ImportedMove } from '../games/rep
 import type { GameRepository } from '../../infrastructure/repositories/sqlite-game-repository';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export interface ImportFromGamesRequest {
   readonly repertoireId: RepertoireId;
@@ -62,22 +65,12 @@ export function createGameRepertoireImporter(deps: GameRepertoireImporterDeps): 
   };
 }
 
-async function findRepertoire(
-  repertoires: RepertoireRepository,
-  id: RepertoireId,
-): Promise<Result<Repertoire, RepertoireNotFound>> {
-  const repertoire = await repertoires.findById(id);
-  return repertoire
-    ? Result.ok(repertoire)
-    : Result.err(new RepertoireNotFound({ id, message: `Repertoire ${id} not found` }));
-}
-
 async function myGamesPlies(
   deps: GameRepertoireImporterDeps,
   repertoire: Repertoire,
   source: GameSourceName | 'all',
 ): Promise<PlayedMove[][]> {
-  const settings = await deps.settings.get();
+  const settings = settingsOrDefaults(await deps.settings.get());
   return (await deps.games.list())
     .filter(
       (game) =>
@@ -96,7 +89,7 @@ function toRepertoireMove(
   { move, mine }: ImportedMove,
 ): RepertoireMove {
   return {
-    id: deps.ids.next(),
+    id: RepertoireMoveId.parse(deps.ids.next()),
     repertoireId: repertoire.id,
     epd: move.epdBefore,
     uci: move.uci,

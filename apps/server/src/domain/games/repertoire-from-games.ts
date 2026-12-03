@@ -13,19 +13,19 @@ export interface ImportedMove {
 }
 
 export function tallyMoves(games: readonly (readonly PlayedMove[])[]): MoveTally {
-  const tally = new Map<Epd, Map<string, { count: number; move: PlayedMove }>>();
-  for (const plies of games) {
-    const counted = new Set<string>();
-    for (const move of plies.slice(0, IMPORT_MAX_PLIES)) {
-      const key = `${move.epdBefore}|${move.uci}`;
-      if (counted.has(key)) continue;
-      counted.add(key);
-      const moves = tally.get(move.epdBefore) ?? new Map<string, { count: number; move: PlayedMove }>();
-      moves.set(move.uci, { count: (moves.get(move.uci)?.count ?? 0) + 1, move });
-      tally.set(move.epdBefore, moves);
-    }
-  }
-  return tally;
+  return games.flatMap(distinctOpeningMoves).reduce((tally, move) => {
+    const moves = tally.get(move.epdBefore) ?? new Map<string, { count: number; move: PlayedMove }>();
+    return tally.set(move.epdBefore, moves.set(move.uci, { count: (moves.get(move.uci)?.count ?? 0) + 1, move }));
+  }, new Map<Epd, Map<string, { count: number; move: PlayedMove }>>());
+}
+
+/** The game's first `IMPORT_MAX_PLIES` plies, each move counted once even when a position repeats. */
+function distinctOpeningMoves(plies: readonly PlayedMove[]): PlayedMove[] {
+  const opening = plies.slice(0, IMPORT_MAX_PLIES);
+  return opening.filter(
+    (move, index) =>
+      opening.findIndex((other) => other.epdBefore === move.epdBefore && other.uci === move.uci) === index,
+  );
 }
 
 /**

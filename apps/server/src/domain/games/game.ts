@@ -1,43 +1,30 @@
-import type { Side } from '@chessbook/domain/chess/side';
-import type { Uci } from '@chessbook/domain/chess/uci';
-import type { GameSourceName } from '@chessbook/domain/games/game-source';
-import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
+import { z } from 'zod';
+import { Side } from '@chessbook/domain/chess/side';
+import { GameSourceName } from '@chessbook/domain/games/game-source';
 import type { Settings } from '@chessbook/domain/settings/settings';
-import type { ImportedGame } from '../../infrastructure/client/game-source';
-
-export type GameResult = '1-0' | '0-1' | '1/2-1/2';
-
-export type GameOutcome = 'win' | 'loss' | 'draw';
-
-/** mistake = I deviated; gap = opponent reached a needed position without own move; none = simply left the book. */
-export type DeviationKind = 'mistake' | 'gap' | 'none';
-
-/** Where a game left the repertoire that matched it best. */
-export interface GameReview {
-  readonly repertoireId: RepertoireId;
-  readonly kind: DeviationKind;
-  /** index of the deviating ply; undefined when the game never left the repertoire */
-  readonly ply?: number | undefined;
-  readonly expectedUci?: Uci | undefined;
-}
+import { GameId } from './game-id';
+import type { GameOutcome } from './game-outcome';
+import { GameResult } from './game-result';
+import { GameReview } from './game-review';
+import type { ImportedGame } from './imported-game';
 
 /** One of my online games, stored with its review. */
-export interface Game {
-  /** `<source>:<native id>` */
-  readonly id: string;
-  readonly source: GameSourceName;
-  readonly url: string;
-  readonly playedAt: string;
-  readonly mySide: Side;
-  readonly white: string;
-  readonly black: string;
-  readonly whiteRating?: number | undefined;
-  readonly blackRating?: number | undefined;
-  readonly result: GameResult;
-  readonly timeClass: string;
-  readonly pgn: string;
-  readonly review?: GameReview | undefined;
-}
+export const Game = z.object({
+  id: GameId,
+  source: GameSourceName,
+  url: z.string(),
+  playedAt: z.iso.datetime(),
+  mySide: Side,
+  white: z.string(),
+  black: z.string(),
+  whiteRating: z.number().int().optional(),
+  blackRating: z.number().int().optional(),
+  result: GameResult,
+  timeClass: z.string(),
+  pgn: z.string(),
+  review: GameReview.optional(),
+});
+export type Game = z.infer<typeof Game>;
 
 /** Undefined when the game is unfinished or `username` did not play it. */
 export function createGame(imported: ImportedGame, username: string): Game | undefined {
@@ -61,12 +48,6 @@ export function createGame(imported: ImportedGame, username: string): Game | und
 
 export function withReview(game: Game, review: GameReview | undefined): Game {
   return { ...game, review };
-}
-
-export function sameReview(a: GameReview | undefined, b: GameReview | undefined): boolean {
-  return (
-    a?.repertoireId === b?.repertoireId && a?.kind === b?.kind && a?.ply === b?.ply && a?.expectedUci === b?.expectedUci
-  );
 }
 
 export function mySideIn(game: { readonly white: string; readonly black: string }, username: string): Side | undefined {

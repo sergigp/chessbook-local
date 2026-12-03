@@ -1,5 +1,5 @@
 import { composeApp, type ComposedApp } from '../../app-composition';
-import type { GameSource } from '../client/game-source';
+import type { GameSource } from '../repositories/game-source';
 import { fixedClock } from '../shared/clock';
 import type { Database } from '../shared/database';
 import { sequentialIds, type IdGenerator } from '../shared/id-generator';

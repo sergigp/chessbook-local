@@ -1,8 +1,9 @@
-import { zValidator } from '@hono/zod-validator';
+import { validator } from './validator';
 import { Uci } from '@chessbook/domain/chess/uci';
-import type { SessionFinished, SessionNotFound } from '@chessbook/domain/practice/errors';
+import type { SessionFinished, SessionNotFound } from '../../domain/practice/errors';
+import { PracticeSessionId } from '@chessbook/domain/practice/practice-session-id';
 import { PracticeMode } from '@chessbook/domain/practice/practice-mode';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../../domain/repertoire/errors';
 import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
@@ -28,27 +29,28 @@ const StartSessionRequest = z.object({
   all: z.boolean().optional(),
 });
 
+const SessionParam = z.object({ id: PracticeSessionId });
 const AnswerRequest = z.object({ uci: Uci });
 
 export function practiceRouter(deps: PracticeRouterDeps) {
   return new Hono()
-    .post('/sessions', zValidator('json', StartSessionRequest), async (c) => {
+    .post('/sessions', validator('json', StartSessionRequest), async (c) => {
       const result = await deps.starter.start(c.req.valid('json'));
       if (result.isErr()) return errorResponse(c, result.error);
       return c.json(result.value, 201);
     })
-    .get('/sessions/:id', async (c) => {
-      const result = await deps.reader.current(c.req.param('id'));
+    .get('/sessions/:id', validator('param', SessionParam), async (c) => {
+      const result = await deps.reader.current(c.req.valid('param').id);
       if (result.isErr()) return errorResponse(c, result.error);
       return c.json(result.value, 200);
     })
-    .post('/sessions/:id/answers', zValidator('json', AnswerRequest), async (c) => {
-      const result = await deps.answerer.answer(c.req.param('id'), c.req.valid('json').uci);
+    .post('/sessions/:id/answers', validator('param', SessionParam), validator('json', AnswerRequest), async (c) => {
+      const result = await deps.answerer.answer(c.req.valid('param').id, c.req.valid('json').uci);
       if (result.isErr()) return errorResponse(c, result.error);
       return c.json(result.value, 200);
     })
-    .post('/sessions/:id/hint', async (c) => {
-      const result = await deps.hinter.hint(c.req.param('id'));
+    .post('/sessions/:id/hint', validator('param', SessionParam), async (c) => {
+      const result = await deps.hinter.hint(c.req.valid('param').id);
       if (result.isErr()) return errorResponse(c, result.error);
       return c.json(result.value, 200);
     })

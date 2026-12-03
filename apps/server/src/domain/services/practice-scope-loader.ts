@@ -1,26 +1,19 @@
-import type { Epd } from '@chessbook/domain/chess/epd';
 import { totalGames } from '@chessbook/domain/explorer/results';
-import { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import { RepertoireNotFound } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import { Result } from 'better-result';
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import { ratingBandFor, type RatingBand } from '../explorer/rating-band';
-import { buildPracticeGraph, type MoveProbabilities, type PracticeGraph } from '../practice/practice-graph';
-import type { SrsCard } from '../practice/srs-card';
+import { buildPracticeGraph, type MoveProbabilities } from '../practice/practice-graph';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
+import type { PracticeScope } from '../practice/practice-scope';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
-
-/** Repertoires a session practices, with their SRS cards by move id. */
-export interface PracticeScope {
-  readonly repertoires: readonly Repertoire[];
-  readonly graphs: readonly PracticeGraph[];
-  readonly cards: ReadonlyMap<string, SrsCard>;
-}
 
 export interface PracticeScopeLoader {
   /**
@@ -41,7 +34,7 @@ export function createPracticeScopeLoader(deps: {
     load: (repertoireId) =>
       Result.gen(async function* () {
         const repertoires = yield* await findRepertoires(deps.repertoires, repertoireId);
-        const band = ratingBandFor(await deps.settings.get());
+        const band = ratingBandFor(settingsOrDefaults(await deps.settings.get()));
         const graphs = await Promise.all(
           repertoires.map(async (repertoire) => {
             const moves = await deps.moves.listByRepertoire(repertoire.id);
@@ -78,7 +71,7 @@ async function probabilities(
   return new Map(
     entries.flatMap(([epd, position]) => {
       const shares = position && moveShares(position);
-      return shares ? [[epd as Epd, shares]] : [];
+      return shares ? [[epd, shares] as const] : [];
     }),
   );
 }

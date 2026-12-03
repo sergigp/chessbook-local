@@ -4,6 +4,7 @@ import { isMyGame, myOutcome, type Game } from '../games/game';
 import { pliesOf } from '../games/game-plies';
 import { groupPerformance, type PerformanceEntry, type PerformanceGroup } from '../games/performance-group';
 import type { GameRepository } from '../../infrastructure/repositories/sqlite-game-repository';
+import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 
@@ -24,7 +25,7 @@ export function createGamePerformanceReporter(
 ): GamePerformanceReporter {
   return {
     report: async () => {
-      const mine = await settings.get();
+      const mine = settingsOrDefaults(await settings.get());
       const entries = (await games.list())
         .filter((game) => isMyGame(game, mine))
         .flatMap((game) => toEntry(game) ?? []);

@@ -7,8 +7,9 @@ import { ratingBandFor } from '../../domain/explorer/rating-band';
 import { fixedClock } from '../shared/clock';
 import { createRateLimiter } from '../shared/rate-limiter';
 import { testDatabase } from '../shared/test-database';
-import { startFakeHttpServer, virtualTime, type FakeResponse } from '../testing/fake-http-server';
-import { createLichessExplorerClient, EXPLORER_RETRY_AFTER_MS } from './lichess-explorer-client';
+import { startFakeHttpServer, type FakeResponse } from '../testing/fake-http-server';
+import { virtualTime } from '../testing/virtual-time';
+import { createLichessExplorerClient, EXPLORER_RETRY_AFTER_MS, parseExplorerResponse } from './lichess-explorer-client';
 
 const TOKEN = 'lip_secret_token';
 const BAND = ratingBandFor(DEFAULT_SETTINGS);
@@ -147,8 +148,7 @@ describe('lichess explorer client', () => {
     const first = await client.lichess(START_EPD, BAND);
     const second = await client.lichess(START_EPD, BAND, { cacheOnly: true });
 
-    expect(second).toEqual(first);
-    expect(server.requests).toHaveLength(1);
+    expect({ second, requests: server.requests.length }).toEqual({ second: first, requests: 1 });
   });
 
   it('should keep a cache per rating band and source', async () => {
@@ -185,14 +185,18 @@ describe('lichess explorer client', () => {
     client.prefetch([{ source: 'masters', epd: ITALIAN }]);
     await vi.waitFor(() => expect(client.pendingCount()).toEqual(0));
 
-    expect(server.requests.map((request) => request.url.split('?')[0])).toEqual(['/masters', '/masters']);
-    expect(await client.masters(ITALIAN, { cacheOnly: true })).toBeDefined();
+    const cached = await client.masters(ITALIAN, { cacheOnly: true });
+
+    expect({ paths: server.requests.map((request) => request.url.split('?')[0]), cached }).toEqual({
+      paths: ['/masters', '/masters'],
+      cached: parseExplorerResponse(ITALIAN, explorerResponse()),
+    });
   });
 
   it('should space requests', async () => {
     const server = await start(() => ({ body: explorerResponse() }));
     const time = virtualTime();
-    const client = await createClient(server.baseUrl, { limiter: createRateLimiter(300, time.sleep, time.now) });
+    const client = await createClient(server.baseUrl, { limiter: createRateLimiter(300, time) });
 
     await client.lichess(START_EPD, BAND);
     await client.masters(START_EPD);
@@ -205,7 +209,7 @@ describe('lichess explorer client', () => {
     let calls = 0;
     const server = await start(() => (++calls === 1 ? { status: 429 } : { body: explorerResponse() }));
     const time = virtualTime();
-    const client = await createClient(server.baseUrl, { limiter: createRateLimiter(300, time.sleep, time.now) });
+    const client = await createClient(server.baseUrl, { limiter: createRateLimiter(300, time) });
 
     const position = await client.lichess(START_EPD, BAND);
 
@@ -336,8 +340,8 @@ describe('lichess explorer client', () => {
     const cached = await client.masterGamePgn('zEaZZlau', { cacheOnly: true });
 
     expect({ pgn, cached, requests: server.requests.map((request) => request.url) }).toEqual({
-      pgn: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1',
-      cached: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1',
+      pgn: { kind: 'found', pgn: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1' },
+      cached: { kind: 'found', pgn: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1' },
       requests: ['/masters/pgn/zEaZZlau'],
     });
   });
@@ -346,7 +350,7 @@ describe('lichess explorer client', () => {
     const server = await start(() => ({ status: 404, body: 'not found' }));
     const client = await createClient(server.baseUrl);
 
-    expect(await client.masterGamePgn('unknown1')).toBeNull();
+    expect(await client.masterGamePgn('unknown1')).toEqual({ kind: 'unknown' });
   });
 
   it('should report a masters game pgn as unavailable when lichess fails', async () => {
@@ -375,7 +379,7 @@ async function createClient(
   const time = virtualTime();
   return createLichessExplorerClient({
     db: options.db ?? (await testDatabase()),
-    rateLimiter: options.limiter ?? createRateLimiter(300, time.sleep, time.now),
+    rateLimiter: options.limiter ?? createRateLimiter(300, time),
     token: TOKEN,
     baseUrl,
     clock: options.clock ?? fixedClock('2026-11-30T10:00:00.000Z'),
