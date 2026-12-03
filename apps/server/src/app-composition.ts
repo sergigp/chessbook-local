@@ -137,6 +137,7 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
         coverage,
         explorer,
         evaluator,
+        openings: openingBook,
         clock,
       }),
       moveEditor: createMoveEditor({

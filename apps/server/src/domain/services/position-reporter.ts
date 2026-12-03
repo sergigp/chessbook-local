@@ -23,7 +23,7 @@ import { withBadges } from '../explorer/candidate-badges';
 import { mergeCandidates } from '../explorer/candidate-merge';
 import { sortCandidates } from '../explorer/candidate-order';
 import type { ExplorerPosition } from '../explorer/explorer-position';
-import { walkLine } from '../explorer/line-walk';
+import { walkLine, type WalkedLine } from '../explorer/line-walk';
 import { ratingBandFor } from '../explorer/rating-band';
 import { NETWORK_BUDGET_MS, withinBudget } from '../shared/time-budget';
 import { findRepertoire } from '../repertoire/repertoire-lookup';
@@ -75,30 +75,48 @@ export function createPositionReporter(deps: PositionReporterDeps): PositionRepo
         const walked = yield* walkLine(line);
         const sources = await loadSources(deps, walked.epd);
         const savedMoves = await listSavedMoves(deps, repertoire.id, walked.epd);
-        const candidates = await evaluateCandidates(
-          deps.evaluator,
-          rankCandidates(deps, walked.epd, sources, savedMoves),
+        const ranked = rankCandidates(deps, walked.epd, sources, savedMoves);
+        const candidates = await evaluateCandidates(deps.evaluator, ranked);
+        const incidence = await deps.incidence?.(repertoire, walked.epd);
+        return Result.ok(
+          assembleReport(deps, { repertoire, line, walked, sources, savedMoves, candidates, incidence }),
         );
-        const opening = deps.openings.nameAlong(walked.epds) ?? explorerOpening(sources);
-        const side = sideToMove(walked.epd);
-        return Result.ok({
-          epd: walked.epd,
-          line,
-          sanLine: walked.moves.map((move) => move.san),
-          sideToMove: side,
-          myTurn: side === repertoire.side,
-          openingName: opening?.name,
-          eco: opening?.eco,
-          incidence: await deps.incidence?.(repertoire, walked.epd),
-          results: sources.lichess?.results ?? EMPTY_RESULTS,
-          masterResults: sources.masters?.results ?? EMPTY_RESULTS,
-          evaluation: sources.evaluation,
-          evaluationPending: sources.evaluationPending,
-          savedMoves,
-          candidates: withBadges(candidates, side),
-          pending: sources.pending,
-        });
       }),
+  };
+}
+
+/** The report from everything gathered at the position. */
+function assembleReport(
+  deps: PositionReporterDeps,
+  gathered: {
+    readonly repertoire: Repertoire;
+    readonly line: Line;
+    readonly walked: WalkedLine;
+    readonly sources: PositionSources;
+    readonly savedMoves: SavedMove[];
+    readonly candidates: CandidateMove[];
+    readonly incidence: number | undefined;
+  },
+): PositionReport {
+  const { repertoire, line, walked, sources, savedMoves, candidates, incidence } = gathered;
+  const opening = deps.openings.nameAlong(walked.epds) ?? explorerOpening(sources);
+  const side = sideToMove(walked.epd);
+  return {
+    epd: walked.epd,
+    line,
+    sanLine: walked.moves.map((move) => move.san),
+    sideToMove: side,
+    myTurn: side === repertoire.side,
+    openingName: opening?.name,
+    eco: opening?.eco,
+    incidence,
+    results: sources.lichess?.results ?? EMPTY_RESULTS,
+    masterResults: sources.masters?.results ?? EMPTY_RESULTS,
+    evaluation: sources.evaluation,
+    evaluationPending: sources.evaluationPending,
+    savedMoves,
+    candidates: withBadges(candidates, side),
+    pending: sources.pending,
   };
 }
 

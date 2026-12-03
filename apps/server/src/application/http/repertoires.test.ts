@@ -987,18 +987,19 @@ function repertoiresApp(
   const evaluator = ports.evaluator ?? fakeEvaluator();
   const clock = ports.clock ?? fixedClock(NOW);
   const ids = sequentialIds();
+  const openings = ports.openings ?? fakeOpeningBook();
   const coverage = createCoverageCalculator({
     repertoires,
     moves,
     settings: createSqliteSettingsRepository(db),
     cache: createSqliteCoverageCacheRepository(db),
     explorer,
-    openings: ports.openings ?? fakeOpeningBook(),
+    openings,
     clock,
   });
   return repertoiresRouter({
     manager: createRepertoireManager({ repertoires, ids, clock }),
-    overviewer: createRepertoireOverviewer({ repertoires, cards, coverage, explorer, evaluator, clock }),
+    overviewer: createRepertoireOverviewer({ repertoires, cards, coverage, explorer, evaluator, openings, clock }),
     moveEditor: createMoveEditor({
       repertoires,
       moves,
