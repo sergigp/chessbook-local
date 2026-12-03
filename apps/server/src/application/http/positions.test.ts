@@ -1,4 +1,3 @@
-import { settledOnlyBudget } from '../../infrastructure/testing/fake-time-budget';
 import { describe, expect, it } from 'vitest';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
@@ -6,9 +5,9 @@ import { NoteText } from '@chessbook/domain/repertoire/note-text';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { epdAfterLine } from '@chessbook/domain/chess/position';
 import type { San } from '@chessbook/domain/chess/san';
+import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
-import type { Plan } from '@chessbook/domain/explorer/plan';
 import type { PositionReport } from '@chessbook/domain/explorer/position-report';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
@@ -18,26 +17,26 @@ import { createEvaluationFinder } from '../../domain/services/evaluation-finder'
 import { createEvaluationRecorder } from '../../domain/services/evaluation-recorder';
 import { createModelGameFinder } from '../../domain/services/model-game-finder';
 import { createPlanFinder } from '../../domain/services/plan-finder';
-import { createPositionReporter } from '../../domain/services/position-reporter';
+import { createPositionReporter, type PositionReporterDeps } from '../../domain/services/position-reporter';
 import type { Evaluator } from '../../domain/services/evaluator';
-import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import { createSqliteNoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
 import { createSqliteRepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import { createSqliteRepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import { createSqliteSettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
-import { loadTsvOpeningBook, type OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
+import { loadTsvOpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Database } from '../../infrastructure/shared/database';
-import { openDatabaseUnmigrated } from '../../infrastructure/testing/unmigrated-database';
 import { testDatabase } from '../../infrastructure/shared/test-database';
 import { fakeEvaluator } from '../../infrastructure/testing/fake-evaluator';
 import { fakeExplorerClient } from '../../infrastructure/testing/fake-explorer-client';
 import { fakeOpeningBook } from '../../infrastructure/testing/fake-opening-book';
+import { settledOnlyBudget } from '../../infrastructure/testing/fake-time-budget';
 import {
   recordedEvaluator,
   recordedExplorerClient,
   recordedMasterGamePgns,
 } from '../../infrastructure/testing/recorded-explorer';
-import { positionsRouter } from './positions';
+import { openDatabaseUnmigrated } from '../../infrastructure/testing/unmigrated-database';
+import { positionsRouter, type PositionsRouterDeps } from './positions';
 
 const REPERTOIRE_ID = 'rep-1' as RepertoireId;
 const OPEN_GAME = epd(['e2e4', 'e7e5']);
@@ -47,22 +46,15 @@ const AFTER_F4 = epd(['e2e4', 'e7e5', 'f2f4']);
 const AFTER_D4 = epd(['e2e4', 'e7e5', 'd2d4']);
 const AFTER_QH5 = epd(['e2e4', 'e7e5', 'd1h5']);
 const AFTER_NC3 = epd(['e2e4', 'e7e5', 'b1c3']);
+const AFTER_E4 = epd(['e2e4']);
 const ITALIAN = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5'];
 
 describe('positions routes', () => {
   it('should report a position with statistics, evaluations, badges and saved moves', async () => {
     const db = await testDatabase();
-    await seedRepertoire(db, { side: 'white' });
-    await createSqliteRepertoireMoveRepository(db).insert([
-      savedMove({ id: RepertoireMoveId.parse('m-1'), uci: 'g1f3', san: 'Nf3', epdAfter: AFTER_NF3 }),
-      savedMove({ id: RepertoireMoveId.parse('m-2'), uci: 'b1c3', san: 'Nc3', epdAfter: AFTER_NC3, source: 'import' }),
-    ]);
-    await createSqliteNoteRepository(db).save({
-      repertoireId: REPERTOIRE_ID,
-      epd: OPEN_GAME,
-      uci: 'g1f3' as Uci,
-      text: NoteText.parse('Main line'),
-    });
+    const repertoires = createSqliteRepertoireRepository(db);
+    const moves = createSqliteRepertoireMoveRepository(db);
+    const notes = createSqliteNoteRepository(db);
     const explorer = fakeExplorerClient({
       lichess: { [OPEN_GAME]: openGameBand() },
       masters: { [OPEN_GAME]: openGameMasters() },
@@ -79,7 +71,19 @@ describe('positions routes', () => {
       [OPEN_GAME]: { eco: 'C20', name: "King's Pawn Game" },
       [AFTER_NF3]: { eco: 'C40', name: "King's Knight Opening" },
     });
-    const app = createRouter({ db, explorer, evaluator, openings });
+    await repertoires.insert(repertoire('white'));
+    await moves.insert([
+      savedMove({ id: RepertoireMoveId.parse('m-1'), uci: 'g1f3', san: 'Nf3', epdAfter: AFTER_NF3 }),
+      savedMove({ id: RepertoireMoveId.parse('m-2'), uci: 'b1c3', san: 'Nc3', epdAfter: AFTER_NC3, source: 'import' }),
+    ]);
+    await notes.save({
+      repertoireId: REPERTOIRE_ID,
+      epd: OPEN_GAME,
+      uci: 'g1f3' as Uci,
+      text: NoteText.parse('Main line'),
+    });
+    const reporter = positionReporterWith(db, { repertoires, moves, notes, explorer, evaluator, openings });
+    const app = positionsRouterWith({ reporter });
 
     const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4,e7e5`);
 
@@ -215,154 +219,122 @@ describe('positions routes', () => {
 
   it('should report the onboarding position from recorded explorer data', async () => {
     const db = await testDatabase();
-    await seedRepertoire(db, { side: 'white' });
-    const app = createRouter({
-      db,
-      explorer: recordedExplorerClient(),
-      evaluator: recordedEvaluator(),
-      openings: await loadTsvOpeningBook(),
-    });
+    const repertoires = createSqliteRepertoireRepository(db);
+    const explorer = recordedExplorerClient();
+    const evaluator = recordedEvaluator();
+    const openings = await loadTsvOpeningBook();
+    await repertoires.insert(repertoire('white'));
+    const reporter = positionReporterWith(db, { repertoires, explorer, evaluator, openings });
+    const app = positionsRouterWith({ reporter });
 
     const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=${ITALIAN.join(',')}`);
 
-    const body = (await response.json()) as PositionReport;
-    expect({
-      status: response.status,
-      openingName: body.openingName,
-      eco: body.eco,
-      pending: body.pending,
-      evaluation: body.evaluation,
-      top: body.candidates
-        .slice(0, 4)
-        .map((move: { san: string; evaluation?: Evaluation }) => [move.san, move.evaluation?.cp]),
-    }).toEqual({
+    const { candidates, ...report } = (await response.json()) as PositionReport;
+    const topCandidates = candidates.slice(0, 4).map(({ san, evaluation }) => ({ san, evaluation }));
+    expect({ status: response.status, body: { ...report, candidates: topCandidates } }).toEqual({
       status: 200,
-      openingName: 'Italian Game: Giuoco Piano',
-      eco: 'C50',
-      pending: false,
-      evaluation: { cp: 27, depth: 55, bestUci: 'c2c3', source: 'cloud' },
-      top: [
-        ['c3', 27],
-        ['d3', 20],
-        ['O-O', 20],
-        ['Nc3', 18],
-      ],
+      body: {
+        ...emptyReport(ITALIAN, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']),
+        openingName: 'Italian Game: Giuoco Piano',
+        eco: 'C50',
+        results: { white: 19_439_649, draws: 1_533_968, black: 18_346_807 },
+        masterResults: { white: 7_305, draws: 13_742, black: 5_932 },
+        evaluation: { cp: 27, depth: 55, bestUci: 'c2c3', source: 'cloud' },
+        candidates: [
+          { san: 'c3', evaluation: { cp: 27, depth: 54, bestUci: 'g8f6', source: 'cloud' } },
+          { san: 'd3', evaluation: { cp: 20, depth: 54, bestUci: 'g8f6', source: 'cloud' } },
+          { san: 'O-O', evaluation: { cp: 20, depth: 54, bestUci: 'g8f6', source: 'cloud' } },
+          { san: 'Nc3', evaluation: { cp: 18, depth: 54, bestUci: 'g8f6', source: 'cloud' } },
+        ],
+      },
     });
   });
 
   it('should report an opponent turn with the opening name of the explorer', async () => {
     const db = await testDatabase();
-    await seedRepertoire(db, { side: 'white' });
-    const afterE4 = epd(['e2e4']);
+    const repertoires = createSqliteRepertoireRepository(db);
     const band: ExplorerPosition = { ...emptyPosition(), openingName: "King's Pawn Game", eco: 'B00' };
-    const app = createRouter({
-      db,
-      explorer: fakeExplorerClient({ lichess: { [afterE4]: band }, masters: { [afterE4]: emptyPosition() } }),
-      evaluator: fakeEvaluator({ [afterE4]: cloud(20) }),
-      openings: fakeOpeningBook(),
-    });
+    const explorer = fakeExplorerClient({ lichess: { [AFTER_E4]: band }, masters: { [AFTER_E4]: emptyPosition() } });
+    const evaluator = fakeEvaluator({ [AFTER_E4]: cloud(20) });
+    await repertoires.insert(repertoire('white'));
+    const reporter = positionReporterWith(db, { repertoires, explorer, evaluator });
+    const app = positionsRouterWith({ reporter });
 
     const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4`);
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      body: {
-        epd: afterE4,
-        line: ['e2e4'],
-        sanLine: ['e4'],
-        sideToMove: 'black',
-        myTurn: false,
-        openingName: "King's Pawn Game",
-        eco: 'B00',
-        results: { white: 0, draws: 0, black: 0 },
-        masterResults: { white: 0, draws: 0, black: 0 },
-        evaluation: cloud(20),
-        evaluationPending: false,
-        savedMoves: [],
-        candidates: [],
-        pending: false,
-      },
+      body: { ...emptyReport(['e2e4'], ['e4']), openingName: "King's Pawn Game", eco: 'B00', evaluation: cloud(20) },
     });
   });
 
   it('should report pending and fetch in the background if the explorer has no data yet', async () => {
     const db = await testDatabase();
-    await seedRepertoire(db, { side: 'black' });
+    const repertoires = createSqliteRepertoireRepository(db);
     const explorer = fakeExplorerClient();
-    const app = createRouter({ db, explorer, evaluator: fakeEvaluator(), openings: fakeOpeningBook() });
+    await repertoires.insert(repertoire('black'));
+    const reporter = positionReporterWith(db, { repertoires, explorer });
+    const app = positionsRouterWith({ reporter });
 
     const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=`);
 
-    const body = (await response.json()) as PositionReport;
-    expect({
-      status: response.status,
-      myTurn: body.myTurn,
-      candidates: body.candidates,
-      pending: body.pending,
-    }).toEqual({
+    expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      myTurn: false,
-      candidates: [],
-      pending: true,
+      body: { ...emptyReport([], []), myTurn: false, evaluationPending: true, pending: true },
     });
-    expect(explorer.prefetched.map((request) => [request.source, request.epd, request.band?.key])).toEqual([
-      ['lichess', START_EPD, '1400,1600|blitz,rapid'],
-      ['masters', START_EPD, undefined],
+    expect(explorer.prefetched).toEqual([
+      {
+        source: 'lichess',
+        epd: START_EPD,
+        band: { key: '1400,1600|blitz,rapid', ratings: [1400, 1600], speeds: ['blitz', 'rapid'] },
+      },
+      { source: 'masters', epd: START_EPD },
     ]);
   });
 
   it('should report a pending position evaluation when it misses the network budget', async () => {
     const db = await testDatabase();
-    await seedRepertoire(db, { side: 'white' });
-    const afterE4 = epd(['e2e4']);
-    const slow = slowEvaluator();
-    const app = createRouter({
-      db,
-      explorer: fakeExplorerClient({
-        lichess: { [afterE4]: emptyPosition() },
-        masters: { [afterE4]: emptyPosition() },
-      }),
-      evaluator: slow,
-      openings: fakeOpeningBook(),
+    const repertoires = createSqliteRepertoireRepository(db);
+    const explorer = fakeExplorerClient({
+      lichess: { [AFTER_E4]: emptyPosition() },
+      masters: { [AFTER_E4]: emptyPosition() },
     });
+    const evaluator = slowEvaluator();
+    await repertoires.insert(repertoire('white'));
+    const reporter = positionReporterWith(db, { repertoires, explorer, evaluator });
+    const app = positionsRouterWith({ reporter });
 
     const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4`);
 
-    const body = (await response.json()) as PositionReport;
-    expect({
-      status: response.status,
-      evaluation: body.evaluation,
-      evaluationPending: body.evaluationPending,
-      pending: body.pending,
-    }).toEqual({ status: 200, evaluation: undefined, evaluationPending: true, pending: false });
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { ...emptyReport(['e2e4'], ['e4']), evaluationPending: true },
+    });
   });
 
   it('should report the incidence of the position within the repertoire', async () => {
     const db = await testDatabase();
-    await seedRepertoire(db, { side: 'black' });
+    const repertoires = createSqliteRepertoireRepository(db);
     const incidences: Record<string, number> = { [START_EPD]: 1 };
-    const app = createRouter({
-      db,
-      explorer: fakeExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
+    await repertoires.insert(repertoire('black'));
+    const reporter = positionReporterWith(db, {
+      repertoires,
       incidence: async (_repertoire, position) => incidences[position],
     });
+    const app = positionsRouterWith({ reporter });
 
     const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=`);
 
-    const body = (await response.json()) as PositionReport;
-    expect({ status: response.status, incidence: body.incidence }).toEqual({ status: 200, incidence: 1 });
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { ...emptyReport([], []), myTurn: false, evaluationPending: true, pending: true, incidence: 1 },
+    });
   });
 
   it('should fail to report an unknown repertoire', async () => {
     const db = await testDatabase();
-    const app = createRouter({
-      db,
-      explorer: fakeExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+    const reporter = positionReporterWith(db, {});
+    const app = positionsRouterWith({ reporter });
 
     const response = await app.request('/report?repertoireId=missing&line=e2e4');
 
@@ -374,13 +346,10 @@ describe('positions routes', () => {
 
   it('should fail to report an illegal line', async () => {
     const db = await testDatabase();
-    await seedRepertoire(db, { side: 'white' });
-    const app = createRouter({
-      db,
-      explorer: fakeExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+    const repertoires = createSqliteRepertoireRepository(db);
+    await repertoires.insert(repertoire('white'));
+    const reporter = positionReporterWith(db, { repertoires });
+    const app = positionsRouterWith({ reporter });
 
     const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4,e2e4`);
 
@@ -391,12 +360,8 @@ describe('positions routes', () => {
   });
 
   it('should fail to report a malformed line', async () => {
-    const app = createRouter({
-      db: await openDatabaseUnmigrated(),
-      explorer: fakeExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+    const reporter = positionReporterWith(await openDatabaseUnmigrated(), {});
+    const app = positionsRouterWith({ reporter });
 
     const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4,castle`);
 
@@ -407,13 +372,8 @@ describe('positions routes', () => {
   });
 
   it('should return a cached evaluation', async () => {
-    const evaluator = fakeEvaluator({ [epd(['e2e4'])]: cloud(20) });
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient(),
-      evaluator,
-      openings: fakeOpeningBook(),
-    });
+    const evaluator = fakeEvaluator({ [AFTER_E4]: cloud(20) });
+    const app = positionsRouterWith({ evaluations: createEvaluationFinder(evaluator) });
 
     const response = await app.request('/evaluation?line=e2e4');
 
@@ -421,16 +381,12 @@ describe('positions routes', () => {
       status: 200,
       body: { evaluation: cloud(20), pending: false },
     });
+    expect(evaluator.prefetched).toEqual([]);
   });
 
   it('should queue a missing evaluation', async () => {
     const evaluator = fakeEvaluator();
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient(),
-      evaluator,
-      openings: fakeOpeningBook(),
-    });
+    const app = positionsRouterWith({ evaluations: createEvaluationFinder(evaluator) });
 
     const response = await app.request('/evaluation?line=');
 
@@ -441,45 +397,66 @@ describe('positions routes', () => {
     expect(evaluator.prefetched).toEqual([START_EPD]);
   });
 
+  it('should fail to evaluate an illegal line', async () => {
+    const evaluator = fakeEvaluator();
+    const app = positionsRouterWith({ evaluations: createEvaluationFinder(evaluator) });
+
+    const response = await app.request('/evaluation?line=e2e4,e2e4');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Illegal line' },
+    });
+    expect(evaluator.prefetched).toEqual([]);
+  });
+
+  it('should fail to evaluate a malformed line', async () => {
+    const app = positionsRouterWith({ evaluations: createEvaluationFinder(fakeEvaluator()) });
+
+    const response = await app.request('/evaluation?line=e2e4,castle');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid line' },
+    });
+  });
+
   it('should record a deeper browser evaluation', async () => {
     const evaluator = fakeEvaluator({ [START_EPD]: cloud(20) });
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient(),
-      evaluator,
-      openings: fakeOpeningBook(),
-    });
+    const app = positionsRouterWith({ evaluationRecorder: createEvaluationRecorder(evaluator) });
 
     const response = await app.request('/evaluation', jsonPost({ epd: START_EPD, cp: 25, depth: 40, bestUci: 'e2e4' }));
 
     const browser = { cp: 25, depth: 40, bestUci: 'e2e4', source: 'browser' };
     expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: browser });
-    expect(await evaluator.evaluate(START_EPD)).toEqual(browser);
+    expect(evaluator.evaluations).toEqual(new Map([[START_EPD, browser]]));
   });
 
   it('should ignore a shallower browser evaluation', async () => {
     const evaluator = fakeEvaluator({ [START_EPD]: cloud(20) });
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient(),
-      evaluator,
-      openings: fakeOpeningBook(),
-    });
+    const app = positionsRouterWith({ evaluationRecorder: createEvaluationRecorder(evaluator) });
 
     const response = await app.request('/evaluation', jsonPost({ epd: START_EPD, cp: 60, depth: 12 }));
 
     expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: cloud(20) });
-    expect(await evaluator.evaluate(START_EPD)).toEqual(cloud(20));
+    expect(evaluator.evaluations).toEqual(new Map([[START_EPD, cloud(20)]]));
+  });
+
+  it('should record a castling best move in standard uci', async () => {
+    const position = 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq -' as Epd;
+    const evaluator = fakeEvaluator();
+    const app = positionsRouterWith({ evaluationRecorder: createEvaluationRecorder(evaluator) });
+
+    const response = await app.request('/evaluation', jsonPost({ epd: position, cp: 10, depth: 30, bestUci: 'e1h1' }));
+
+    const browser = { cp: 10, depth: 30, bestUci: 'e1g1', source: 'browser' };
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: browser });
+    expect(evaluator.evaluations).toEqual(new Map([[position, browser]]));
   });
 
   it('should fail to record a browser evaluation whose best move is illegal in the position', async () => {
     const evaluator = fakeEvaluator();
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient(),
-      evaluator,
-      openings: fakeOpeningBook(),
-    });
+    const app = positionsRouterWith({ evaluationRecorder: createEvaluationRecorder(evaluator) });
 
     const response = await app.request('/evaluation', jsonPost({ epd: START_EPD, cp: 25, depth: 40, bestUci: 'e2e5' }));
 
@@ -487,33 +464,24 @@ describe('positions routes', () => {
       status: 400,
       body: { error: 'Illegal move' },
     });
-    expect([...evaluator.evaluations.keys()]).toEqual([]);
+    expect(evaluator.evaluations).toEqual(new Map());
   });
 
-  it('should record a castling best move in standard uci', async () => {
-    const epd = 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq -' as Epd;
+  it('should fail to record an evaluation of an illegal position', async () => {
     const evaluator = fakeEvaluator();
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient(),
-      evaluator,
-      openings: fakeOpeningBook(),
+    const app = positionsRouterWith({ evaluationRecorder: createEvaluationRecorder(evaluator) });
+
+    const response = await app.request('/evaluation', jsonPost({ epd: '8/8/8/8/8/8/8/8 w - -', cp: 0, depth: 20 }));
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Illegal position' },
     });
-
-    const response = await app.request('/evaluation', jsonPost({ epd, cp: 10, depth: 30, bestUci: 'e1h1' }));
-
-    const browser = { cp: 10, depth: 30, bestUci: 'e1g1', source: 'browser' };
-    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: browser });
-    expect(await evaluator.evaluate(epd)).toEqual(browser);
+    expect(evaluator.evaluations).toEqual(new Map());
   });
 
   it('should fail to record an evaluation with both centipawns and mate', async () => {
-    const app = createRouter({
-      db: await openDatabaseUnmigrated(),
-      explorer: fakeExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+    const app = positionsRouterWith({ evaluationRecorder: createEvaluationRecorder(fakeEvaluator()) });
 
     const response = await app.request('/evaluation', jsonPost({ epd: START_EPD, cp: 60, mate: 2, depth: 12 }));
 
@@ -523,69 +491,60 @@ describe('positions routes', () => {
     });
   });
 
-  it('should fail to record an evaluation of an illegal position', async () => {
-    const evaluator = fakeEvaluator();
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient(),
-      evaluator,
-      openings: fakeOpeningBook(),
-    });
-
-    const response = await app.request('/evaluation', jsonPost({ epd: '8/8/8/8/8/8/8/8 w - -', cp: 0, depth: 20 }));
-
-    expect({ status: response.status, body: await response.json() }).toEqual({
-      status: 400,
-      body: { error: 'Illegal position' },
-    });
-    expect([...evaluator.evaluations.keys()]).toEqual([]);
-  });
-
   it('should list plans from the masters main line', async () => {
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: recordedExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+    const explorer = recordedExplorerClient();
+    const app = positionsRouterWith({ plans: createPlanFinder({ explorer, budget: settledOnlyBudget() }) });
 
     const response = await app.request('/plans?line=e2e4,c7c5&side=white');
 
-    const body = (await response.json()) as { plans: Plan[]; pending: boolean };
-    expect({
-      status: response.status,
-      pending: body.pending,
-      plans: body.plans.map(({ frequency: _, ...plan }: { frequency: number }) => plan),
-    }).toEqual({
+    expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      pending: false,
-      plans: [
-        { from: 'g1', to: 'f3', text: 'The kingside knight usually develops to f3', emphasis: 'develops to f3' },
-        { from: 'b1', to: 'c3', text: 'The queenside knight usually develops to c3', emphasis: 'develops to c3' },
-        { from: 'd2', to: 'd4', text: 'A common pawn move is d4', emphasis: 'd4' },
-        {
-          from: 'f3',
-          to: 'd4',
-          text: 'The knight on f3 generally recaptures the pawn on d4',
-          emphasis: 'recaptures the pawn on d4',
-        },
-        { from: 'c2', to: 'c3', text: 'A common pawn move is c3', emphasis: 'c3' },
-        { from: 'c1', to: 'e3', text: 'The dark-squared bishop typically develops to e3', emphasis: 'develops to e3' },
-      ],
+      body: {
+        plans: [
+          {
+            from: 'g1',
+            to: 'f3',
+            text: 'The kingside knight usually develops to f3',
+            emphasis: 'develops to f3',
+            frequency: 0.8282298664405072,
+          },
+          {
+            from: 'b1',
+            to: 'c3',
+            text: 'The queenside knight usually develops to c3',
+            emphasis: 'develops to c3',
+            frequency: 0.36102663303101945,
+          },
+          { from: 'd2', to: 'd4', text: 'A common pawn move is d4', emphasis: 'd4', frequency: 0.31580101948738387 },
+          {
+            from: 'f3',
+            to: 'd4',
+            text: 'The knight on f3 generally recaptures the pawn on d4',
+            emphasis: 'recaptures the pawn on d4',
+            frequency: 0.2867869016856155,
+          },
+          { from: 'c2', to: 'c3', text: 'A common pawn move is c3', emphasis: 'c3', frequency: 0.07482009058036371 },
+          {
+            from: 'c1',
+            to: 'e3',
+            text: 'The dark-squared bishop typically develops to e3',
+            emphasis: 'develops to e3',
+            frequency: 0.0668378622395641,
+          },
+        ],
+        pending: false,
+      },
     });
   });
 
   it('should mark plans as pending when the masters line is still loading past the network budget', async () => {
-    const explorer = fakeExplorerClient();
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: {
-        ...explorer,
-        masters: (epd, options) => (options?.cacheOnly ? explorer.masters(epd) : new Promise(() => undefined)),
-      },
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+    const cached = fakeExplorerClient();
+    const explorer = {
+      ...cached,
+      masters: (position: Epd, options?: { cacheOnly?: boolean }) =>
+        options?.cacheOnly ? cached.masters(position) : new Promise<never>(() => undefined),
+    };
+    const app = positionsRouterWith({ plans: createPlanFinder({ explorer, budget: settledOnlyBudget() }) });
 
     const response = await app.request('/plans?line=e2e4,c7c5&side=white');
 
@@ -595,19 +554,12 @@ describe('positions routes', () => {
     });
   });
 
-  it.each([
-    ['evaluate', '/evaluation?'],
-    ['list plans of', '/plans?side=white&'],
-    ['list model games of', '/model-games?'],
-  ])('should fail to %s an illegal line', async (_, path) => {
-    const app = createRouter({
-      db: await openDatabaseUnmigrated(),
-      explorer: fakeExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
+  it('should fail to list plans of an illegal line', async () => {
+    const app = positionsRouterWith({
+      plans: createPlanFinder({ explorer: fakeExplorerClient(), budget: settledOnlyBudget() }),
     });
 
-    const response = await app.request(`${path}line=e2e4,e2e4`);
+    const response = await app.request('/plans?side=white&line=e2e4,e2e4');
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 400,
@@ -615,39 +567,9 @@ describe('positions routes', () => {
     });
   });
 
-  it.each([
-    ['report', `/report?repertoireId=${REPERTOIRE_ID}`],
-    ['evaluation', '/evaluation?'],
-    ['plans', '/plans?side=white'],
-    ['model games', '/model-games?'],
-  ])('should answer the %s of the starting position when no line is given', async (_, path) => {
-    const db = await testDatabase();
-    await seedRepertoire(db, { side: 'white' });
-    const app = createRouter({
-      db,
-      explorer: fakeExplorerClient({
-        lichess: { [START_EPD]: openGameBand() },
-        masters: { [START_EPD]: openGameMasters() },
-      }),
-      evaluator: fakeEvaluator({ [START_EPD]: cloud(20) }),
-      openings: fakeOpeningBook(),
-    });
-
-    const withoutLine = await app.request(path);
-    const withEmptyLine = await app.request(`${path}&line=`);
-
-    expect({ status: withoutLine.status, body: await withoutLine.json() }).toEqual({
-      status: 200,
-      body: await withEmptyLine.json(),
-    });
-  });
-
   it('should fail to list plans without a side', async () => {
-    const app = createRouter({
-      db: await openDatabaseUnmigrated(),
-      explorer: fakeExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
+    const app = positionsRouterWith({
+      plans: createPlanFinder({ explorer: fakeExplorerClient(), budget: settledOnlyBudget() }),
     });
 
     const response = await app.request('/plans?line=e2e4');
@@ -675,12 +597,8 @@ describe('positions routes', () => {
         { id: 'AbCd1234', uci: 'd2d4' as Uci, white: 'Ding, L.', black: 'Gukesh, D.', year: 2024 },
       ],
     };
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient({ masters: { [START_EPD]: masters } }),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+    const explorer = fakeExplorerClient({ masters: { [START_EPD]: masters } });
+    const app = positionsRouterWith({ modelGames: createModelGameFinder({ explorer, budget: settledOnlyBudget() }) });
 
     const response = await app.request('/model-games?line=');
 
@@ -709,13 +627,49 @@ describe('positions routes', () => {
     });
   });
 
-  it('should return a model game with its pgn', async () => {
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: recordedExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
+  it('should list no model games when masters data takes longer than the network budget', async () => {
+    const cached = fakeExplorerClient();
+    const explorer = {
+      ...cached,
+      masters: (position: Epd, options?: { cacheOnly?: boolean }) =>
+        options?.cacheOnly ? cached.masters(position) : new Promise<never>(() => undefined),
+    };
+    const app = positionsRouterWith({ modelGames: createModelGameFinder({ explorer, budget: settledOnlyBudget() }) });
+
+    const response = await app.request('/model-games?line=');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: [] });
+  });
+
+  it('should fail to list model games of an illegal line', async () => {
+    const app = positionsRouterWith({
+      modelGames: createModelGameFinder({ explorer: fakeExplorerClient(), budget: settledOnlyBudget() }),
     });
+
+    const response = await app.request('/model-games?line=e2e4,e2e4');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Illegal line' },
+    });
+  });
+
+  it('should fail to list model games of a malformed line', async () => {
+    const app = positionsRouterWith({
+      modelGames: createModelGameFinder({ explorer: fakeExplorerClient(), budget: settledOnlyBudget() }),
+    });
+
+    const response = await app.request('/model-games?line=e2e4,castle');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid line' },
+    });
+  });
+
+  it('should return a model game with its pgn', async () => {
+    const explorer = recordedExplorerClient();
+    const app = positionsRouterWith({ modelGames: createModelGameFinder({ explorer, budget: settledOnlyBudget() }) });
 
     const response = await app.request('/model-games/zEaZZlau');
 
@@ -736,12 +690,8 @@ describe('positions routes', () => {
   });
 
   it('should fail to return an unknown model game', async () => {
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient(),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+    const explorer = fakeExplorerClient();
+    const app = positionsRouterWith({ modelGames: createModelGameFinder({ explorer, budget: settledOnlyBudget() }) });
 
     const response = await app.request('/model-games/Unknown1');
 
@@ -751,13 +701,9 @@ describe('positions routes', () => {
     });
   });
 
-  it('should answer 503 when a model game cannot be fetched', async () => {
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: fakeExplorerClient({ unavailableMasterGames: ['zEaZZlau'] }),
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+  it('should say a model game is unavailable when Lichess cannot be reached', async () => {
+    const explorer = fakeExplorerClient({ unavailableMasterGames: ['zEaZZlau'] });
+    const app = positionsRouterWith({ modelGames: createModelGameFinder({ explorer, budget: settledOnlyBudget() }) });
 
     const response = await app.request('/model-games/zEaZZlau');
 
@@ -767,13 +713,9 @@ describe('positions routes', () => {
     });
   });
 
-  it('should answer 503 when a model game takes longer than the network budget', async () => {
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: { ...fakeExplorerClient(), masterGamePgn: () => new Promise<never>(() => undefined) },
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
-    });
+  it('should say a model game is unavailable when Lichess is slower than the network budget', async () => {
+    const explorer = { ...fakeExplorerClient(), masterGamePgn: () => new Promise<never>(() => undefined) };
+    const app = positionsRouterWith({ modelGames: createModelGameFinder({ explorer, budget: settledOnlyBudget() }) });
 
     const response = await app.request('/model-games/zEaZZlau');
 
@@ -783,60 +725,108 @@ describe('positions routes', () => {
     });
   });
 
-  it('should list no model games when masters data takes longer than the network budget', async () => {
-    const explorer = fakeExplorerClient();
-    const app = createRouter({
-      db: await testDatabase(),
-      explorer: {
-        ...explorer,
-        masters: (epd, options) =>
-          options?.cacheOnly ? explorer.masters(epd, options) : new Promise<never>(() => undefined),
-      },
-      evaluator: fakeEvaluator(),
-      openings: fakeOpeningBook(),
+  it('should fail to return a model game with a malformed id', async () => {
+    const app = positionsRouterWith({
+      modelGames: createModelGameFinder({ explorer: fakeExplorerClient(), budget: settledOnlyBudget() }),
     });
 
-    const response = await app.request('/model-games?line=');
+    const response = await app.request('/model-games/not-an-id');
 
-    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: [] });
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid game id' },
+    });
+  });
+
+  it.each([
+    ['report', `/report?repertoireId=${REPERTOIRE_ID}`],
+    ['evaluation', '/evaluation?'],
+    ['plans', '/plans?side=white'],
+    ['model games', '/model-games?'],
+  ])('should answer the %s of the starting position when no line is given', async (_, path) => {
+    const db = await testDatabase();
+    const repertoires = createSqliteRepertoireRepository(db);
+    const explorer = fakeExplorerClient({
+      lichess: { [START_EPD]: openGameBand() },
+      masters: { [START_EPD]: openGameMasters() },
+    });
+    const evaluator = fakeEvaluator({ [START_EPD]: cloud(20) });
+    await repertoires.insert(repertoire('white'));
+    const app = positionsRouter({
+      reporter: positionReporterWith(db, { repertoires, explorer, evaluator }),
+      evaluations: createEvaluationFinder(evaluator),
+      evaluationRecorder: createEvaluationRecorder(evaluator),
+      plans: createPlanFinder({ explorer, budget: settledOnlyBudget() }),
+      modelGames: createModelGameFinder({ explorer, budget: settledOnlyBudget() }),
+    });
+
+    const withoutLine = await app.request(path);
+    const withEmptyLine = await app.request(`${path}&line=`);
+
+    expect({ status: withoutLine.status, body: await withoutLine.json() }).toEqual({
+      status: 200,
+      body: await withEmptyLine.json(),
+    });
   });
 });
 
-/** Builds every positions service over the given ports (each test observes the ones it passes). */
-function createRouter(deps: {
-  db: Database;
-  explorer: ExplorerClient;
-  evaluator: Evaluator;
-  openings: OpeningBook;
-  incidence?: (repertoire: Repertoire, epd: Epd) => Promise<number | undefined>;
-}) {
-  return positionsRouter({
-    reporter: createPositionReporter({
-      repertoires: createSqliteRepertoireRepository(deps.db),
-      moves: createSqliteRepertoireMoveRepository(deps.db),
-      notes: createSqliteNoteRepository(deps.db),
-      settings: createSqliteSettingsRepository(deps.db),
-      explorer: deps.explorer,
-      evaluator: deps.evaluator,
-      openings: deps.openings,
-      budget: settledOnlyBudget(),
-      incidence: deps.incidence,
-    }),
-    evaluations: createEvaluationFinder(deps.evaluator),
-    evaluationRecorder: createEvaluationRecorder(deps.evaluator),
-    plans: createPlanFinder({ explorer: deps.explorer, budget: settledOnlyBudget() }),
-    modelGames: createModelGameFinder({ explorer: deps.explorer, budget: settledOnlyBudget() }),
+/** The positions router with the given services; every other route fails loudly if a test reaches it. */
+function positionsRouterWith(services: Partial<PositionsRouterDeps>) {
+  return positionsRouter({ ...otherServices(), ...services });
+}
+
+function otherServices(): PositionsRouterDeps {
+  const notUnderTest = (): never => {
+    throw new Error('Route not under test');
+  };
+  return {
+    reporter: { report: notUnderTest },
+    evaluations: { find: notUnderTest },
+    evaluationRecorder: { record: notUnderTest },
+    plans: { find: notUnderTest },
+    modelGames: { list: notUnderTest, find: notUnderTest },
+  };
+}
+
+/** Position reporter over `db` with the given ports; the ports a test neither seeds nor asserts start empty. */
+function positionReporterWith(db: Database, ports: Partial<PositionReporterDeps>) {
+  return createPositionReporter({
+    repertoires: createSqliteRepertoireRepository(db),
+    moves: createSqliteRepertoireMoveRepository(db),
+    notes: createSqliteNoteRepository(db),
+    settings: createSqliteSettingsRepository(db),
+    explorer: fakeExplorerClient(),
+    evaluator: fakeEvaluator(),
+    openings: fakeOpeningBook(),
+    budget: settledOnlyBudget(),
+    ...ports,
   });
 }
 
-async function seedRepertoire(db: Database, overrides: Partial<Repertoire>): Promise<void> {
-  await createSqliteRepertoireRepository(db).insert({
+function repertoire(side: Side): Repertoire {
+  return {
     id: REPERTOIRE_ID,
     name: RepertoireName.parse('White openings'),
-    side: 'white',
+    side,
     createdAt: '2026-11-30T10:00:00.000Z',
-    ...overrides,
-  });
+  };
+}
+
+function emptyReport(line: string[], sanLine: string[]) {
+  const position = epd(line);
+  return {
+    epd: position,
+    line,
+    sanLine,
+    sideToMove: line.length % 2 === 0 ? 'white' : 'black',
+    myTurn: line.length % 2 === 0,
+    results: { white: 0, draws: 0, black: 0 },
+    masterResults: { white: 0, draws: 0, black: 0 },
+    evaluationPending: false,
+    savedMoves: [],
+    candidates: [],
+    pending: false,
+  };
 }
 
 function savedMove(
@@ -897,13 +887,13 @@ function slowEvaluator(): Evaluator {
   const inflight = new Set<string>();
   return {
     ...fakeEvaluator(),
-    evaluate: (epd, options) => {
+    evaluate: (position, options) => {
       if (options?.cacheOnly) return Promise.resolve(undefined);
-      inflight.add(epd);
+      inflight.add(position);
       return new Promise(() => undefined);
     },
     prefetch: () => undefined,
-    isPending: (epd) => inflight.has(epd),
+    isPending: (position) => inflight.has(position),
   };
 }
 

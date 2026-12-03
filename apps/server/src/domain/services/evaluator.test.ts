@@ -69,7 +69,13 @@ describe('evaluator', () => {
     const server = await start(() => ({ body: { depth: 30, pvs: [{ moves: 'e1h1 g8f6', cp: 20 }] } }));
     const evaluator = await createEvaluator(server.baseUrl);
 
-    expect((await evaluator.evaluate(ITALIAN))?.bestUci).toEqual('e1g1');
+    expect(await evaluator.evaluate(ITALIAN)).toEqual({
+      cp: 20,
+      mate: undefined,
+      depth: 30,
+      bestUci: 'e1g1',
+      source: 'cloud',
+    });
   });
 
   it('should keep mate scores one ply later', async () => {
@@ -228,8 +234,10 @@ describe('evaluator', () => {
     evaluator.prefetch([AFTER_D4_D5]);
     await vi.waitFor(() => expect(evaluator.pendingCount()).toEqual(0));
 
-    expect(server.requests.length).toEqual(2);
-    expect(await evaluator.evaluate(AFTER_D4_D5, { cacheOnly: true })).toBeDefined();
+    expect({
+      requests: server.requests.length,
+      cached: await evaluator.evaluate(AFTER_D4_D5, { cacheOnly: true }),
+    }).toEqual({ requests: 2, cached: { cp: 18, depth: 40, bestUci: 'e2e4', source: 'cloud' } });
   });
 
   it('should stop reporting a prefetch pending if the cache cannot be read', async () => {

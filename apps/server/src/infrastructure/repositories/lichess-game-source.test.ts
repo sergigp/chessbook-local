@@ -50,10 +50,13 @@ describe('lichess game source', () => {
         pgn: drawGame.pgn,
       },
     ]);
-    expect(requests).toEqual([
+    expect(
+      requests.map(({ url, headers }) => ({ url, accept: headers.accept, authorization: headers.authorization })),
+    ).toEqual([
       {
         url: '/api/games/user/Me?max=100&pgnInJson=true&opening=false&clocks=false&evals=false',
-        headers: expect.objectContaining({ accept: 'application/x-ndjson', authorization: 'Bearer secret' }),
+        accept: 'application/x-ndjson',
+        authorization: 'Bearer secret',
       },
     ]);
   });

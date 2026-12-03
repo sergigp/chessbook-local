@@ -9,7 +9,7 @@ import { createRateLimiter } from '../shared/rate-limiter';
 import { testDatabase } from '../shared/test-database';
 import { startFakeHttpServer, type FakeResponse } from '../testing/fake-http-server';
 import { virtualTime } from '../testing/virtual-time';
-import { createLichessExplorerClient, EXPLORER_RETRY_AFTER_MS } from './lichess-explorer-client';
+import { createLichessExplorerClient, EXPLORER_RETRY_AFTER_MS, parseExplorerResponse } from './lichess-explorer-client';
 
 const TOKEN = 'lip_secret_token';
 const BAND = ratingBandFor(DEFAULT_SETTINGS);
@@ -148,8 +148,7 @@ describe('lichess explorer client', () => {
     const first = await client.lichess(START_EPD, BAND);
     const second = await client.lichess(START_EPD, BAND, { cacheOnly: true });
 
-    expect(second).toEqual(first);
-    expect(server.requests).toHaveLength(1);
+    expect({ second, requests: server.requests.length }).toEqual({ second: first, requests: 1 });
   });
 
   it('should keep a cache per rating band and source', async () => {
@@ -186,8 +185,12 @@ describe('lichess explorer client', () => {
     client.prefetch([{ source: 'masters', epd: ITALIAN }]);
     await vi.waitFor(() => expect(client.pendingCount()).toEqual(0));
 
-    expect(server.requests.map((request) => request.url.split('?')[0])).toEqual(['/masters', '/masters']);
-    expect(await client.masters(ITALIAN, { cacheOnly: true })).toBeDefined();
+    const cached = await client.masters(ITALIAN, { cacheOnly: true });
+
+    expect({ paths: server.requests.map((request) => request.url.split('?')[0]), cached }).toEqual({
+      paths: ['/masters', '/masters'],
+      cached: parseExplorerResponse(ITALIAN, explorerResponse()),
+    });
   });
 
   it('should space requests', async () => {
