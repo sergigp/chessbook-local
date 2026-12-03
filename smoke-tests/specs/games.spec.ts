@@ -11,7 +11,7 @@ test('should sync games from Lichess and Chess.com and review an opening mistake
     await page.getByRole('textbox', { name: account }).press('Enter');
   }
 
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Games' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My games' }).click();
   await expect(page.getByText(`${username} on Lichess, ${username} on Chess.com`)).toBeVisible();
   await page.getByRole('button', { name: 'Sync games' }).first().click();
 

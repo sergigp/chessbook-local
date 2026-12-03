@@ -6,7 +6,7 @@
 
 ## End to end
 
-- [ ] `smoke-tests/specs/games.spec.ts` › `should sync games from Lichess and Chess.com and review an opening mistake`: click the Main nav link "My games" instead of "Games"; `pnpm smoke games` passes.
+- [x] `smoke-tests/specs/games.spec.ts` › `should sync games from Lichess and Chess.com and review an opening mistake`: click the Main nav link "My games" instead of "Games"; `pnpm smoke games` passes.
 
 ## Verification
 
