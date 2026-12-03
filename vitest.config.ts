@@ -11,8 +11,8 @@ export default defineConfig({
         '**/__fixtures__/**',
         '**/*.d.ts',
         'apps/*/src/**/testing/**',
+        'apps/web/src/test-support/**',
         'apps/web/src/main.tsx',
-        'apps/web/src/test-setup.ts',
       ],
       reporter: ['text-summary', 'html', 'json-summary'],
       // A ratchet: just below the measured numbers. Raise them as coverage grows, never lower them.
