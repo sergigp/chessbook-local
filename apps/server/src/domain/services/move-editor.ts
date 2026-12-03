@@ -24,7 +24,9 @@ import type { NoteText } from '@chessbook/domain/repertoire/note-text';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 
 export type AddLineError = RepertoireNotFound | IllegalLine;
+
 export type EditMoveError = RepertoireNotFound | MoveNotFound;
+
 export type RestoreMoveError = RepertoireNotFound | UndoUnavailable;
 
 export interface MoveEditor {

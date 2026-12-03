@@ -22,6 +22,11 @@ export interface PlansAnswer {
   readonly pending: boolean;
 }
 
+export const PLAN_LINE_PLIES = 12;
+
+/** The masters line stops where fewer games than this were played. */
+const MIN_LINE_GAMES = 10;
+
 export interface PlanFinder {
   /**
    * Typical plans of `side` from the position reached by `line` (PLAN §5.4), derived from the most played masters line
@@ -30,10 +35,6 @@ export interface PlanFinder {
    */
   find(line: Line, side: Side): Promise<Result<PlansAnswer, IllegalLine>>;
 }
-
-export const PLAN_LINE_PLIES = 12;
-/** The masters line stops where fewer games than this were played. */
-const MIN_LINE_GAMES = 10;
 
 export function createPlanFinder(deps: PlanFinderDeps): PlanFinder {
   return {

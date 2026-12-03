@@ -10,6 +10,8 @@ export interface UsernameSeeds {
   readonly lichessUsername?: Username | undefined;
 }
 
+const USERNAME_FIELDS = ['chesscomUsername', 'lichessUsername'] as const;
+
 export interface SettingsManager {
   get(): Promise<Settings>;
   /** Applies a partial update; concurrent updates each see the previous one, so no field is lost. */
@@ -20,8 +22,6 @@ export interface SettingsManager {
    */
   seedUsernames(seeds: UsernameSeeds): Promise<void>;
 }
-
-const USERNAME_FIELDS = ['chesscomUsername', 'lichessUsername'] as const;
 
 export function createSettingsManager(deps: {
   readonly settings: SettingsRepository;

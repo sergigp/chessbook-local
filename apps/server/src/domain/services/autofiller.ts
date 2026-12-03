@@ -37,19 +37,10 @@ export interface AutofillRequest {
 export type AutofillError = RepertoireNotFound | GapNotFound;
 
 export const DEFAULT_MAX_LOOKUPS = 40;
-export const MAX_AUTOFILL_PLIES = 24;
-const MAX_GAPS_PER_REQUEST = 200;
 
-export interface Autofiller {
-  /**
-   * Fills gaps (PLAN §5.3): at each own-turn gap saves the best candidate for the weights (`source: 'autofill'`),
-   * walks opponent replies ≥ threshold (saved as `mine: false`) and recurses until below threshold or 24 plies.
-   * Network lookups are capped per call; `remaining` tells the client to call again.
-   */
-  autofill(id: RepertoireId, request: AutofillRequest): Promise<Result<RepertoireDelta, AutofillError>>;
-  /** Removes autofilled moves and the moves left unreachable. */
-  removeAutofilled(id: RepertoireId): Promise<Result<RepertoireDelta, RepertoireNotFound>>;
-}
+export const MAX_AUTOFILL_PLIES = 24;
+
+const MAX_GAPS_PER_REQUEST = 200;
 
 interface Deps {
   readonly repertoires: RepertoireRepository;
@@ -78,6 +69,22 @@ interface LookupBudget {
   readonly exhausted: () => boolean;
 }
 
+interface FillOutcome {
+  readonly added: number;
+  readonly remaining: boolean;
+}
+
+export interface Autofiller {
+  /**
+   * Fills gaps (PLAN §5.3): at each own-turn gap saves the best candidate for the weights (`source: 'autofill'`),
+   * walks opponent replies ≥ threshold (saved as `mine: false`) and recurses until below threshold or 24 plies.
+   * Network lookups are capped per call; `remaining` tells the client to call again.
+   */
+  autofill(id: RepertoireId, request: AutofillRequest): Promise<Result<RepertoireDelta, AutofillError>>;
+  /** Removes autofilled moves and the moves left unreachable. */
+  removeAutofilled(id: RepertoireId): Promise<Result<RepertoireDelta, RepertoireNotFound>>;
+}
+
 export function createAutofiller(deps: Deps): Autofiller {
   return {
     autofill: (id, request) =>
@@ -100,11 +107,6 @@ export function createAutofiller(deps: Deps): Autofiller {
         return Result.ok({ added: 0, removed: removed.length });
       }),
   };
-}
-
-interface FillOutcome {
-  readonly added: number;
-  readonly remaining: boolean;
 }
 
 async function fillOneGap(

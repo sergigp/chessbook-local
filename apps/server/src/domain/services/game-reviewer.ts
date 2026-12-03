@@ -46,6 +46,12 @@ export interface GameReviewerDeps {
   readonly clock: Clock;
 }
 
+interface ReviewContext {
+  readonly repertoires: readonly { readonly repertoire: Repertoire; readonly book: RepertoireBook }[];
+  readonly settings: Settings;
+  readonly band: RatingBand;
+}
+
 export interface GameReviewer {
   /**
    * Re-reviews every stored game of the configured usernames against the repertoires of my side (§5.8). A newly found mistake puts the expected
@@ -54,12 +60,6 @@ export interface GameReviewer {
   reviewAll(): Promise<ReviewCounts>;
   /** Reviewed games where I deviated (mistake) or met a needed unprepared move (gap), newest first. */
   list(kind: ReviewKind | undefined): Promise<GameReviewItem[]>;
-}
-
-interface ReviewContext {
-  readonly repertoires: readonly { readonly repertoire: Repertoire; readonly book: RepertoireBook }[];
-  readonly settings: Settings;
-  readonly band: RatingBand;
 }
 
 export function createGameReviewer(deps: GameReviewerDeps): GameReviewer {

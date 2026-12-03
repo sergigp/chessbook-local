@@ -43,18 +43,11 @@ export interface PositionReporterDeps {
   readonly incidence?: ((repertoire: Repertoire, epd: Epd) => Promise<number | undefined>) | undefined;
 }
 
-export interface PositionReporter {
-  /**
-   * Everything the builder shows at the position reached by `line` in a repertoire (PLAN §5.1). Cached explorer and
-   * eval data is used first; a miss waits for Lichess up to the network budget, then answers with `pending` /
-   * `evaluationPending` and keeps fetching in the background. Candidate evaluations missing from the cache are queued (`evaluationPending`).
-   */
-  report(repertoireId: RepertoireId, line: Line): Promise<Result<PositionReport, PositionReportError>>;
-}
-
 /** Candidates below these (and not saved) are not worth a background evaluation. */
 const EVALUATE_MIN_SHARE = 0.01;
+
 const EVALUATE_MIN_GAMES = 200;
+
 const CACHE_ONLY = { cacheOnly: true } as const;
 
 interface PositionSources {
@@ -63,6 +56,15 @@ interface PositionSources {
   readonly evaluation?: Evaluation | undefined;
   readonly evaluationPending: boolean;
   readonly pending: boolean;
+}
+
+export interface PositionReporter {
+  /**
+   * Everything the builder shows at the position reached by `line` in a repertoire (PLAN §5.1). Cached explorer and
+   * eval data is used first; a miss waits for Lichess up to the network budget, then answers with `pending` /
+   * `evaluationPending` and keeps fetching in the background. Candidate evaluations missing from the cache are queued (`evaluationPending`).
+   */
+  report(repertoireId: RepertoireId, line: Line): Promise<Result<PositionReport, PositionReportError>>;
 }
 
 export function createPositionReporter(deps: PositionReporterDeps): PositionReporter {

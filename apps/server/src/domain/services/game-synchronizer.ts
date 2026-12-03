@@ -20,18 +20,18 @@ export interface GameSynchronizerDeps {
   readonly reviewer: GameReviewer;
 }
 
+interface SourceOutcome {
+  readonly fetched: number;
+  readonly added: number;
+  readonly error?: string | undefined;
+}
+
 export interface GameSynchronizer {
   /**
    * Fetches games newer than the latest stored one of the username from every source with a configured username, stores the new ones
    * and re-reviews all stored games. A failing source is reported in `errors` without failing the others.
    */
   sync(): Promise<Result<SyncReport, NoUsernameConfigured>>;
-}
-
-interface SourceOutcome {
-  readonly fetched: number;
-  readonly added: number;
-  readonly error?: string | undefined;
 }
 
 export function createGameSynchronizer(deps: GameSynchronizerDeps): GameSynchronizer {

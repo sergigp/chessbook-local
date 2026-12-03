@@ -22,6 +22,7 @@ import { findRepertoire } from '../repertoire/repertoire-lookup';
 const MAX_NOTE_LENGTH = 4000;
 
 export type ImportPgnError = RepertoireNotFound | InvalidPgn;
+
 export type ImportStudyError = ImportPgnError | StudyNotFound;
 
 export interface PgnImporterDeps {
