@@ -1,6 +1,6 @@
 import { Result } from 'better-result';
 import type { Side } from '@chessbook/domain/chess/side';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import { withCoverageThreshold, withName, type Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';

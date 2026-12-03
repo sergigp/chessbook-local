@@ -7,7 +7,7 @@ import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { PositionReport } from '@chessbook/domain/explorer/position-report';
 import { EMPTY_RESULTS } from '@chessbook/domain/explorer/results';
 import type { SavedMove } from '@chessbook/domain/explorer/saved-move';
-import { RepertoireNotFound, type IllegalLine } from '@chessbook/domain/repertoire/errors';
+import { RepertoireNotFound, type IllegalLine } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';

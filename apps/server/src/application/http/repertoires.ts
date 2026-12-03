@@ -13,7 +13,7 @@ import type {
   MoveNotFound,
   RepertoireNotFound,
   UndoUnavailable,
-} from '@chessbook/domain/repertoire/errors';
+} from '../../domain/repertoire/errors';
 import { NoteText } from '@chessbook/domain/repertoire/note';
 import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';

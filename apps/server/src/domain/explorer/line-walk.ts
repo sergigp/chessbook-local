@@ -2,7 +2,7 @@ import { Result } from 'better-result';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playLine, type PlayedMove } from '@chessbook/domain/chess/position';
-import { IllegalLine } from '@chessbook/domain/repertoire/errors';
+import { IllegalLine } from '../repertoire/errors';
 
 export interface WalkedLine {
   readonly moves: readonly PlayedMove[];

@@ -1,8 +1,8 @@
 import { zValidator } from '@hono/zod-validator';
 import { Uci } from '@chessbook/domain/chess/uci';
-import type { SessionFinished, SessionNotFound } from '@chessbook/domain/practice/errors';
+import type { SessionFinished, SessionNotFound } from '../../domain/practice/errors';
 import { PracticeMode } from '@chessbook/domain/practice/practice-mode';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../../domain/repertoire/errors';
 import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';

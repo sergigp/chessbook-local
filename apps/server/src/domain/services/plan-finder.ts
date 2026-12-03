@@ -5,7 +5,7 @@ import { playUci } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { Plan } from '@chessbook/domain/explorer/plan';
 import { totalGames } from '@chessbook/domain/explorer/results';
-import type { IllegalLine } from '@chessbook/domain/repertoire/errors';
+import type { IllegalLine } from '../repertoire/errors';
 import type { ExplorerClient, ExplorerLookupOptions } from '../../infrastructure/repositories/lichess-explorer-client';
 import { walkLine } from '../explorer/line-walk';
 import { derivePlans, mostPlayedMove, type PlanStep } from '../explorer/plan-derivation';

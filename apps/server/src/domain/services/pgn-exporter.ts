@@ -1,5 +1,5 @@
 import { Result } from 'better-result';
-import { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import { RepertoireNotFound } from '../repertoire/errors';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { repertoirePgn } from '../pgn/repertoire-pgn';
 import type { NoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';

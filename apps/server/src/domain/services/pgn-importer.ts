@@ -1,6 +1,6 @@
 import { Result } from 'better-result';
 import type { Epd } from '@chessbook/domain/chess/epd';
-import { InvalidPgn, RepertoireNotFound, StudyNotFound } from '@chessbook/domain/repertoire/errors';
+import { InvalidPgn, RepertoireNotFound, StudyNotFound } from '../repertoire/errors';
 import type { ImportReport } from '@chessbook/domain/repertoire/import-report';
 import type { Note } from '@chessbook/domain/repertoire/note';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';

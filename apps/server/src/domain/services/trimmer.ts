@@ -1,5 +1,5 @@
 import { Result } from 'better-result';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { selectTrimmable } from '../repertoire/trim-selection';

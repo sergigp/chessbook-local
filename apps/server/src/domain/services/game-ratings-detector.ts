@@ -1,5 +1,5 @@
 import { Result } from 'better-result';
-import { NoUsernameConfigured, PlayerNotFound } from '@chessbook/domain/games/errors';
+import { NoUsernameConfigured, PlayerNotFound } from '../games/errors';
 import type { GameSourceName } from '@chessbook/domain/games/game-source';
 import { usernameFor } from '../games/game';
 import type { GameSource, PlayerRatings } from '../../infrastructure/client/game-source';

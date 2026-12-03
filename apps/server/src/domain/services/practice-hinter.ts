@@ -1,9 +1,9 @@
 import type { Epd } from '@chessbook/domain/chess/epd';
 import { playLine } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
-import type { SessionFinished, SessionNotFound } from '@chessbook/domain/practice/errors';
+import type { SessionFinished, SessionNotFound } from '../practice/errors';
 import type { Hint } from '@chessbook/domain/practice/hint';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import { Result } from 'better-result';
 import { expectedMove, raiseHint } from '../practice/practice-engine';

@@ -1,5 +1,5 @@
 import { Result } from 'better-result';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
 import { buildRepertoireTree } from '../repertoire/repertoire-tree';

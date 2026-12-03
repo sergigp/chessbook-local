@@ -1,5 +1,5 @@
 import { Result } from 'better-result';
-import { NoUsernameConfigured } from '@chessbook/domain/games/errors';
+import { NoUsernameConfigured } from '../games/errors';
 import type { SyncReport } from '@chessbook/domain/games/sync-report';
 import type { Settings } from '@chessbook/domain/settings/settings';
 import { createGame, usernameFor, type Game } from '../games/game';

@@ -1,7 +1,7 @@
 import { Result } from 'better-result';
 import type { PlayedMove } from '@chessbook/domain/chess/position';
 import type { GameSourceName } from '@chessbook/domain/games/game-source';
-import { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import { RepertoireNotFound } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';

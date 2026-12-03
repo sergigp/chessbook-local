@@ -2,7 +2,7 @@ import { Result } from 'better-result';
 import type { Epd } from '@chessbook/domain/chess/epd';
 import { toEpd, toStandardUci } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
-import { IllegalMove, IllegalPosition } from '@chessbook/domain/explorer/errors';
+import { IllegalMove, IllegalPosition } from '../explorer/errors';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
 

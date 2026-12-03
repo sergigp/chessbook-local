@@ -1,8 +1,8 @@
 import { Result } from 'better-result';
 import type { Line } from '@chessbook/domain/chess/line';
-import { ModelGameNotFound, ModelGameUnavailable } from '@chessbook/domain/explorer/errors';
+import { ModelGameNotFound, ModelGameUnavailable } from '../explorer/errors';
 import type { ModelGame } from '@chessbook/domain/explorer/model-game';
-import type { IllegalLine } from '@chessbook/domain/repertoire/errors';
+import type { IllegalLine } from '../repertoire/errors';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import { walkLine } from '../explorer/line-walk';
 import { modelGameFromPgn, modelGameFromTopGame } from '../explorer/model-game-mapping';

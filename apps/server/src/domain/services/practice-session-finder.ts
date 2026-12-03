@@ -1,4 +1,4 @@
-import { SessionFinished, SessionNotFound } from '@chessbook/domain/practice/errors';
+import { SessionFinished, SessionNotFound } from '../practice/errors';
 import { Result } from 'better-result';
 import { isFinished, type PracticeSession } from '../practice/practice-session';
 import type { PracticeSessionRepository } from '../../infrastructure/repositories/sqlite-practice-session-repository';

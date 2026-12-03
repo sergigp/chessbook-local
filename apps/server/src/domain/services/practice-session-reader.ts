@@ -1,4 +1,4 @@
-import type { SessionNotFound } from '@chessbook/domain/practice/errors';
+import type { SessionNotFound } from '../practice/errors';
 import type { PracticeStep } from '@chessbook/domain/practice/practice-step';
 import type { Result } from 'better-result';
 import type { PracticeSessionRepository } from '../../infrastructure/repositories/sqlite-practice-session-repository';

@@ -1,6 +1,6 @@
 import type { PracticeMode } from '@chessbook/domain/practice/practice-mode';
 import type { PracticeStep } from '@chessbook/domain/practice/practice-step';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { Result } from 'better-result';
 import { dayOf } from '../practice/daily-activity';

@@ -3,7 +3,7 @@ import type { Epd } from '@chessbook/domain/chess/epd';
 import { playLine, playUci, type PlayedMove } from '@chessbook/domain/chess/position';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { AutofillWeights } from '@chessbook/domain/repertoire/autofill-weights';
-import { GapNotFound, type RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import { GapNotFound, type RepertoireNotFound } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';

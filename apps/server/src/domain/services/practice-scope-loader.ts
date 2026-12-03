@@ -1,6 +1,6 @@
 import type { Epd } from '@chessbook/domain/chess/epd';
 import { totalGames } from '@chessbook/domain/explorer/results';
-import { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import { RepertoireNotFound } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';

@@ -1,7 +1,7 @@
 import { Result } from 'better-result';
 import type { Line } from '@chessbook/domain/chess/line';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
-import type { IllegalLine } from '@chessbook/domain/repertoire/errors';
+import type { IllegalLine } from '../repertoire/errors';
 import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
 import { walkLine } from '../explorer/line-walk';
 

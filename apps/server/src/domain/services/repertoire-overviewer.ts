@@ -1,7 +1,7 @@
 import { Result } from 'better-result';
 import type { Epd } from '@chessbook/domain/chess/epd';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import type { RepertoireOverview } from '@chessbook/domain/repertoire/repertoire-overview';

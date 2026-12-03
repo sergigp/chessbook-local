@@ -1,6 +1,6 @@
-import type { SessionFinished, SessionNotFound } from '@chessbook/domain/practice/errors';
+import type { SessionFinished, SessionNotFound } from '../practice/errors';
 import type { PracticeStep } from '@chessbook/domain/practice/practice-step';
-import type { RepertoireNotFound } from '@chessbook/domain/repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import { Result } from 'better-result';
 import { dayOf, recordPractice } from '../practice/daily-activity';
 import { answerPrompt, type PracticeEffect, type RandomSource } from '../practice/practice-engine';
