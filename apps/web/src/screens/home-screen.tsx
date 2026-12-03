@@ -7,7 +7,6 @@ import { useGameReview } from '../queries/games';
 import { usePracticeOverview } from '../queries/practice';
 import { routes } from '../routes';
 import { useSettings } from '../queries/settings';
-import { formatDueIn } from '../lib/due-in';
 import { formatPercent } from '../lib/percent';
 import { plural } from '../lib/plural';
 import { SideIcon } from '../components/ui/side-icon';
@@ -20,6 +19,7 @@ import { ProgressBar } from '../components/ui/progress-bar';
 import { Skeleton } from '../components/ui/skeleton';
 import { Segmented } from '../components/ui/segmented';
 import { useToast } from '../hooks/use-toast';
+import { practiceHeroCopy } from '../lib/practice-hero';
 import { DailyRing } from '../components/home/daily-ring';
 import fields from '../components/ui/fields.module.css';
 import page from './page.module.css';
@@ -97,17 +97,7 @@ function PracticeHero({
   readonly loading: boolean;
 }) {
   const due = overview?.dueCount ?? 0;
-  const nextDue = formatDueIn(overview?.nextDueAt, new Date());
-  const headline =
-    due > 0 ? `${plural(due, 'move')} to practice` : savedTotal === 0 ? 'Build your first lines' : 'All caught up';
-  const detail =
-    due > 0
-      ? 'Keep your repertoire fresh: play each move from memory before it fades.'
-      : savedTotal === 0
-        ? 'Add moves to a repertoire and they will show up here for practice.'
-        : nextDue
-          ? `Next review due ${nextDue}.`
-          : 'Nothing is due right now.';
+  const { headline, detail } = practiceHeroCopy(due, savedTotal, overview?.nextDueAt, new Date());
   return (
     <section className={styles.hero} aria-label="Daily practice">
       <div className={styles.heroText}>

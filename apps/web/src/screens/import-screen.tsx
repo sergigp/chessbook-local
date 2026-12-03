@@ -1,28 +1,16 @@
-import { isLichessStudyUrl } from '@chessbook/domain/repertoire/lichess-study-url';
-import { useRef, useState, type DragEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import type { GamesSource } from '../api/games';
-import { ApiError } from '../api/http';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { Breadcrumb } from '../components/breadcrumb';
-import { useImportRepertoire, type ImportRequest } from '../queries/imports';
+import { GamesForm } from '../components/import/games-form';
+import { ImportError } from '../components/import/import-error';
+import { ImportResult } from '../components/import/import-result';
+import { PgnForm } from '../components/import/pgn-form';
+import { StudyForm } from '../components/import/study-form';
+import { IMPORT_SOURCES, repertoireSideName, type ImportSource } from '../lib/import-copy';
+import { useImportRepertoire, type ImportPhase, type ImportRequest } from '../queries/imports';
 import { useRepertoires } from '../queries/repertoires';
 import { routes } from '../routes';
-import { useSettings } from '../queries/settings';
-import { Button } from '../components/ui/button';
-import { Icon } from '../components/ui/icon';
-import { NumberStepper } from '../components/ui/number-stepper';
-import { Segmented } from '../components/ui/segmented';
-import type { ImportOutcome } from '../lib/import-outcome';
 import styles from './import-screen.module.css';
-import { noNewMovesExplanation } from '../lib/no-new-moves-explanation';
-
-type Source = 'pgn' | 'study' | 'games';
-
-const SOURCES: readonly { readonly id: Source; readonly title: string; readonly description: string }[] = [
-  { id: 'pgn', title: 'PGN file', description: 'Games and variations from a file or pasted text' },
-  { id: 'study', title: 'Lichess study', description: 'Every chapter of a public study' },
-  { id: 'games', title: 'Your games', description: 'The moves you play most on Lichess and Chess.com' },
-];
 
 /** `/repertoires/:id/import`: add moves from a PGN, a Lichess study or my own games. */
 export function ImportScreen() {
@@ -30,8 +18,8 @@ export function ImportScreen() {
   const navigate = useNavigate();
   const repertoires = useRepertoires();
   const repertoire = repertoires.data?.find((candidate) => candidate.id === id);
-  const [source, setSource] = useState<Source>('pgn');
-  const [phase, setPhase] = useState<'syncing' | 'building' | undefined>(undefined);
+  const [source, setSource] = useState<ImportSource>('pgn');
+  const [phase, setPhase] = useState<ImportPhase | undefined>(undefined);
 
   const run = useImportRepertoire(id);
   const start = (request: ImportRequest) => run.mutate(request, { onSettled: () => setPhase(undefined) });
@@ -45,8 +33,8 @@ export function ImportScreen() {
       <header className={styles.header}>
         <h1 className={styles.title}>Import moves</h1>
         <p className={styles.lead}>
-          Moves for {repertoire ? (repertoire.side === 'white' ? 'White' : 'Black') : 'your side'} are added to{' '}
-          <strong>{name}</strong>. Moves you already have are kept, and different choices are kept as alternatives.
+          Moves for {repertoireSideName(repertoire?.side)} are added to <strong>{name}</strong>. Moves you already have
+          are kept, and different choices are kept as alternatives.
         </p>
       </header>
 
@@ -60,7 +48,7 @@ export function ImportScreen() {
       ) : (
         <>
           <div className={styles.sources} role="radiogroup" aria-label="Import from">
-            {SOURCES.map((option) => (
+            {IMPORT_SOURCES.map((option) => (
               <button
                 key={option.id}
                 type="button"
@@ -97,266 +85,5 @@ export function ImportScreen() {
         </>
       )}
     </div>
-  );
-}
-
-function PgnForm({ pending, onSubmit }: { readonly pending: boolean; readonly onSubmit: (pgn: string) => void }) {
-  const [pgn, setPgn] = useState('');
-  const [fileName, setFileName] = useState<string | undefined>(undefined);
-  const [dragging, setDragging] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-
-  const load = async (file: File | undefined) => {
-    if (!file) return;
-    setFileName(file.name);
-    setPgn(await file.text());
-  };
-  const onDrop = (event: DragEvent) => {
-    event.preventDefault();
-    setDragging(false);
-    void load(event.dataTransfer.files[0]);
-  };
-
-  return (
-    <form
-      className={styles.fields}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (pgn.trim()) onSubmit(pgn);
-      }}
-    >
-      <div
-        className={styles.dropZone}
-        data-dragging={dragging || undefined}
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-      >
-        <Icon name="book" size={22} />
-        <p>
-          {fileName ? (
-            <>
-              <strong>{fileName}</strong> loaded
-            </>
-          ) : (
-            'Drop a .pgn file here'
-          )}
-        </p>
-        <Button size="sm" onClick={() => input.current?.click()}>
-          {fileName ? 'Choose another file' : 'Choose a file'}
-        </Button>
-        <input
-          ref={input}
-          type="file"
-          accept=".pgn,application/x-chess-pgn,text/plain"
-          hidden
-          onChange={(event) => void load(event.target.files?.[0])}
-        />
-      </div>
-      <label className={styles.label}>
-        Or paste PGN
-        <textarea
-          className={styles.textarea}
-          value={pgn}
-          onChange={(event) => {
-            setPgn(event.target.value);
-            setFileName(undefined);
-          }}
-          placeholder={'1. e4 e5 2. Nf3 Nc6 (2... d6 3. d4) 3. Bc4 *'}
-          rows={8}
-          spellCheck={false}
-        />
-      </label>
-      <div className={styles.submit}>
-        <Button type="submit" variant="primary" loading={pending} disabled={!pgn.trim()}>
-          {pending ? 'Importing…' : 'Import moves'}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function StudyForm({ pending, onSubmit }: { readonly pending: boolean; readonly onSubmit: (url: string) => void }) {
-  const [url, setUrl] = useState('');
-  const valid = isLichessStudyUrl(url);
-  return (
-    <form
-      className={styles.fields}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (valid) onSubmit(url.trim());
-      }}
-    >
-      <label className={styles.label}>
-        Study URL
-        <input
-          className={styles.input}
-          type="url"
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-          placeholder="https://lichess.org/study/abcd1234"
-          autoFocus
-        />
-      </label>
-      <p className={styles.help}>The study must be public or unlisted. A chapter URL imports only that chapter.</p>
-      <div className={styles.submit}>
-        <Button type="submit" variant="primary" loading={pending} disabled={!valid}>
-          {pending ? 'Importing…' : 'Import study'}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function GamesForm({
-  pending,
-  phase,
-  onSubmit,
-}: {
-  readonly pending: boolean;
-  readonly phase?: 'syncing' | 'building';
-  readonly onSubmit: (source: GamesSource, minGames: number) => void;
-}) {
-  const { settings, loaded } = useSettings();
-  const [source, setSource] = useState<GamesSource>('all');
-  const [minGames, setMinGames] = useState(3);
-  const connected = Boolean(settings.lichessUsername || settings.chesscomUsername);
-  if (loaded && !connected) {
-    return (
-      <div className={styles.fields}>
-        <p className={styles.help}>
-          Add your Lichess or Chess.com username first, then come back to build this repertoire from your games.
-        </p>
-        <Link to={routes.settings()} className={styles.linkButton}>
-          Open settings
-        </Link>
-      </div>
-    );
-  }
-  const sources = [
-    { id: 'all' as const, label: 'Both' },
-    ...(settings.lichessUsername ? [{ id: 'lichess' as const, label: `Lichess (${settings.lichessUsername})` }] : []),
-    ...(settings.chesscomUsername
-      ? [{ id: 'chesscom' as const, label: `Chess.com (${settings.chesscomUsername})` }]
-      : []),
-  ];
-  return (
-    <form
-      className={styles.fields}
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit(source, minGames);
-      }}
-    >
-      <div className={styles.label}>
-        Games from
-        <Segmented label="Games from" options={sources} value={source} onChange={setSource} />
-      </div>
-      <NumberStepper
-        label="Minimum games"
-        description={`Only moves you or your opponents played in at least ${minGames} ${minGames === 1 ? 'game' : 'games'}`}
-        value={minGames}
-        min={1}
-        max={50}
-        onChange={setMinGames}
-      />
-      <p className={styles.help}>
-        Your recent games are fetched first. At your turn the move you play most is added; at your opponent’s turn every
-        reply that reached the minimum.
-      </p>
-      <div className={styles.submit}>
-        <Button type="submit" variant="primary" loading={pending}>
-          {phase === 'syncing'
-            ? 'Fetching your games…'
-            : phase === 'building'
-              ? 'Building your repertoire…'
-              : 'Import from my games'}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function ImportResult({
-  outcome,
-  onRepertoire,
-  onBuild,
-  onAgain,
-}: {
-  readonly outcome: ImportOutcome;
-  readonly onRepertoire: () => void;
-  readonly onBuild: () => void;
-  readonly onAgain: () => void;
-}) {
-  const stats =
-    outcome.kind === 'pgn'
-      ? [
-          { label: 'Games read', value: outcome.report.gamesRead },
-          { label: 'Moves added', value: outcome.report.movesAdded },
-          { label: 'Alternatives kept', value: outcome.report.conflicts },
-        ]
-      : [
-          { label: 'New games fetched', value: outcome.sync.added },
-          { label: 'Moves added', value: outcome.delta.added },
-        ];
-  const added = outcome.kind === 'pgn' ? outcome.report.movesAdded : outcome.delta.added;
-  const errors = outcome.kind === 'pgn' ? outcome.report.errors : outcome.sync.errors;
-  return (
-    <section className={styles.result} aria-live="polite">
-      <h2 className={styles.resultTitle}>
-        {added > 0 ? `${added} ${added === 1 ? 'move' : 'moves'} added` : 'No new moves'}
-      </h2>
-      {added === 0 && <p className={styles.help}>{noNewMovesExplanation(outcome)}</p>}
-      <dl className={styles.stats}>
-        {stats.map((stat) => (
-          <div key={stat.label} className={styles.stat}>
-            <dt>{stat.label}</dt>
-            <dd>{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
-      {errors.length > 0 && (
-        <details className={styles.errors}>
-          <summary>
-            {errors.length} {errors.length === 1 ? 'problem' : 'problems'} while importing
-          </summary>
-          <ul>
-            {errors.map((error, index) => (
-              <li key={index}>{error}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <div className={styles.resultActions}>
-        <Button variant="primary" onClick={onRepertoire}>
-          Back to the repertoire
-        </Button>
-        <Button onClick={onBuild}>Open the builder</Button>
-        <Button variant="ghost" onClick={onAgain}>
-          Import more
-        </Button>
-      </div>
-    </section>
-  );
-}
-
-function ImportError({ error, source }: { readonly error: Error; readonly source: Source }) {
-  const noUsername = error instanceof ApiError && error.status === 422 && /username/i.test(error.message);
-  const studyFailed = source === 'study' && error instanceof ApiError && error.status >= 500;
-  return (
-    <p className={styles.error} role="alert">
-      {studyFailed
-        ? 'Lichess did not return this study. Check the URL and that the study is public or unlisted.'
-        : error.message}
-      {noUsername && (
-        <>
-          {' '}
-          <Link to={routes.settings()}>Open settings</Link>
-        </>
-      )}
-    </p>
   );
 }

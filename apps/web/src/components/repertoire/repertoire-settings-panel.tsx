@@ -6,6 +6,7 @@ import { routes } from '../../routes';
 import { useSettings } from '../../queries/settings';
 import { CoverageDepthPicker } from './coverage-depth-picker';
 import { plural } from '../../lib/plural';
+import { repertoireConfirmCopy, type RepertoireConfirm } from '../../lib/repertoire-confirm';
 import { TextField } from '../ui/text-field';
 import { useImportFromStoredGames } from '../../queries/imports';
 import {
@@ -20,18 +21,14 @@ import { Card } from '../ui/card';
 import { useToast } from '../../hooks/use-toast';
 import styles from './repertoire.module.css';
 
-type Confirm =
-  | { readonly kind: 'remove-autofilled' }
-  | { readonly kind: 'trim'; readonly count: number }
-  | { readonly kind: 'delete' };
-
 /** Name, coverage depth, import / export and the danger zone of one repertoire. */
 export function RepertoireSettingsPanel({ overview }: { readonly overview: RepertoireOverview }) {
   const id = overview.id;
   const navigate = useNavigate();
   const toast = useToast();
   const { settings } = useSettings();
-  const [confirm, setConfirm] = useState<Confirm | undefined>(undefined);
+  const [confirm, setConfirm] = useState<RepertoireConfirm | undefined>(undefined);
+  const copy = confirm && repertoireConfirmCopy(confirm, overview);
 
   const update = useUpdateRepertoire(id);
   const importGames = useImportFromStoredGames(id);
@@ -60,7 +57,7 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
     toast.show(message, { tone: 'success' });
   };
 
-  const confirmed = (kind: Confirm['kind']) => {
+  const confirmed = (kind: RepertoireConfirm['kind']) => {
     switch (kind) {
       case 'delete':
         return remove.mutate(undefined, {
@@ -174,20 +171,8 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
       <Dialog
         open={confirm !== undefined}
         onClose={() => setConfirm(undefined)}
-        title={
-          confirm?.kind === 'delete'
-            ? `Delete ${overview.name}?`
-            : confirm?.kind === 'trim'
-              ? `Trim ${plural(confirm.count, 'move')}?`
-              : 'Remove autofilled moves?'
-        }
-        description={
-          confirm?.kind === 'delete'
-            ? 'Every move, note and practice history of this repertoire is removed. This cannot be undone.'
-            : confirm?.kind === 'trim'
-              ? 'These moves are below half your coverage threshold. Moves you added by hand are kept.'
-              : `${plural(overview.autofilledCount, 'autofilled move')} and the lines after them are removed. Moves you added yourself stay.`
-        }
+        title={copy?.title}
+        description={copy?.description}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirm(undefined)}>
@@ -200,11 +185,7 @@ export function RepertoireSettingsPanel({ overview }: { readonly overview: Reper
                 if (confirm) confirmed(confirm.kind);
               }}
             >
-              {confirm?.kind === 'delete'
-                ? 'Delete repertoire'
-                : confirm?.kind === 'trim'
-                  ? 'Trim moves'
-                  : 'Remove moves'}
+              {copy?.action}
             </Button>
           </>
         }

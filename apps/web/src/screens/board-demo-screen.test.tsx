@@ -4,6 +4,7 @@ import { inProcessApi } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
 import { BoardDemoScreen } from './board-demo-screen';
 import { isSoundEnabled, setSoundEnabled } from '../adapters/sounds';
+import { routes } from '../routes';
 
 const ENDPOINTS = ['GET /api/settings'];
 
@@ -23,5 +24,19 @@ describe('BoardDemoScreen', () => {
       mutedInDemo: true,
       enabledAfterLeaving: true,
     });
+  });
+
+  it('should open the settings from the empty state', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ sound: true });
+    const view = renderScreen(<BoardDemoScreen />, {
+      route: routes.boardDemo(),
+      routes: { [routes.settings()]: <p>Settings screen</p> },
+    });
+
+    await view.user.click(await screen.findByRole('button', { name: 'Open settings' }));
+
+    expect(await screen.findByText('Settings screen')).toBeDefined();
+    expect(view.location().pathname).toEqual(routes.settings());
   });
 });

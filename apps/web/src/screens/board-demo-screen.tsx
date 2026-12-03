@@ -4,23 +4,17 @@ import { playLine, sideToMove } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Badge as MoveBadgeKind } from '@chessbook/domain/explorer/badge';
 import type { Results } from '@chessbook/domain/explorer/results';
+import { DemoKit } from '../components/board-demo/demo-kit';
 import { Breadcrumb } from '../components/breadcrumb';
 import { routes } from '../routes';
 import { useSettings } from '../queries/settings';
 import { Badge } from '../components/ui/badge';
 import { MoveBadge } from '../components/ui/move-badge';
 import { Button } from '../components/ui/button';
-import { Dialog } from '../components/ui/dialog';
-import { EmptyState } from '../components/ui/empty-state';
 import { Icon } from '../components/ui/icon';
 import { ListRow } from '../components/ui/list-row';
 import { RowList } from '../components/ui/row-list';
-import { NumberStepper } from '../components/ui/number-stepper';
-import { Card } from '../components/ui/card';
 import { PanelSection } from '../components/ui/panel-section';
-import { ProgressBar } from '../components/ui/progress-bar';
-import { Skeleton } from '../components/ui/skeleton';
-import { Tabs } from '../components/ui/tabs';
 import { Segmented } from '../components/ui/segmented';
 import { useToast } from '../hooks/use-toast';
 import { Toggle } from '../components/ui/toggle';
@@ -35,6 +29,7 @@ import { playSound, setSoundEnabled } from '../adapters/sounds';
 import { useBoardNavigation } from '../hooks/use-board-navigation';
 import { useStockfish } from '../hooks/use-stockfish';
 import { useSteppedLine } from '../hooks/use-stepped-line';
+import styles from './board-demo-screen.module.css';
 
 const ITALIAN = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6', 'd2d4', 'e5d4', 'c3d4'] as Uci[];
 const PROMOTION_EPD = '8/P6k/8/8/8/8/6p1/K7 w - -' as Epd;
@@ -177,7 +172,7 @@ export function BoardDemoScreen() {
           ) : undefined
         }
         underBoard={
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className={styles.under}>
             <MoveList
               sans={played.map((move) => move.san)}
               currentPly={ply}
@@ -186,7 +181,7 @@ export function BoardDemoScreen() {
               openingName={start === START_EPD ? openingNameFor(ply) : 'Promotion test'}
               eco={start === START_EPD && ply >= 5 ? 'C50' : undefined}
             />
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div className={styles.navigation}>
               <Button size="sm" variant="ghost" onClick={() => setViewPly(0)} aria-label="First move">
                 «
               </Button>
@@ -204,7 +199,7 @@ export function BoardDemoScreen() {
               <Button size="sm" variant="ghost" onClick={() => setViewPly(undefined)} aria-label="Last move">
                 »
               </Button>
-              <span style={{ flex: 1 }} />
+              <span className={styles.spacer} />
               <Tooltip
                 content={`Depth ${evaluation.depth}${evaluation.pv ? ` · ${evaluation.pv.slice(0, 4).join(' ')}` : ''}`}
               >
@@ -253,7 +248,7 @@ export function BoardDemoScreen() {
                 }}
               />
               {mode === 'drill' && (
-                <p style={{ color: 'var(--text-muted)' }}>
+                <p className={styles.muted}>
                   Play White&apos;s moves of the Italian. Wrong moves flash red and are taken back.{' '}
                   <Badge tone="success">✓ {score.correct}</Badge> <Badge tone="danger">✗ {score.wrong}</Badge>
                 </p>
@@ -278,7 +273,7 @@ export function BoardDemoScreen() {
                 }}
                 label="Sound"
               />
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className={styles.buttons}>
                 <Button size="sm" onClick={showWrongMove}>
                   Show a wrong move
                 </Button>
@@ -310,7 +305,7 @@ export function BoardDemoScreen() {
                   <ListRow
                     key={candidate.san}
                     title={
-                      <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                      <span className={styles.candidateTitle}>
                         {candidate.san}
                         {candidate.badges.map((badge) => (
                           <MoveBadge key={badge} badge={badge} />
@@ -321,8 +316,8 @@ export function BoardDemoScreen() {
                     selected={candidate.saved}
                     meta={
                       <>
-                        <span style={{ width: 34, textAlign: 'right' }}>{Math.round(candidate.share * 100)}%</span>
-                        <span style={{ width: 120 }}>
+                        <span className={styles.share}>{Math.round(candidate.share * 100)}%</span>
+                        <span className={styles.results}>
                           <WdlBar results={candidate.peer} />
                         </span>
                       </>
@@ -343,167 +338,6 @@ export function BoardDemoScreen() {
         }
       />
     </>
-  );
-}
-
-/** The rest of the UI kit, below the board controls. */
-function DemoKit() {
-  const toast = useToast();
-  const [tab, setTab] = useState<'build' | 'browse' | 'settings'>('build');
-  const [weights, setWeights] = useState({ effectiveness: 2, soundness: 2, learnability: 2 });
-  const [dialog, setDialog] = useState<'dialog' | 'sheet' | undefined>(undefined);
-  const left = 6 - weights.effectiveness - weights.soundness - weights.learnability;
-  const stepper = (key: keyof typeof weights, label: string, description: string) => (
-    <NumberStepper
-      label={label}
-      description={description}
-      value={weights[key]}
-      min={0}
-      max={6}
-      pips
-      canIncrement={left > 0}
-      onChange={(value) => setWeights({ ...weights, [key]: value })}
-    />
-  );
-  return (
-    <>
-      <PanelSection title="Progress">
-        <ProgressBar value={0.03} label="Complete" />
-        <ProgressBar value={0.42} label="Mastered" tone="success" />
-        <ProgressBar value={7 / 10} label="Daily goal" valueLabel="7 / 10" size="sm" />
-        <WdlBar results={{ white: 0, draws: 0, black: 0 }} />
-        <WdlBar results={{ white: 55, draws: 10, black: 35 }} size="sm" />
-      </PanelSection>
-
-      <PanelSection
-        title="Autofill this gap"
-        actions={<Badge tone={left === 0 ? 'success' : 'accent'}>{left} points left</Badge>}
-      >
-        <Card tone="inset">
-          {stepper('effectiveness', 'Effectiveness', 'More wins')}
-          {stepper('soundness', 'Soundness', 'Less risk')}
-          {stepper('learnability', 'Learnability', 'More intuitive moves')}
-        </Card>
-      </PanelSection>
-
-      <PanelSection title="Navigation">
-        <Tabs
-          items={[
-            { id: 'build', label: 'Build' },
-            { id: 'browse', label: 'Browse', count: 42 },
-            { id: 'settings', label: 'Settings' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-        <RowList>
-          <ListRow
-            title="White openings"
-            description="3% complete · 12 due"
-            leading={<SideSwatch side="white" />}
-            to={routes.boardDemo()}
-          />
-          <ListRow
-            title="Black openings"
-            description="Not started"
-            leading={<SideSwatch side="black" />}
-            meta={<Badge>New</Badge>}
-            onClick={() => undefined}
-          />
-          <ListRow title="Read-only row" description="No action" meta="1 in 150" />
-        </RowList>
-      </PanelSection>
-
-      <PanelSection title="Buttons and badges">
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Button variant="primary">Primary</Button>
-          <Button>Secondary</Button>
-          <Button variant="ghost">Ghost</Button>
-          <Button variant="danger" size="sm">
-            Delete
-          </Button>
-          <Button loading>Saving</Button>
-          <Button disabled>Disabled</Button>
-        </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          <MoveBadge badge="dubious" />
-          <MoveBadge badge="mistake" />
-          <MoveBadge badge="hidden-gem" />
-          <Badge tone="accent">12 due</Badge>
-          <Badge tone="success" icon={<Icon name="flame" size={12} />}>
-            4 day streak
-          </Badge>
-          <Badge tone="info">Masters 34%</Badge>
-        </div>
-      </PanelSection>
-
-      <PanelSection title="Overlays">
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Button size="sm" onClick={() => setDialog('dialog')}>
-            Open dialog
-          </Button>
-          <Button size="sm" onClick={() => setDialog('sheet')}>
-            Open sheet
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => toast.show('Could not reach Lichess. Showing cached stats.', { tone: 'danger' })}
-          >
-            Error toast
-          </Button>
-        </div>
-        <Dialog
-          open={dialog !== undefined}
-          variant={dialog}
-          onClose={() => setDialog(undefined)}
-          title={dialog === 'sheet' ? 'Model games' : 'Remove autofilled moves?'}
-          description={dialog === 'sheet' ? 'Master games through this position' : 'Moves you added yourself are kept.'}
-          footer={
-            <>
-              <Button onClick={() => setDialog(undefined)}>Cancel</Button>
-              <Button variant={dialog === 'sheet' ? 'primary' : 'danger'} onClick={() => setDialog(undefined)}>
-                {dialog === 'sheet' ? 'Open game' : 'Remove 18 moves'}
-              </Button>
-            </>
-          }
-        >
-          {dialog === 'sheet' ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <Skeleton height={52} shape="block" />
-              <Skeleton height={52} shape="block" />
-              <Skeleton width="60%" />
-            </div>
-          ) : (
-            <p style={{ color: 'var(--text-muted)' }}>Your coverage drops back to what you built by hand.</p>
-          )}
-        </Dialog>
-      </PanelSection>
-
-      <PanelSection title="Loading and empty">
-        <Skeleton width="70%" />
-        <Skeleton width="45%" />
-        <EmptyState
-          icon={<Icon name="book" />}
-          title="No games synced"
-          description="Add your Lichess or Chess.com username to check your games against your repertoire."
-          action={<Button variant="primary">Open settings</Button>}
-        />
-      </PanelSection>
-    </>
-  );
-}
-
-function SideSwatch({ side }: { readonly side: 'white' | 'black' }) {
-  return (
-    <span
-      style={{
-        width: 18,
-        height: 18,
-        borderRadius: 4,
-        background: side === 'white' ? 'var(--white-bar)' : 'var(--black-bar)',
-        boxShadow: 'inset 0 0 0 1px var(--border-strong)',
-      }}
-    />
   );
 }
 

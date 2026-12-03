@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { START_EPD } from '@chessbook/domain/chess/epd';
 import { playLine, sideToMove } from '@chessbook/domain/chess/position';
-import type { Side } from '@chessbook/domain/chess/side';
+import { opposite, type Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Gap } from '@chessbook/domain/repertoire/gap';
 import { routes } from '../../routes';
@@ -10,17 +10,16 @@ import { useSettings } from '../../queries/settings';
 import { BoardLayout } from '../board/board-layout';
 import { ModeBanner } from '../board/mode-banner';
 import { SidePanel } from '../board/side-panel';
-import { Chessboard, type BoardArrow } from '../board/chessboard';
+import { Chessboard } from '../board/chessboard';
 import { EvalBar } from '../board/eval-bar';
 import { MoveList } from '../board/move-list';
 import { useBoardNavigation } from '../../hooks/use-board-navigation';
 import { useStockfish } from '../../hooks/use-stockfish';
 import { AutofillDialog } from '../repertoire/autofill-dialog';
 import { Dialog } from '../ui/dialog';
-import { formatSanLine, moveLabel } from '../../lib/move-notation';
+import { moveLabel } from '../../lib/move-notation';
 import { formatIncidence } from '../../lib/percent';
-import { plural } from '../../lib/plural';
-import { lineKey, parseLineParam } from '../../lib/line-param';
+import { lineKey } from '../../lib/line-param';
 import { useRepertoireTree } from '../../queries/repertoires';
 import { useStoredFlag } from '../../hooks/use-stored-flag';
 import { Button } from '../ui/button';
@@ -28,7 +27,15 @@ import { Icon } from '../ui/icon';
 import { PanelSection } from '../ui/panel-section';
 import { useToast } from '../../hooks/use-toast';
 import { Toggle } from '../ui/toggle';
-import { AUTO_REPLY_MS, chooseAutoReply } from '../../lib/auto-reply';
+import { chooseAutoReply } from '../../lib/auto-reply';
+import { builderArrows } from '../../lib/builder-arrows';
+import { autofillTarget, gapCallout, isPositionNeeded } from '../../lib/builder-gap';
+import { builderSubtitle, builderTitle } from '../../lib/builder-heading';
+import { builderMoves } from '../../lib/builder-moves';
+import { lichessAnalysisUrl } from '../../lib/lichess-analysis';
+import { removedMovesMessage } from '../../lib/move-removal';
+import { useAutoReply } from '../../hooks/use-auto-reply';
+import { useRecordBrowserEvaluation } from '../../hooks/use-record-browser-evaluation';
 import { nextTrail } from '../../lib/move-trail';
 import { answeredReplies } from '../../lib/repertoire-tree';
 import { replaceMove } from '../../lib/replace-move';
@@ -39,25 +46,20 @@ import { CandidateSkeleton } from './candidate-skeleton';
 import { PlansList } from './plans-list';
 import { ReplyList } from './reply-list';
 import { SavedMoveCard } from './saved-move-card';
+import { ToolButton } from './tool-button';
 import {
   useMoveAction,
   usePlans,
   usePositionReport,
   usePrefetchReport,
-  useRecordEvaluation,
   useRestoreMove,
   useSaveLine,
 } from '../../queries/positions';
-import { recordableScore } from '../../lib/engine-score';
 import styles from './builder.module.css';
 
 const ModelGamesPanel = lazy(() =>
   import('../model-games/model-games-panel').then((module) => ({ default: module.ModelGamesPanel })),
 );
-
-/** Browser evals at least this deep are sent to the server cache. */
-const RECORD_DEPTH = 16;
-const PLAN_ARROWS = 7;
 
 export interface BuilderViewProps {
   readonly repertoireId: string;
@@ -93,13 +95,13 @@ export function BuilderView(props: BuilderViewProps) {
   const played = playLine([...line]) ?? [];
   const epd = played.at(-1)?.epdAfter ?? START_EPD;
   const myTurn = sideToMove(epd) === side;
+  const sans = played.map((move) => move.san);
 
   const [trail, setTrail] = useState<readonly Uci[]>(line);
   const currentTrail = nextTrail(trail, line);
   if (currentTrail !== trail) setTrail(currentTrail);
   const trailSans = (playLine([...currentTrail]) ?? []).map((move) => move.san);
 
-  const [autoReplyFor, setAutoReplyFor] = useState<string | undefined>(undefined);
   const [hovered, setHovered] = useState<Uci | undefined>(undefined);
   const [showStats, setShowStats] = useStoredFlag('builder.showStats', true);
   const [engineOn, setEngineOn] = useStoredFlag('builder.engine', true);
@@ -121,43 +123,18 @@ export function BuilderView(props: BuilderViewProps) {
   const saveLine = useSaveLine(repertoireId);
   const moveAction = useMoveAction(repertoireId, line);
   const restoreMove = useRestoreMove(repertoireId);
-  const recordEvaluation = useRecordEvaluation().mutate;
 
   const engine = useStockfish(epd, { enabled: engineOn });
-  const recorded = useRef(new Set<string>());
-  useEffect(() => {
-    if (!report || engine.thinking || engine.depth < RECORD_DEPTH || recorded.current.has(epd)) return;
-    if ((report.evaluation?.depth ?? 0) >= engine.depth) return;
-    const score = recordableScore({ cp: engine.cp, mate: engine.mate });
-    if (!score) return;
-    recorded.current.add(epd);
-    recordEvaluation({ epd, depth: engine.depth, score, bestUci: engine.bestUci });
-  }, [report, engine.thinking, engine.depth, engine.cp, engine.mate, engine.bestUci, epd, recordEvaluation]);
+  useRecordBrowserEvaluation(epd, report, engine);
 
-  const savedMine = myTurn && report ? report.savedMoves.filter((move) => move.mine) : [];
-  const enabledSaved = savedMine.filter((move) => !move.disabled);
-  const savedUcis = new Set(savedMine.map((move) => move.uci));
-  const candidates = report?.candidates.filter((candidate) => !savedUcis.has(candidate.uci)) ?? [];
+  const { savedMine, enabledSaved, savedUcis, candidates } = builderMoves(report, myTurn);
   const incidence = report?.incidence;
   const upcoming = !myTurn && report ? chooseAutoReply(report.candidates, answered, incidence, threshold) : undefined;
-  const autoReplying = autoReplyFor === key && upcoming !== undefined;
-
-  const latestNavigate = useRef(onNavigate);
-  useEffect(() => {
-    latestNavigate.current = onNavigate;
-  });
-  useEffect(() => {
-    if (autoReplyFor !== key || !upcoming) return;
-    const timer = setTimeout(() => {
-      setAutoReplyFor(undefined);
-      latestNavigate.current([...parseLineParam(key), upcoming]);
-    }, AUTO_REPLY_MS);
-    return () => clearTimeout(timer);
-  }, [autoReplyFor, key, upcoming]);
+  const { autoReplying, armFor } = useAutoReply(line, upcoming, onNavigate);
 
   const go = (next: Uci[], autoReply = false) => {
     setHovered(undefined);
-    setAutoReplyFor(autoReply ? lineKey(next) : undefined);
+    armFor(autoReply ? next : undefined);
     onNavigate(next);
   };
 
@@ -217,7 +194,7 @@ export function BuilderView(props: BuilderViewProps) {
       { kind: 'remove', epd: report?.epd ?? epd, uci },
       {
         onSuccess: ({ removed, undoToken }) =>
-          toast.show(removed > 1 ? `Removed ${san} and ${plural(removed - 1, 'move')} after it` : `Removed ${san}`, {
+          toast.show(removedMovesMessage(san, removed), {
             duration: 6000,
             action: undoToken
               ? {
@@ -233,7 +210,7 @@ export function BuilderView(props: BuilderViewProps) {
       },
     );
 
-  const arrows = boardArrows({
+  const arrows = builderArrows({
     plans: plansOn ? (plans.data ?? []) : [],
     saved: enabledSaved.map((move) => move.uci),
     hovered,
@@ -244,23 +221,12 @@ export function BuilderView(props: BuilderViewProps) {
   const lastIndex = line.length - 1;
   const lastSan = played.at(-1)?.san;
   const isGap = myTurn && report !== undefined && enabledSaved.length === 0;
-  const needed = incidence === undefined || threshold === undefined || incidence >= threshold;
+  const callout = gapCallout(isPositionNeeded(incidence, threshold));
   const atBiggestGap = biggestGap !== undefined && lineKey(biggestGap.line) === key;
-  const orientation: Side = flipped ? (side === 'white' ? 'black' : 'white') : side;
+  const orientation: Side = flipped ? opposite(side) : side;
 
-  const title =
-    props.title ??
-    (myTurn
-      ? lastSan
-        ? `Choose a response to ${moveLabel(lastIndex, lastSan)}`
-        : 'Choose your first move'
-      : lastSan
-        ? `What will your opponent play after ${moveLabel(lastIndex, lastSan)}?`
-        : 'Which first move do you want to prepare against?');
-  const subtitle =
-    incidence !== undefined
-      ? `You reach this position in ${formatIncidence(incidence)} of games`
-      : (openingName ?? formatSanLine(played.map((move) => move.san)));
+  const title = props.title ?? builderTitle(myTurn, lastSan, lastIndex);
+  const subtitle = builderSubtitle(incidence, openingName, sans);
 
   const stepBack = () => go(currentTrail.slice(0, line.length - 1));
   const stepForward = () => {
@@ -346,16 +312,12 @@ export function BuilderView(props: BuilderViewProps) {
             </PanelSection>
           )}
           {isGap && tools && (
-            <div className={styles.gapCallout} data-needed={needed || undefined}>
+            <div className={styles.gapCallout} data-needed={callout.autofill || undefined}>
               <div>
-                <p className={styles.gapTitle}>{needed ? 'This position is a gap' : 'No move saved here'}</p>
-                <p className={styles.gapText}>
-                  {needed
-                    ? 'Choose a move below, play one on the board, or let autofill pick one for you.'
-                    : 'This position is rare at your coverage depth, so it is optional.'}
-                </p>
+                <p className={styles.gapTitle}>{callout.title}</p>
+                <p className={styles.gapText}>{callout.text}</p>
               </div>
-              {needed && (
+              {callout.autofill && (
                 <Button size="sm" onClick={() => setAutofillOpen(true)}>
                   Autofill this gap
                 </Button>
@@ -450,12 +412,7 @@ export function BuilderView(props: BuilderViewProps) {
               <ToolButton onClick={() => setModelGamesOpen(true)} icon="book">
                 Model games
               </ToolButton>
-              <a
-                className={styles.tool}
-                href={`https://lichess.org/analysis/standard/${`${epd} 0 1`.replace(/ /g, '_')}`}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a className={styles.tool} href={lichessAnalysisUrl(epd)} target="_blank" rel="noreferrer">
                 Analyze
               </a>
               <ToolButton onClick={() => setFlipped(!flipped)} icon="flip" label="Flip board" />
@@ -471,7 +428,7 @@ export function BuilderView(props: BuilderViewProps) {
           onClose={() => setAutofillOpen(false)}
           repertoireId={repertoireId}
           gapEpd={report?.epd ?? epd}
-          target={line.length ? `after ${formatSanLine(played.map((move) => move.san))}` : 'from the start'}
+          target={autofillTarget(sans)}
         />
       )}
       {replacing && report && (
@@ -503,54 +460,4 @@ export function BuilderView(props: BuilderViewProps) {
       )}
     </>
   );
-}
-
-function ToolButton({
-  active,
-  disabled,
-  onClick,
-  icon,
-  label,
-  children,
-}: {
-  readonly active?: boolean;
-  readonly disabled?: boolean;
-  readonly onClick: () => void;
-  readonly icon: 'bulb' | 'engine' | 'book' | 'flip' | 'chevron-left' | 'chevron-right';
-  readonly label?: string;
-  readonly children?: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      className={styles.tool}
-      aria-pressed={active}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      <Icon name={icon} size={16} />
-      {children}
-    </button>
-  );
-}
-
-function boardArrows(input: {
-  readonly plans: readonly { readonly from: string; readonly to: string }[];
-  readonly saved: readonly string[];
-  readonly hovered: string | undefined;
-  readonly upcoming: string | undefined;
-}): BoardArrow[] {
-  const toArrow = (uci: string, brush: BoardArrow['brush']): BoardArrow => ({
-    from: uci.slice(0, 2),
-    to: uci.slice(2, 4),
-    brush,
-  });
-  return [
-    ...input.plans.slice(0, PLAN_ARROWS).map((plan) => ({ from: plan.from, to: plan.to, brush: 'blue' as const })),
-    ...input.saved.filter((uci) => uci !== input.hovered).map((uci) => toArrow(uci, 'green')),
-    ...(input.upcoming ? [toArrow(input.upcoming, 'amber')] : []),
-    ...(input.hovered ? [toArrow(input.hovered, 'amber')] : []),
-  ];
 }

@@ -1,70 +1,47 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { epdAfterLine, playLine } from '@chessbook/domain/chess/position';
 import type { PracticeMode } from '@chessbook/domain/practice/practice-mode';
 import type { Settings } from '@chessbook/domain/settings/settings';
 import { BoardLayout } from '../board/board-layout';
 import { ModeBanner } from '../board/mode-banner';
 import { SidePanel } from '../board/side-panel';
-import { Chessboard, type BoardArrow } from '../board/chessboard';
+import { Chessboard } from '../board/chessboard';
 import { MoveList } from '../board/move-list';
 import { useSteppedLine } from '../../hooks/use-stepped-line';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
-import { PanelSection } from '../ui/panel-section';
 import { Skeleton } from '../ui/skeleton';
-import { Segmented } from '../ui/segmented';
-import { Toggle } from '../ui/toggle';
 import { EmptyState } from '../ui/empty-state';
 import type { StartPracticeRequest } from '../../api/practice';
 import { PracticeCounters } from './practice-counters';
-import { promptText } from '../../lib/practice-prompt';
-import { canPlay, isMidSession, type PracticeState } from '../../lib/practice-reducer';
+import { practiceFooter, type PracticeFooter } from '../../lib/practice-footer';
+import { hintArrows } from '../../lib/practice-hint';
+import { awaitsAnswer, canContinue, canSwitchMode, practiceTitle, showsShortcuts } from '../../lib/practice-panel';
+import { practiceStatus, type PracticeStatusTone } from '../../lib/practice-status';
+import { canPlay, isMidSession, type PracticeFeedback, type PracticeState } from '../../lib/practice-reducer';
 import { PracticeSummary } from './practice-summary';
+import { usePracticeKeys } from '../../hooks/use-practice-keys';
 import { usePracticeSession } from '../../hooks/use-practice-session';
+import { PracticeModeSwitcher } from './practice-mode-switcher';
 import styles from './practice.module.css';
-
-const MODE_OPTIONS = [
-  { id: 'individual', label: 'Individual moves' },
-  { id: 'lines', label: 'Complete lines' },
-] as const;
-
-function ModeSwitcher({
-  mode,
-  onChange,
-}: {
-  readonly mode: PracticeMode;
-  readonly onChange: (mode: PracticeMode) => void;
-}) {
-  const lines = mode !== 'individual';
-  return (
-    <PanelSection title="Practice mode">
-      <Segmented
-        label="Practice mode"
-        size="sm"
-        options={MODE_OPTIONS}
-        value={lines ? 'lines' : 'individual'}
-        onChange={(id) => onChange(id === 'individual' ? 'individual' : 'lines-every-time')}
-      />
-      {lines && (
-        <Toggle
-          checked={mode === 'lines-once-per-session'}
-          onChange={(once) => onChange(once ? 'lines-once-per-session' : 'lines-every-time')}
-          label="Ask each move once per session"
-          description="Moves you already got right are played for you."
-        />
-      )}
-      <p className={styles.modeHelp}>
-        {lines
-          ? 'Play every move of a line from move one, like in a game.'
-          : 'Jump straight to each due move and answer it.'}
-      </p>
-    </PanelSection>
-  );
-}
 
 /** Delay between auto-played moves in practice. */
 const PRACTICE_STEP_MS = 240;
+
+/** Board flash class per answer result. */
+const FLASH_CLASS: Record<PracticeFeedback['result'], string | undefined> = {
+  correct: styles.flashCorrect,
+  wrong: styles.flashWrong,
+};
+
+/** Status line class per tone. */
+const TONE_CLASS: Record<PracticeStatusTone, string | undefined> = {
+  correct: styles.statusCorrect,
+  wrong: styles.statusWrong,
+  prompt: '',
+  waiting: styles.statusWaiting,
+};
 
 export interface PracticeSessionViewProps {
   readonly sessionId?: string;
@@ -94,20 +71,15 @@ export function PracticeSessionView(props: PracticeSessionViewProps) {
   const epd = epdAfterLine([...shown]) ?? epdAfterLine([]) ?? '';
   const side = state.board?.side ?? 'white';
   const playable = canPlay(state, animating);
-  const hintLevel = state.step?.hintLevel ?? 0;
+  const footer = practiceFooter(state, playable);
 
   const exit = () => (isMidSession(state) ? setConfirmExit(true) : props.onExit());
   usePracticeKeys({
     onHint: session.requestHint,
-    onContinue: () => (state.phase === 'paused' || state.phase === 'holding') && session.advance(),
+    onContinue: () => canContinue(state) && session.advance(),
     onExit: exit,
     enabled: !confirmExit,
   });
-
-  const arrows: BoardArrow[] =
-    hintLevel >= 2 && state.hint?.uci && playable
-      ? [{ from: state.hint.uci.slice(0, 2), to: state.hint.uci.slice(2, 4), brush: 'amber' }]
-      : [];
 
   const board = (
     <div className={styles.boardFrame}>
@@ -116,7 +88,7 @@ export function PracticeSessionView(props: PracticeSessionViewProps) {
         orientation={side}
         movableColor={playable ? side : 'none'}
         lastMove={shown.at(-1)}
-        arrows={arrows}
+        arrows={hintArrows(state, playable)}
         animation={settings.animation}
         onMove={session.play}
         rejectedMove={state.rejected}
@@ -125,7 +97,7 @@ export function PracticeSessionView(props: PracticeSessionViewProps) {
       {state.feedback && (
         <span
           key={state.feedback.key}
-          className={`${styles.flash} ${state.feedback.result === 'correct' ? styles.flashCorrect : styles.flashWrong}`}
+          className={`${styles.flash} ${FLASH_CLASS[state.feedback.result]}`}
           aria-hidden
         />
       )}
@@ -140,7 +112,7 @@ export function PracticeSessionView(props: PracticeSessionViewProps) {
         panel={
           <SidePanel
             banner={<ModeBanner mode="practice" hint="Play the moves you saved. Your repertoire is not changed." />}
-            title={state.phase === 'done' ? 'Practice' : 'Practicing moves'}
+            title={practiceTitle(state.phase)}
             subtitle={state.board ? props.scopeLabel(state.board.repertoireId) : undefined}
             onBack={exit}
             actions={
@@ -149,7 +121,11 @@ export function PracticeSessionView(props: PracticeSessionViewProps) {
                 <PracticeCounters due={state.step.dueRemaining} correct={state.step.correct} wrong={state.step.wrong} />
               )
             }
-            footer={footerFor(state, playable, session)}
+            footer={
+              footer.kind !== 'none' && (
+                <PracticeFooterButton footer={footer} onHint={session.requestHint} onContinue={session.advance} />
+              )
+            }
           >
             <PanelBody
               state={state}
@@ -215,9 +191,7 @@ function PanelBody({
       />
     );
   }
-  const step = state.step;
-  const showPlaceholder = state.phase === 'prompt' || state.phase === 'submitting';
-  const answered = (step?.correct ?? 0) + (step?.wrong ?? 0);
+  const showPlaceholder = awaitsAnswer(state);
   return (
     <div className={styles.body}>
       <StatusLine state={state} plies={sans.length} playable={playable} />
@@ -231,9 +205,7 @@ function PanelBody({
         {showPlaceholder && <HintCard state={state} />}
       </div>
       {state.error && <p className={styles.error}>{state.error}</p>}
-      {answered === 0 && step && state.phase === 'prompt' && (
-        <ModeSwitcher mode={step.mode} onChange={props.onRestart} />
-      )}
+      {state.step && canSwitchMode(state) && <PracticeModeSwitcher mode={state.step.mode} onChange={props.onRestart} />}
     </div>
   );
 }
@@ -247,18 +219,11 @@ function StatusLine({
   readonly plies: number;
   readonly playable: boolean;
 }) {
-  const side = state.board?.side ?? 'white';
-  if (state.phase === 'paused') {
-    return <p className={`${styles.status} ${styles.statusCorrect}`}>Correct! Take a moment, then continue.</p>;
-  }
-  if (state.phase === 'holding') return <p className={`${styles.status} ${styles.statusCorrect}`}>Correct!</p>;
-  if (state.feedback?.result === 'wrong' && state.phase === 'prompt') {
-    return <p className={`${styles.status} ${styles.statusWrong}`}>That’s not your repertoire move. Try again.</p>;
-  }
+  const status = practiceStatus(state, plies, playable);
   return (
-    <p className={`${styles.status} ${playable ? '' : styles.statusWaiting}`}>
-      <span className={styles.sideDot} data-side={side} aria-hidden />
-      {promptText(plies, side)}
+    <p className={`${styles.status} ${TONE_CLASS[status.tone]}`}>
+      {status.side && <span className={styles.sideDot} data-side={status.side} aria-hidden />}
+      {status.text}
     </p>
   );
 }
@@ -282,38 +247,42 @@ function HintCard({ state }: { readonly state: PracticeState }) {
   );
 }
 
-function footerFor(
-  state: PracticeState,
-  playable: boolean,
-  session: { readonly requestHint: () => void; readonly advance: () => void },
-) {
-  if (state.phase === 'paused') {
-    return (
-      <Button variant="primary" size="lg" block onClick={session.advance} autoFocus>
-        Continue
-        <kbd className={styles.kbd}>Space</kbd>
-      </Button>
-    );
+function PracticeFooterButton({
+  footer,
+  onHint,
+  onContinue,
+}: {
+  readonly footer: Exclude<PracticeFooter, { readonly kind: 'none' }>;
+  readonly onHint: () => void;
+  readonly onContinue: () => void;
+}) {
+  switch (footer.kind) {
+    case 'continue':
+      return (
+        <Button variant="primary" size="lg" block onClick={onContinue} autoFocus>
+          Continue
+          <kbd className={styles.kbd}>Space</kbd>
+        </Button>
+      );
+    case 'hint':
+      return (
+        <Button
+          block
+          size="lg"
+          icon={<Icon name="bulb" size={16} />}
+          onClick={onHint}
+          loading={footer.loading}
+          disabled={footer.disabled}
+        >
+          {footer.label}
+          <kbd className={styles.kbd}>H</kbd>
+        </Button>
+      );
+    default: {
+      const exhaustive: never = footer;
+      return exhaustive;
+    }
   }
-  if (state.phase !== 'prompt' && state.phase !== 'submitting') return undefined;
-  const level = state.step?.hintLevel ?? 0;
-  return (
-    <Button
-      block
-      size="lg"
-      icon={<Icon name="bulb" size={16} />}
-      onClick={session.requestHint}
-      loading={state.hintPending}
-      disabled={level >= 2 || !playable}
-    >
-      {level === 0
-        ? 'I don’t know, give me a hint'
-        : level === 1
-          ? 'I don’t know, show me the answer'
-          : 'Play the move shown'}
-      <kbd className={styles.kbd}>H</kbd>
-    </Button>
-  );
 }
 
 function LoadingBody() {
@@ -327,7 +296,7 @@ function LoadingBody() {
 }
 
 function ShortcutBar({ phase }: { readonly phase: PracticeState['phase'] }) {
-  if (phase === 'done' || phase === 'failed') return null;
+  if (!showsShortcuts(phase)) return null;
   return (
     <p className={styles.shortcuts}>
       <span>
@@ -341,38 +310,4 @@ function ShortcutBar({ phase }: { readonly phase: PracticeState['phase'] }) {
       </span>
     </p>
   );
-}
-
-/** `h` hint, Space continue, Esc leave. Ignored while typing or with modifiers. */
-function usePracticeKeys(handlers: {
-  readonly onHint: () => void;
-  readonly onContinue: () => void;
-  readonly onExit: () => void;
-  readonly enabled: boolean;
-}) {
-  const latest = useRef(handlers);
-  useEffect(() => {
-    latest.current = handlers;
-  });
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const { enabled, onHint, onContinue, onExit } = latest.current;
-      if (!enabled || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (isTyping(event.target)) return;
-      if (event.key === 'h' || event.key === 'H') onHint();
-      else if (event.key === ' ') {
-        if (event.target instanceof HTMLButtonElement) return;
-        event.preventDefault();
-        onContinue();
-      } else if (event.key === 'Escape') onExit();
-      else return;
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }

@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { targetPly } from '../lib/navigation-key';
+import { isTyping } from './is-typing';
 
 export interface BoardNavigationOptions {
   /** currently shown ply (0 = start of the line) */
@@ -37,27 +39,6 @@ export function useBoardNavigation(options: BoardNavigationOptions): void {
   }, []);
 }
 
-/** The ply a navigation key leads to, undefined for other keys. */
-export function targetPly(key: string, ply: number, maxPly: number): number | undefined {
-  switch (key) {
-    case 'ArrowLeft':
-      return Math.max(0, ply - 1);
-    case 'ArrowRight':
-      return Math.min(maxPly, ply + 1);
-    case 'Home':
-      return 0;
-    case 'End':
-      return maxPly;
-    default:
-      return undefined;
-  }
-}
-
 function hasModifier(event: KeyboardEvent): boolean {
   return event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
