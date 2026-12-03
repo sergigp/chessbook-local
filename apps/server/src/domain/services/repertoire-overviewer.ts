@@ -12,7 +12,7 @@ import { moveKey } from '../repertoire/repertoire-analysis';
 import { describeGap } from '../repertoire/gap-description';
 import { repertoireProgress, type RepertoireProgress } from '../repertoire/repertoire-progress';
 import { repertoireStatistics, type WeightedMove } from '../repertoire/repertoire-statistics';
-import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
+import type { Evaluator } from './evaluator';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';

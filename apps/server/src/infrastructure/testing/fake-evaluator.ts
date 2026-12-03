@@ -1,5 +1,5 @@
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
-import type { Evaluator } from '../repositories/cloud-eval-evaluator';
+import type { Evaluator } from '../../domain/services/evaluator';
 
 /** In-memory evaluator seeded by EPD. Prefetched positions without an evaluation stay pending. */
 export function fakeEvaluator(

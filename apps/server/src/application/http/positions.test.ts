@@ -19,7 +19,7 @@ import { createEvaluationRecorder } from '../../domain/services/evaluation-recor
 import { createModelGameFinder } from '../../domain/services/model-game-finder';
 import { createPlanFinder } from '../../domain/services/plan-finder';
 import { createPositionReporter } from '../../domain/services/position-reporter';
-import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
+import type { Evaluator } from '../../domain/services/evaluator';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import { createSqliteNoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
 import { createSqliteRepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';

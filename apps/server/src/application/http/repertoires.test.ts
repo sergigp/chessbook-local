@@ -24,7 +24,7 @@ import { createRepertoireManager } from '../../domain/services/repertoire-manage
 import { createRepertoireOverviewer } from '../../domain/services/repertoire-overviewer';
 import { createTreeBuilder } from '../../domain/services/tree-builder';
 import { createTrimmer } from '../../domain/services/trimmer';
-import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
+import type { Evaluator } from '../../domain/services/evaluator';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import {
   createInMemoryRemovedMoveStash,

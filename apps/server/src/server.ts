@@ -7,7 +7,9 @@ import type { SettingsManager } from './domain/services/settings-manager';
 import { createChesscomGameSource } from './infrastructure/repositories/chesscom-game-source';
 import { createLichessGameSource } from './infrastructure/repositories/lichess-game-source';
 import { createLichessStudyClient } from './infrastructure/repositories/lichess-study-client';
-import { createCloudEvalEvaluator } from './infrastructure/repositories/cloud-eval-evaluator';
+import { createEvaluator } from './domain/services/evaluator';
+import { createLichessCloudEvalClient } from './infrastructure/repositories/lichess-cloud-eval-client';
+import { createSqliteEvaluationRepository } from './infrastructure/repositories/sqlite-evaluation-repository';
 import { createLichessExplorerClient } from './infrastructure/repositories/lichess-explorer-client';
 import { loadTsvOpeningBook } from './infrastructure/repositories/tsv-opening-book';
 import { createUciLocalEngine } from './infrastructure/repositories/uci-local-engine';
@@ -47,12 +49,16 @@ export async function buildServer(config: ServerConfig, options: ServerOptions =
       token,
       baseUrl: urls.lichessExplorer,
     }),
-    evaluator: createCloudEvalEvaluator({
-      db,
-      rateLimiter: createRateLimiter(LICHESS_SPACING_MS),
-      token,
-      baseUrl: urls.lichessApi,
+    evaluator: createEvaluator({
+      evaluations: createSqliteEvaluationRepository(db, systemClock),
+      cloud: createLichessCloudEvalClient({
+        rateLimiter: createRateLimiter(LICHESS_SPACING_MS),
+        token,
+        baseUrl: urls.lichessApi,
+      }),
       localEngine: config.stockfishPath ? createUciLocalEngine(config.stockfishPath) : undefined,
+      clock: systemClock,
+      log: warn,
     }),
     openingBook: await loadTsvOpeningBook(),
     studies: createLichessStudyClient({ token, baseUrl: urls.lichessApi }),

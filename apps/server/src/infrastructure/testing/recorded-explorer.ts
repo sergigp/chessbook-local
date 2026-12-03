@@ -5,7 +5,7 @@ import { Epd } from '@chessbook/domain/chess/epd';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { ExplorerPosition } from '../../domain/explorer/explorer-position';
 import { RatingBand } from '../../domain/explorer/rating-band';
-import { parseCloudEval } from '../repositories/cloud-eval-evaluator';
+import { parseCloudEval } from '../repositories/lichess-cloud-eval-client';
 import { parseExplorerResponse } from '../repositories/lichess-explorer-client';
 import { fakeExplorerClient } from './fake-explorer-client';
 import { fakeEvaluator } from './fake-evaluator';

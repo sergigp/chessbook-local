@@ -3,13 +3,15 @@ import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { epdAfterLine } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
-import { fixedClock } from '../shared/clock';
-import { createRateLimiter } from '../shared/rate-limiter';
-import { testDatabase } from '../shared/test-database';
-import { startFakeHttpServer, type FakeResponse } from '../testing/fake-http-server';
-import { virtualTime } from '../testing/virtual-time';
-import { createCloudEvalEvaluator, UNKNOWN_EVALUATION_TTL_MS } from './cloud-eval-evaluator';
-import type { LocalEngine } from './uci-local-engine';
+import { fixedClock } from '../../infrastructure/shared/clock';
+import { createRateLimiter } from '../../infrastructure/shared/rate-limiter';
+import { testDatabase } from '../../infrastructure/shared/test-database';
+import { startFakeHttpServer, type FakeResponse } from '../../infrastructure/testing/fake-http-server';
+import { virtualTime } from '../../infrastructure/testing/virtual-time';
+import { createEvaluator as createEvaluatorService, UNKNOWN_EVALUATION_TTL_MS } from './evaluator';
+import { createLichessCloudEvalClient } from '../../infrastructure/repositories/lichess-cloud-eval-client';
+import { createSqliteEvaluationRepository } from '../../infrastructure/repositories/sqlite-evaluation-repository';
+import type { LocalEngine } from '../../infrastructure/repositories/uci-local-engine';
 
 const AFTER_E4 = epd(['e2e4']);
 const AFTER_D4 = epd(['d2d4']);
@@ -21,7 +23,7 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => server.close()));
 });
 
-describe('cloud eval evaluator', () => {
+describe('evaluator', () => {
   it('should evaluate from the lichess cloud', async () => {
     const server = await start(() => ({ body: cloudEval() }));
     const evaluator = await createEvaluator(server.baseUrl);
@@ -257,13 +259,12 @@ async function createEvaluator(
     db?: Awaited<ReturnType<typeof testDatabase>>;
   } = {},
 ) {
-  const time = virtualTime();
-  return createCloudEvalEvaluator({
-    db: options.db ?? (await testDatabase()),
-    rateLimiter: createRateLimiter(300, time),
-    baseUrl,
-    clock: options.clock ?? fixedClock('2026-11-30T10:00:00.000Z'),
+  const clock = options.clock ?? fixedClock('2026-11-30T10:00:00.000Z');
+  return createEvaluatorService({
+    evaluations: createSqliteEvaluationRepository(options.db ?? (await testDatabase()), clock),
+    cloud: createLichessCloudEvalClient({ rateLimiter: createRateLimiter(300, virtualTime()), baseUrl }),
     localEngine: options.localEngine,
+    clock,
     log: options.log ?? (() => undefined),
   });
 }

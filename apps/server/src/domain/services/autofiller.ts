@@ -15,7 +15,7 @@ import { newRepertoireMove } from '../repertoire/new-move';
 import type { GapCandidate } from '../repertoire/gap-candidate';
 import { moveKey, replyProbabilities, type ReplyProbability } from '../repertoire/repertoire-analysis';
 import { buildRepertoireGraph, withOrphans } from '../repertoire/repertoire-graph';
-import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
+import type { Evaluator } from './evaluator';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';

@@ -4,7 +4,7 @@ import { toEpd, toStandardUci } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import { IllegalMove, IllegalPosition } from '../explorer/errors';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
-import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
+import type { Evaluator } from './evaluator';
 
 export interface EvaluationRecorder {
   /**

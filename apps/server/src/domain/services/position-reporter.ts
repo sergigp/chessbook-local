@@ -11,7 +11,7 @@ import type { RepertoireNotFound } from '../repertoire/errors';
 import { type IllegalLine } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
-import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
+import type { Evaluator } from './evaluator';
 import type { ExplorerClient, ExplorerRequest } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { NoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
