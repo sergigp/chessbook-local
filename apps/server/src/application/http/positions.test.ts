@@ -432,7 +432,7 @@ describe('positions routes', () => {
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      body: { evaluation: null, pending: true },
+      body: { pending: true },
     });
     expect(evaluator.prefetched).toEqual([START_EPD]);
   });

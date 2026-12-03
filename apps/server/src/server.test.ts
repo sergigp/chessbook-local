@@ -93,7 +93,7 @@ describe('server', () => {
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      body: { evaluation: null, pending: true },
+      body: { pending: true },
     });
     await vi.waitFor(() => expect(lichess.requests.map(({ url }) => url.split('?')[0])).toContain('/api/cloud-eval'));
   });

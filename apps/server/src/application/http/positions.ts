@@ -14,10 +14,12 @@ import type {
   ModelGameUnavailable,
 } from '../../domain/explorer/errors';
 import type { IllegalLine, RepertoireNotFound } from '../../domain/repertoire/errors';
-import type { EvaluationFinder } from '../../domain/services/evaluation-finder';
+import type { PlansResponse } from '@chessbook/domain/explorer/plans-response';
+import type { PositionEvaluationResponse } from '@chessbook/domain/explorer/position-evaluation-response';
+import type { EvaluationFinder, PositionEvaluation } from '../../domain/services/evaluation-finder';
 import type { EvaluationRecorder } from '../../domain/services/evaluation-recorder';
 import type { ModelGameFinder } from '../../domain/services/model-game-finder';
-import type { PlanFinder } from '../../domain/services/plan-finder';
+import type { PlanFinder, PlansAnswer } from '../../domain/services/plan-finder';
 import type { PositionReporter } from '../../domain/services/position-reporter';
 
 export interface PositionsRouterDeps {
@@ -53,7 +55,7 @@ export function positionsRouter(deps: PositionsRouterDeps) {
     .get('/evaluation', validator('query', LineQuery), async (c) => {
       const result = await deps.evaluations.find(c.req.valid('query').line ?? []);
       if (result.isErr()) return lineFailure(c, result.error);
-      return c.json({ evaluation: result.value.evaluation ?? null, pending: result.value.pending }, 200);
+      return c.json(toPositionEvaluationResponse(result.value), 200);
     })
     .post('/evaluation', validator('json', BrowserEvaluationRequest), async (c) => {
       const { epd, ...evaluation } = c.req.valid('json');
@@ -65,7 +67,7 @@ export function positionsRouter(deps: PositionsRouterDeps) {
       const { line, side } = c.req.valid('query');
       const result = await deps.plans.find(line ?? [], side);
       if (result.isErr()) return lineFailure(c, result.error);
-      return c.json(result.value, 200);
+      return c.json(toPlansResponse(result.value), 200);
     })
     .get('/model-games', validator('query', LineQuery), async (c) => {
       const result = await deps.modelGames.list(c.req.valid('query').line ?? []);
@@ -77,6 +79,14 @@ export function positionsRouter(deps: PositionsRouterDeps) {
       if (result.isErr()) return modelGameFailure(c, result.error);
       return c.json(result.value, 200);
     });
+}
+
+function toPositionEvaluationResponse({ evaluation, pending }: PositionEvaluation): PositionEvaluationResponse {
+  return { evaluation, pending };
+}
+
+function toPlansResponse({ plans, pending }: PlansAnswer): PlansResponse {
+  return { plans, pending };
 }
 
 function reportFailure(c: Context, error: RepertoireNotFound | IllegalLine) {

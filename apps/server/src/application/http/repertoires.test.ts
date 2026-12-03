@@ -91,9 +91,11 @@ describe('repertoire routes', () => {
 
     const response = await app.request('/', json('POST', { name: 'Gambits', side: 'white' }));
 
-    const expected = { id: 'id-1', name: 'Gambits', side: 'white', createdAt: NOW };
-    expect({ status: response.status, body: await response.json() }).toEqual({ status: 201, body: expected });
-    expect(await repertoires.list()).toEqual([expected]);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 201,
+      body: { id: 'id-1', name: 'Gambits', side: 'white' },
+    });
+    expect(await repertoires.list()).toEqual([{ id: 'id-1', name: 'Gambits', side: 'white', createdAt: NOW }]);
   });
 
   it('should fail to create a repertoire with an invalid side', async () => {
@@ -116,9 +118,11 @@ describe('repertoire routes', () => {
 
     const response = await app.request('/white-1', json('PATCH', { name: 'Main', coverageThreshold: 0.005 }));
 
-    const expected = { ...white, name: 'Main', coverageThreshold: 0.005 };
-    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: expected });
-    expect(await repertoires.list()).toEqual([expected]);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { id: white.id, name: 'Main', side: 'white', coverageThreshold: 0.005 },
+    });
+    expect(await repertoires.list()).toEqual([{ ...white, name: 'Main', coverageThreshold: 0.005 }]);
   });
 
   it('should reset the coverage threshold to the global setting', async () => {
@@ -129,7 +133,10 @@ describe('repertoire routes', () => {
 
     const response = await app.request('/white-1', json('PATCH', { coverageThreshold: null }));
 
-    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: white });
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { id: white.id, name: white.name, side: 'white' },
+    });
     expect(await repertoires.list()).toEqual([white]);
   });
 
@@ -587,7 +594,15 @@ describe('repertoire routes', () => {
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      body: { ...e4, disabled: true },
+      body: {
+        epd: e4!.epd,
+        uci: e4!.uci,
+        san: e4!.san,
+        epdAfter: e4!.epdAfter,
+        mine: true,
+        source: e4!.source,
+        disabled: true,
+      },
     });
     expect(await moves.listByRepertoire(white.id)).toEqual([{ ...e4, disabled: true }]);
   });
@@ -607,7 +622,15 @@ describe('repertoire routes', () => {
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 200,
-      body: { ...e4, disabled: true },
+      body: {
+        epd: e4!.epd,
+        uci: e4!.uci,
+        san: e4!.san,
+        epdAfter: e4!.epdAfter,
+        mine: true,
+        source: e4!.source,
+        disabled: true,
+      },
     });
   });
 

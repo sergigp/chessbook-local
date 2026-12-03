@@ -15,6 +15,12 @@ import type {
   UndoUnavailable,
 } from '../../domain/repertoire/errors';
 import { NoteText } from '@chessbook/domain/repertoire/note';
+import type { RemoveMoveResponse } from '@chessbook/domain/repertoire/remove-move-response';
+import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
+import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
+import type { RepertoireMoveResponse } from '@chessbook/domain/repertoire/repertoire-move-response';
+import type { RepertoireResponse } from '@chessbook/domain/repertoire/repertoire-response';
+import type { RemoveMoveResult } from '../../domain/repertoire/remove-move-result';
 import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
 import { CoverageThreshold } from '@chessbook/domain/settings/coverage-threshold';
@@ -64,11 +70,11 @@ export function repertoiresRouter(deps: RepertoiresRouterDeps) {
     .get('/', async (c) => c.json(await deps.overviewer.summaries(), 200))
     .post('/', validator('json', CreateRequest), async (c) => {
       const { name, side } = c.req.valid('json');
-      return c.json(await deps.manager.create(name, side), 201);
+      return c.json(toRepertoireResponse(await deps.manager.create(name, side)), 201);
     })
     .patch('/:id', validator('param', IdParam), validator('json', UpdateRequest), async (c) => {
       const result = await deps.manager.update(c.req.valid('param').id, toRepertoirePatch(c.req.valid('json')));
-      return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
+      return result.isErr() ? failure(c, result.error) : c.json(toRepertoireResponse(result.value), 200);
     })
     .delete('/:id', validator('param', IdParam), async (c) => {
       const result = await deps.manager.delete(c.req.valid('param').id);
@@ -85,7 +91,7 @@ export function repertoiresRouter(deps: RepertoiresRouterDeps) {
     .delete('/:id/moves', validator('param', IdParam), validator('json', MoveRequest), async (c) => {
       const { epd, uci } = c.req.valid('json');
       const result = await deps.moveEditor.removeMove(c.req.valid('param').id, epd, uci);
-      return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
+      return result.isErr() ? failure(c, result.error) : c.json(toRemoveMoveResponse(result.value), 200);
     })
     .post('/:id/moves/restore', validator('param', IdParam), validator('json', RestoreRequest), async (c) => {
       const result = await deps.moveEditor.restoreMove(c.req.valid('param').id, c.req.valid('json').token);
@@ -94,7 +100,7 @@ export function repertoiresRouter(deps: RepertoiresRouterDeps) {
     .patch('/:id/moves', validator('param', IdParam), validator('json', DisableRequest), async (c) => {
       const { epd, uci, disabled } = c.req.valid('json');
       const result = await deps.moveEditor.setDisabled(c.req.valid('param').id, epd, uci, disabled);
-      return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
+      return result.isErr() ? failure(c, result.error) : c.json(toRepertoireMoveResponse(result.value), 200);
     })
     .put('/:id/notes', validator('param', IdParam), validator('json', NoteRequest), async (c) => {
       const { epd, uci, text } = c.req.valid('json');
@@ -121,6 +127,19 @@ export function repertoiresRouter(deps: RepertoiresRouterDeps) {
       const result = await deps.treeBuilder.tree(c.req.valid('param').id);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     });
+}
+
+function toRepertoireResponse({ id, name, side, coverageThreshold }: Repertoire): RepertoireResponse {
+  return { id, name, side, coverageThreshold };
+}
+
+function toRepertoireMoveResponse(move: RepertoireMove): RepertoireMoveResponse {
+  const { epd, uci, san, epdAfter, mine, source, disabled } = move;
+  return { epd, uci, san, epdAfter, mine, source, disabled };
+}
+
+function toRemoveMoveResponse({ added, removed, undoToken }: RemoveMoveResult): RemoveMoveResponse {
+  return { added, removed, undoToken };
 }
 
 function failure(c: Context, error: RepertoireError) {

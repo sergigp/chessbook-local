@@ -4,7 +4,7 @@ import type { Line } from '@chessbook/domain/chess/line';
 import { playLine } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import { IllegalLine, MoveNotFound, UndoUnavailable, type RepertoireNotFound } from '../repertoire/errors';
-import type { RemoveMoveResult } from '@chessbook/domain/repertoire/remove-move-result';
+import type { RemoveMoveResult } from '../repertoire/remove-move-result';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';

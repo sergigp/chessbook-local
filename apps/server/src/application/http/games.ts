@@ -3,6 +3,8 @@ import { matchError } from 'better-result';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { GameSourceName } from '@chessbook/domain/games/game-source';
+import type { PlayerRatingsResponse } from '@chessbook/domain/games/player-ratings-response';
+import type { PlayerRatings } from '../../infrastructure/client/game-source';
 import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { NoUsernameConfigured, PlayerNotFound } from '../../domain/games/errors';
 import type { RepertoireNotFound } from '../../domain/repertoire/errors';
@@ -44,13 +46,17 @@ export function gamesRouter(deps: GamesRouterDeps) {
     .get('/ratings', validator('query', RatingsQuery), async (c) => {
       const result = await deps.ratings.detect(c.req.valid('query').source);
       if (result.isErr()) return ratingsFailure(c, result.error);
-      return c.json(result.value, 200);
+      return c.json(toPlayerRatingsResponse(result.value), 200);
     })
     .post('/import-repertoire', validator('json', ImportRepertoireRequest), async (c) => {
       const result = await deps.importer.import(c.req.valid('json'));
       if (result.isErr()) return importFailure(c, result.error);
       return c.json(result.value, 200);
     });
+}
+
+function toPlayerRatingsResponse({ bullet, blitz, rapid, classical }: PlayerRatings): PlayerRatingsResponse {
+  return { bullet, blitz, rapid, classical };
 }
 
 function syncFailure(c: Context, error: NoUsernameConfigured) {
