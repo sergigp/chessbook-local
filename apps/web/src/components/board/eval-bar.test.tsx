@@ -2,16 +2,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { EvalBar } from './eval-bar';
 
-function meter() {
-  const bar = screen.getByRole('meter', { name: 'Engine evaluation' });
-  return {
-    value: bar.getAttribute('aria-valuenow'),
-    text: bar.getAttribute('aria-valuetext'),
-    title: bar.getAttribute('title'),
-    label: bar.textContent,
-  };
-}
-
 describe('EvalBar', () => {
   it('should show an even bar while there is no evaluation', () => {
     render(<EvalBar orientation="white" />);
@@ -31,3 +21,13 @@ describe('EvalBar', () => {
     expect(meter()).toEqual({ value: '0', text: '-M3', title: '-M3', label: 'M3' });
   });
 });
+
+function meter() {
+  const bar = screen.getByRole('meter', { name: 'Engine evaluation' });
+  return {
+    value: bar.getAttribute('aria-valuenow'),
+    text: bar.getAttribute('aria-valuetext'),
+    title: bar.getAttribute('title'),
+    label: bar.textContent,
+  };
+}

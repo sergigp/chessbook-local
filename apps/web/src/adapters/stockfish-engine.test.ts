@@ -21,7 +21,7 @@ describe('stockfish engine', () => {
     });
   });
 
-  it('should stop the running search and start the next one after its bestmove', () => {
+  it('should evaluate a new position once the previous search has stopped', () => {
     const worker = fakeWorker();
     const engine = createStockfishEngine(worker);
     const first: EngineEvaluation[] = [];
@@ -38,7 +38,7 @@ describe('stockfish engine', () => {
     });
   });
 
-  it('should finish a search pre-empted by another request with its last evaluation', () => {
+  it('should finish a search with its last evaluation when a new position is asked', () => {
     const worker = fakeWorker();
     const engine = createStockfishEngine(worker);
     const first: EngineEvaluation[] = [];

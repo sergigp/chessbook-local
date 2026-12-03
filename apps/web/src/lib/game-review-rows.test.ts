@@ -1,32 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { reviewItem } from '../test-support/factories';
 import type { San } from '@chessbook/domain/chess/san';
 import type { Uci } from '@chessbook/domain/chess/uci';
-import type { GameReviewItem } from '@chessbook/domain/games/game-review-item';
 import type { OpeningPerformance } from '@chessbook/domain/games/opening-performance';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { formatIncidence, formatSanLine, toGapRows, toMistakeRows, toPerformanceRows } from './game-review-rows';
 
 const now = new Date('2026-11-30T12:00:00.000Z');
-
-const reviewItem = (overrides: Partial<GameReviewItem> = {}): GameReviewItem => ({
-  gameId: 'g1',
-  source: 'lichess',
-  url: 'https://lichess.org/g1',
-  playedAt: '2026-11-28T18:00:00.000Z',
-  mySide: 'white',
-  opponent: 'magnus',
-  opponentRating: 1620,
-  result: 'loss',
-  repertoireId: 'rep-white' as RepertoireId,
-  kind: 'mistake',
-  line: ['e2e4', 'e7e5'] as Uci[],
-  sanLine: ['e4', 'e5'] as San[],
-  playedUci: 'f1c4' as Uci,
-  playedSan: 'Bc4' as San,
-  expectedUci: 'g1f3' as Uci,
-  expectedSan: 'Nf3' as San,
-  ...overrides,
-});
 
 describe('formatSanLine', () => {
   it('should number moves from the start or from a black move', () => {

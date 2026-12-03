@@ -1,5 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { Uci } from '@chessbook/domain/chess/uci';
 import { fakeExplorerClient } from '@chessbook/server/testing/fake-explorer-client';
 import { epdAfter } from '../../test-support/factories';
 import { inProcessApi, parseMoves } from '../../test-support/in-process-api';
@@ -82,15 +83,15 @@ describe('ModelGamesPanel', () => {
     await view.user.click(await screen.findByText('Carlsen, Magnus'));
     await screen.findByRole('list', { name: 'Moves' });
 
-    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    await view.user.keyboard('{ArrowRight}');
     const right = currentMove();
-    fireEvent.keyDown(window, { key: 'End' });
+    await view.user.keyboard('{End}');
     const end = currentMove();
-    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    await view.user.keyboard('{ArrowLeft}');
     const left = currentMove();
-    fireEvent.keyDown(window, { key: 'ArrowLeft', shiftKey: true });
+    await view.user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
     const ignored = currentMove();
-    fireEvent.keyDown(window, { key: 'Home' });
+    await view.user.keyboard('{Home}');
 
     expect({ right, end, left, ignored, home: currentMove() }).toEqual({
       right: 'Nf3',
@@ -126,8 +127,17 @@ describe('ModelGamesPanel', () => {
 
     await view.user.click(await screen.findByText('Anand, V'));
     await view.user.click(await screen.findByRole('button', { name: 'All model games' }));
+    const list = await screen.findByRole('list', { name: 'Model games' });
 
-    expect(await screen.findByRole('list', { name: 'Model games' })).toBeDefined();
+    expect({
+      games: within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+      viewer: screen.queryByRole('button', { name: 'Play through' }),
+    }).toEqual({
+      games: ['Carlsen, Magnus2850Caruana, Fabiano2820White won2019', 'Anand, VDing, LDraw'],
+      viewer: null,
+    });
   });
 
   it('should say when a game cannot be loaded', async () => {
@@ -136,7 +146,7 @@ describe('ModelGamesPanel', () => {
 
     await view.user.click(await screen.findByText('Anand, V'));
 
-    expect(await screen.findByText('This game could not be loaded.')).toBeDefined();
+    await screen.findByText('This game could not be loaded.');
     expect(screen.getByRole('button', { name: 'Play through' }).hasAttribute('disabled')).toBe(true);
   });
 
@@ -145,7 +155,8 @@ describe('ModelGamesPanel', () => {
 
     renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
 
-    expect(await screen.findByText('No master games here')).toBeDefined();
+    await screen.findByText('No master games here');
+    expect(screen.queryByRole('list', { name: 'Model games' })).toBeNull();
   });
 
   it('should show the error if the games cannot be listed', async () => {
@@ -154,8 +165,11 @@ describe('ModelGamesPanel', () => {
 
     renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
 
-    expect(await screen.findByText('Model games are unavailable')).toBeDefined();
-    expect(screen.getByText('Lichess explorer is down')).toBeDefined();
+    await screen.findByText('Model games are unavailable');
+    expect({
+      reason: screen.queryByText('Lichess explorer is down') !== null,
+      list: screen.queryByRole('list', { name: 'Model games' }),
+    }).toEqual({ reason: true, list: null });
   });
 
   it('should close from its own close button unless it is inside a dialog', async () => {
@@ -191,7 +205,7 @@ function mastersExplorer() {
         topGames: [
           {
             id: 'carlsen1',
-            uci: 'g1f3' as never,
+            uci: Uci.parse('g1f3'),
             white: 'Carlsen, Magnus',
             black: 'Caruana, Fabiano',
             whiteRating: 2850,
@@ -199,7 +213,7 @@ function mastersExplorer() {
             year: 2019,
             winner: 'white',
           },
-          { id: 'anand1', uci: 'g1f3' as never, white: 'Anand, V', black: 'Ding, L' },
+          { id: 'anand1', uci: Uci.parse('g1f3'), white: 'Anand, V', black: 'Ding, L' },
         ],
       },
     },

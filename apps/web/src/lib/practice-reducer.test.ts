@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { practiceStep } from '../test-support/factories';
 import type { San } from '@chessbook/domain/chess/san';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
@@ -13,29 +14,9 @@ import {
   type PracticeState,
 } from './practice-reducer';
 
-const line = (...moves: string[]) => moves as Uci[];
-
-const promptStep = (overrides: Partial<PracticeStep> = {}): PracticeStep => ({
-  sessionId: 's1',
-  status: 'prompt',
-  mode: 'individual',
-  side: 'white',
-  line: line('e2e4', 'e7e5'),
-  openingName: "King's Pawn Game",
-  dueRemaining: 3,
-  correct: 0,
-  wrong: 0,
-  hintLevel: 0,
-  ...overrides,
-});
-
-const run = (state: PracticeState, ...actions: PracticeAction[]) => actions.reduce(practiceReducer, state);
-
-const loaded = (step: PracticeStep = promptStep()) => run(INITIAL_PRACTICE_STATE, { type: 'loaded', step });
-
 describe('practiceReducer', () => {
   it('should prompt on the loaded step', () => {
-    const step = promptStep();
+    const step = practiceStep();
     expect(loaded(step)).toEqual({
       phase: 'prompt',
       step,
@@ -49,12 +30,12 @@ describe('practiceReducer', () => {
   });
 
   it('should go straight to the end screen when nothing is due', () => {
-    const done = promptStep({ status: 'done', line: [] });
+    const done = practiceStep({ status: 'done', line: [] });
     expect(loaded(done).phase).toEqual('done');
   });
 
   it('should animate the reply when the correct answer extends the line', () => {
-    const next = promptStep({
+    const next = practiceStep({
       line: line('e2e4', 'e7e5', 'g1f3', 'b8c6'),
       correct: 1,
       dueRemaining: 2,
@@ -74,7 +55,7 @@ describe('practiceReducer', () => {
   });
 
   it('should hold the played move and then replay the end of the next card path when it jumps', () => {
-    const nextCard = promptStep({
+    const nextCard = practiceStep({
       line: line('d2d4', 'd7d5', 'c2c4', 'e7e6', 'b1c3', 'g8f6', 'c1g5', 'f8e7'),
       lastResult: 'correct',
       correct: 1,
@@ -94,7 +75,7 @@ describe('practiceReducer', () => {
   });
 
   it('should jump at once when the next card is for the other side', () => {
-    const blackCard = promptStep({ side: 'black', line: line('e2e4'), repertoireId: 'black-rep' as RepertoireId });
+    const blackCard = practiceStep({ side: 'black', line: line('e2e4'), repertoireId: 'black-rep' as RepertoireId });
     const state = run(
       loaded(),
       { type: 'answered', uci: 'g1f3' as Uci, step: blackCard, pause: 'never', key: 1 },
@@ -109,7 +90,7 @@ describe('practiceReducer', () => {
   });
 
   it('should flash and take back a wrong move, then retry the same position', () => {
-    const wrong = promptStep({ wrong: 1, lastResult: 'wrong', wrongUci: 'f1c4' });
+    const wrong = practiceStep({ wrong: 1, lastResult: 'wrong', wrongUci: 'f1c4' });
     const state = run(
       loaded(),
       { type: 'submitted', uci: 'f1c4' as Uci },
@@ -144,7 +125,7 @@ describe('practiceReducer', () => {
     const next = run(second, {
       type: 'answered',
       uci: 'f1c4' as Uci,
-      step: promptStep({ line: line('e2e4', 'e7e5', 'f1c4', 'f8c5'), lastResult: 'correct' }),
+      step: practiceStep({ line: line('e2e4', 'e7e5', 'f1c4', 'f8c5'), lastResult: 'correct' }),
       pause: 'never',
       key: 2,
     });
@@ -163,7 +144,7 @@ describe('practiceReducer', () => {
 
   it('should ask for the revealed move again when a prompt is resumed at hint level 2', () => {
     const level2 = { level: 2, openingName: 'Italian Game', uci: 'f1c4' as Uci, san: 'Bc4' as San };
-    const resumed = loaded(promptStep({ hintLevel: 2 }));
+    const resumed = loaded(practiceStep({ hintLevel: 2 }));
     const requested = run(resumed, { type: 'hintRequested' });
     const received = run(requested, { type: 'hintReceived', hint: level2 });
     expect([
@@ -172,13 +153,13 @@ describe('practiceReducer', () => {
       needsRevealedHint(received),
       received.hint,
       received.step?.hintLevel,
-      needsRevealedHint(loaded(promptStep({ hintLevel: 1 }))),
-      needsRevealedHint(loaded(promptStep({ status: 'done', hintLevel: 2 }))),
+      needsRevealedHint(loaded(practiceStep({ hintLevel: 1 }))),
+      needsRevealedHint(loaded(practiceStep({ status: 'done', hintLevel: 2 }))),
     ]).toEqual([true, false, false, level2, 2, false, false]);
   });
 
-  it('should pause after every move when pauseAfterMove is always', () => {
-    const next = promptStep({ line: line('e2e4', 'e7e5', 'g1f3', 'b8c6'), lastResult: 'correct' });
+  it('should pause after every move if set to always pause', () => {
+    const next = practiceStep({ line: line('e2e4', 'e7e5', 'g1f3', 'b8c6'), lastResult: 'correct' });
     const paused = run(loaded(), { type: 'answered', uci: 'g1f3' as Uci, step: next, pause: 'always', key: 1 });
     const resumed = run(paused, { type: 'advanced' });
     expect([paused.phase, paused.board?.line, resumed.phase, resumed.board?.line]).toEqual([
@@ -190,8 +171,8 @@ describe('practiceReducer', () => {
   });
 
   it('should pause after mistakes only when the prompt was missed', () => {
-    const next = promptStep({ line: line('e2e4', 'e7e5', 'g1f3', 'b8c6'), lastResult: 'correct' });
-    const wrong = promptStep({ lastResult: 'wrong', wrongUci: 'a2a3', wrong: 1 });
+    const next = practiceStep({ line: line('e2e4', 'e7e5', 'g1f3', 'b8c6'), lastResult: 'correct' });
+    const wrong = practiceStep({ lastResult: 'wrong', wrongUci: 'a2a3', wrong: 1 });
     const clean = run(loaded(), { type: 'answered', uci: 'g1f3' as Uci, step: next, pause: 'mistakes', key: 1 });
     const missed = run(
       loaded(),
@@ -203,14 +184,14 @@ describe('practiceReducer', () => {
   });
 
   it('should pause after mistakes when a prompt resumed after a wrong attempt is answered', () => {
-    const next = promptStep({ line: line('e2e4', 'e7e5', 'g1f3', 'b8c6'), lastResult: 'correct' });
-    const resumed = loaded(promptStep({ lastResult: 'wrong', wrongUci: 'a2a3', wrong: 1 }));
+    const next = practiceStep({ line: line('e2e4', 'e7e5', 'g1f3', 'b8c6'), lastResult: 'correct' });
+    const resumed = loaded(practiceStep({ lastResult: 'wrong', wrongUci: 'a2a3', wrong: 1 }));
     const answered = run(resumed, { type: 'answered', uci: 'g1f3' as Uci, step: next, pause: 'mistakes', key: 1 });
     expect([resumed.missed, answered.phase]).toEqual([true, 'paused']);
   });
 
   it('should hold the last move before the end screen', () => {
-    const done = promptStep({
+    const done = practiceStep({
       status: 'done',
       line: line('e2e4', 'e7e5', 'g1f3'),
       dueRemaining: 0,
@@ -243,10 +224,22 @@ describe('practiceReducer', () => {
     const answered = run(loaded(), {
       type: 'answered',
       uci: 'a2a3' as Uci,
-      step: promptStep({ lastResult: 'wrong', wrongUci: 'a2a3', wrong: 1 }),
+      step: practiceStep({ lastResult: 'wrong', wrongUci: 'a2a3', wrong: 1 }),
       pause: 'never',
       key: 1,
     });
     expect([isMidSession(loaded()), isMidSession(answered)]).toEqual([false, true]);
   });
 });
+
+function line(...moves: string[]): Uci[] {
+  return moves as Uci[];
+}
+
+function run(state: PracticeState, ...actions: PracticeAction[]): PracticeState {
+  return actions.reduce(practiceReducer, state);
+}
+
+function loaded(step: PracticeStep = practiceStep()): PracticeState {
+  return run(INITIAL_PRACTICE_STATE, { type: 'loaded', step });
+}

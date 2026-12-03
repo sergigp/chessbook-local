@@ -4,7 +4,7 @@ import { REJECTION_MS, runRejection } from './rejection';
 describe('runRejection', () => {
   beforeEach(() => vi.useFakeTimers());
 
-  it('should show the move at once and take it back after 500 ms', () => {
+  it('should show a rejected move at once and take it back shortly after', () => {
     const events: string[] = [];
     runRejection({ show: () => events.push('show'), revert: () => events.push('revert') });
     vi.advanceTimersByTime(REJECTION_MS - 1);

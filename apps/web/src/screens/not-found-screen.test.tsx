@@ -20,6 +20,7 @@ describe('NotFoundScreen', () => {
   });
 
   it('should show the message of an error thrown while rendering a screen', async () => {
+    // no real screen throws while rendering, and `useRouteError` needs a data router: `renderScreen` has none
     render(
       <RouterProvider
         router={createMemoryRouter([{ path: '/', element: <Broken />, errorElement: <RouteErrorScreen /> }])}

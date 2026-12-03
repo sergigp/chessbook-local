@@ -14,7 +14,7 @@ describe('BoardDemoScreen', () => {
   it('should restore the sound setting when leaving the demo after muting it there', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ sound: true });
-    const view = renderScreen(<BoardDemoScreen />);
+    const view = renderScreen(<BoardDemoScreen />, { route: routes.boardDemo() });
 
     await view.user.click(await screen.findByRole('switch', { name: /Sound/ }));
     const mutedInDemo = !isSoundEnabled();
@@ -36,7 +36,7 @@ describe('BoardDemoScreen', () => {
 
     await view.user.click(await screen.findByRole('button', { name: 'Open settings' }));
 
-    expect(await screen.findByText('Settings screen')).toBeDefined();
+    await screen.findByText('Settings screen');
     expect(view.location().pathname).toEqual(routes.settings());
   });
 });

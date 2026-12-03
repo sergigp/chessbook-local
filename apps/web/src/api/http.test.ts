@@ -11,7 +11,7 @@ describe('parsed', () => {
     await expect(parsed(response(200, { name: 1 }), z.object({ name: z.string() }))).rejects.toBeInstanceOf(z.ZodError);
   });
 
-  it('should fail with the handler error message', async () => {
+  it('should fail with the error message of the response', async () => {
     await expect(parsed(response(422, { error: 'Lichess study x not found' }), z.unknown())).rejects.toEqual(
       new ApiError('Lichess study x not found', 422),
     );
@@ -37,7 +37,7 @@ describe('empty', () => {
     await expect(empty(response(204, undefined))).resolves.toBeUndefined();
   });
 
-  it('should fail with the handler error message', async () => {
+  it('should fail with the error message of the response', async () => {
     await expect(empty(response(404, { error: 'Repertoire not found' }))).rejects.toEqual(
       new ApiError('Repertoire not found', 404),
     );

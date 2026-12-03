@@ -42,7 +42,7 @@ describe('HomeScreen', () => {
     await view.user.type(screen.getByPlaceholderText('Sicilian Najdorf'), 'Caro-Kann');
     await view.user.click(screen.getByRole('button', { name: 'Create and start building' }));
 
-    expect(await screen.findByText('Builder')).toBeDefined();
+    await screen.findByText('Builder');
     expect({
       location: view.location().pathname,
       sent: api.requestsTo('POST', '/api/repertoires').map((request) => request.body),
@@ -53,9 +53,10 @@ describe('HomeScreen', () => {
     await inProcessApi({ endpoints: ENDPOINTS });
     const view = renderScreen(<HomeScreen />, { routes: { '/onboarding': <p>Onboarding</p> } });
 
-    expect(await screen.findByText('Onboarding')).toBeDefined();
+    await screen.findByText('Onboarding');
     expect(view.location().pathname).toBe(routes.onboarding());
   });
+
   it('should invite a user without moves to build their first lines', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
@@ -63,7 +64,7 @@ describe('HomeScreen', () => {
     renderScreen(<HomeScreen />);
 
     const hero = screen.getByRole('region', { name: 'Daily practice' });
-    expect(await within(hero).findByRole('heading', { name: 'Build your first lines' })).toBeDefined();
+    await within(hero).findByRole('heading', { name: 'Build your first lines' });
     expect({
       detail: within(hero).getByText(/^Add moves/).textContent,
       links: within(hero).queryAllByRole('link'),
@@ -72,6 +73,35 @@ describe('HomeScreen', () => {
       detail: 'Add moves to a repertoire and they will show up here for practice.',
       links: [],
       goal: { now: '0', max: '10', caption: 'Daily goal' },
+    });
+  });
+
+  it('should say nothing about practice until the moves due are known', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true });
+    const white = await api.seed.repertoire('white', 'Italian');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3 Nc6 3.Bc4');
+    const release = api.delayRoute('GET', '/api/practice/overview');
+    renderScreen(<HomeScreen />);
+
+    const hero = screen.getByRole('region', { name: 'Daily practice' });
+    await screen.findByRole('link', { name: /Italian/ });
+    const loading = {
+      headline: within(hero).getByRole('heading', { level: 1 }).textContent,
+      links: within(hero).queryAllByRole('link').length,
+      detail: within(hero).queryByText('Nothing is due right now.'),
+    };
+    release();
+
+    await within(hero).findByRole('heading', { name: '3 moves to practice' });
+    expect({
+      loading,
+      links: within(hero)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    }).toEqual({
+      loading: { headline: '', links: 0, detail: null },
+      links: ['Practice 3 due moves'],
     });
   });
 
@@ -137,7 +167,7 @@ describe('HomeScreen', () => {
     renderScreen(<HomeScreen />);
 
     const card = screen.getByRole('link', { name: /Correct your opening mistakes/ });
-    expect(await within(card).findByText('1 game where you left your repertoire too early.')).toBeDefined();
+    await within(card).findByText('1 game where you left your repertoire too early.');
     expect({ badge: within(card).getByText('1').textContent, href: card.getAttribute('href') }).toEqual({
       badge: '1',
       href: routes.games(),
@@ -150,7 +180,9 @@ describe('HomeScreen', () => {
 
     renderScreen(<HomeScreen />);
 
-    expect(await screen.findByText('No mistakes found in your synced games. Sync again after you play.')).toBeDefined();
+    expect((await screen.findByText(/^No mistakes found/)).textContent).toBe(
+      'No mistakes found in your synced games. Sync again after you play.',
+    );
   });
 
   it('should invite to sync when the mistakes cannot be loaded', async () => {
@@ -161,9 +193,9 @@ describe('HomeScreen', () => {
     renderScreen(<HomeScreen />);
 
     await waitFor(() => expect(api.requestsTo('GET', '/api/games/review')).toHaveLength(1));
-    expect(
-      await screen.findByText('Sync your Lichess and Chess.com games to see where you left your repertoire.'),
-    ).toBeDefined();
+    expect((await screen.findByText(/^Sync your/)).textContent).toBe(
+      'Sync your Lichess and Chess.com games to see where you left your repertoire.',
+    );
   });
 
   it('should create a black repertoire by pressing Enter', async () => {
@@ -175,7 +207,7 @@ describe('HomeScreen', () => {
     await view.user.click(screen.getByRole('radio', { name: 'Black' }));
     await view.user.type(screen.getByPlaceholderText('Sicilian Najdorf'), '  Caro-Kann  {Enter}');
 
-    expect(await screen.findByText('Builder')).toBeDefined();
+    await screen.findByText('Builder');
     expect(api.requestsTo('POST', '/api/repertoires').map((request) => request.body)).toEqual([
       { name: 'Caro-Kann', side: 'black' },
     ]);
@@ -227,8 +259,11 @@ describe('HomeScreen', () => {
     await view.user.type(screen.getByPlaceholderText('Sicilian Najdorf'), 'Caro-Kann');
     await view.user.click(screen.getByRole('button', { name: 'Create and start building' }));
 
-    expect(await screen.findByText('database is locked')).toBeDefined();
-    expect(screen.getByRole('dialog', { name: 'Add a repertoire' })).toBeDefined();
+    await screen.findByText('database is locked');
+    expect({
+      dialog: within(screen.getByRole('dialog')).getByRole('heading').textContent,
+      saved: await api.read.repertoires(),
+    }).toEqual({ dialog: 'Add a repertoire', saved: [] });
   });
 
   it('should show the coverage of each started repertoire', async () => {

@@ -60,6 +60,7 @@ export function PgnForm({ pending, onSubmit }: PgnFormProps) {
         <input
           ref={input}
           type="file"
+          aria-label="PGN file"
           accept=".pgn,application/x-chess-pgn,text/plain"
           hidden
           onChange={(event) => void load(event.target.files?.[0])}

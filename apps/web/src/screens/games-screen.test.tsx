@@ -22,10 +22,14 @@ describe('GamesScreen', () => {
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<GamesScreen />, { route: routes.games(), routes: { '/settings': <p>Settings</p> } });
 
-    expect(await screen.findByText('Connect your accounts')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Sync games' })).toBeNull();
+    await screen.findByText('Connect your accounts');
+    const syncButton = screen.queryByRole('button', { name: 'Sync games' });
     await view.user.click(screen.getByRole('link', { name: 'Open settings' }));
-    expect(view.location().pathname).toBe(routes.settings());
+
+    expect({ syncButton, location: view.location().pathname }).toEqual({
+      syncButton: null,
+      location: routes.settings(),
+    });
   });
 
   it('should sync my games and list the ones where I left my repertoire', async () => {
@@ -39,12 +43,12 @@ describe('GamesScreen', () => {
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
 
-    expect(await screen.findByText('No opening mistakes found')).toBeDefined();
+    await screen.findByText('No opening mistakes found');
     await view.user.click(headerSyncButton());
 
-    expect(await screen.findByText('1 new game: 1 mistake, 0 gaps')).toBeDefined();
     const rows = await screen.findByRole('list', { name: 'Mistakes' });
     expect({
+      toast: toastText(),
       subtitle: screen.getByText('me on Chess.com').textContent,
       tabs: screen.getAllByRole('tab').map((tab) => tab.textContent),
       rows: within(rows)
@@ -55,6 +59,7 @@ describe('GamesScreen', () => {
       gameLink: screen.getByRole('link', { name: 'Open the game on Chess.com' }).getAttribute('href'),
       synced: api.requestsTo('POST', '/api/games/sync').length,
     }).toEqual({
+      toast: '1 new game: 1 mistake, 0 gaps',
       subtitle: 'me on Chess.com',
       tabs: ['Mistakes1', 'Gaps0', 'Performance'],
       rows: [expect.stringContaining('vs rival (1650)You played Bc4, your repertoire says Nf3Won') as string],
@@ -209,11 +214,11 @@ describe('GamesScreen', () => {
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
 
-    const empty = (await screen.findByText('No opening mistakes found')).closest('div')!.parentElement!;
-    await view.user.click(within(empty).getByRole('button', { name: 'Sync games' }));
+    await screen.findByText('No opening mistakes found');
+    await view.user.click(emptyListSyncButton());
 
-    expect(await screen.findByText('No new games')).toBeDefined();
-    expect(api.requestsTo('POST', '/api/games/sync')).toHaveLength(1);
+    await waitFor(() => expect(toastText()).toBe('No new games'));
+    expect(api.requestsTo('POST', '/api/games/sync').map((request) => request.path)).toEqual(['/api/games/sync']);
   });
 
   it('should report the sources that failed during a sync', async () => {
@@ -226,7 +231,7 @@ describe('GamesScreen', () => {
 
     await view.user.click(await findHeaderSyncButton());
 
-    expect(await screen.findByText('No new games. lichess: lichess unavailable')).toBeDefined();
+    await waitFor(() => expect(toastText()).toBe('No new games. lichess: lichess unavailable'));
   });
 
   it('should show the error if the sync fails', async () => {
@@ -237,7 +242,7 @@ describe('GamesScreen', () => {
 
     await view.user.click(await findHeaderSyncButton());
 
-    expect(await screen.findByText('database is locked')).toBeDefined();
+    await waitFor(() => expect(toastText()).toBe('database is locked'));
   });
 
   it('should offer to open settings when the server has no username to sync', async () => {
@@ -247,19 +252,19 @@ describe('GamesScreen', () => {
     const view = renderScreen(<GamesScreen />, { route: routes.games(), routes: { '/settings': <p>Settings</p> } });
 
     await view.user.click(await findHeaderSyncButton());
-    expect(await screen.findByText('Add a Lichess or Chess.com username to sync your games.')).toBeDefined();
+    await screen.findByText('Add a Lichess or Chess.com username to sync your games.');
     await view.user.click(screen.getByRole('button', { name: 'Open settings' }));
 
     expect(view.location().pathname).toBe(routes.settings());
   });
 
-  it('should show a load error instead of an empty list when the review cannot be loaded', async () => {
+  it('should explain that my games could not be loaded on the mistakes and gaps tabs', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     api.failRoute('GET', '/api/games/review', 500, { error: 'database is locked' });
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
 
-    expect(await screen.findByText('Could not load your games')).toBeDefined();
+    await screen.findByText('Could not load your games');
     const mistakes = {
       empty: screen.queryByText('No opening mistakes found'),
       message: screen.getByText('database is locked').textContent,
@@ -277,7 +282,7 @@ describe('GamesScreen', () => {
     });
   });
 
-  it('should show a load error instead of an empty list when the performance cannot be loaded', async () => {
+  it('should explain that my performance could not be loaded', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     api.failRoute('GET', '/api/games/performance', 500, { error: 'database is locked' });
@@ -285,8 +290,11 @@ describe('GamesScreen', () => {
 
     await view.user.click(await screen.findByRole('tab', { name: 'Performance' }));
 
-    expect(await screen.findByText('Could not load your games')).toBeDefined();
-    expect(screen.queryByText('Not enough games yet')).toBeNull();
+    await screen.findByText('Could not load your games');
+    expect({
+      message: screen.getByText('database is locked').textContent,
+      empty: screen.queryByText('Not enough games yet'),
+    }).toEqual({ message: 'database is locked', empty: null });
   });
 
   it('should open the model games of the selected line', async () => {
@@ -312,6 +320,24 @@ describe('GamesScreen', () => {
     await view.user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
+
+  it('should show the sync in progress until the server answers', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
+    const release = api.delayRoute('POST', '/api/games/sync');
+    const view = renderScreen(<GamesScreen />, { route: routes.games() });
+
+    await view.user.click(await findHeaderSyncButton());
+    const syncing = await screen.findByRole('button', { name: 'Syncing…' });
+    const pending = { disabled: syncing.hasAttribute('disabled'), busy: syncing.getAttribute('aria-busy') };
+    release();
+    await waitFor(() => expect(toastText()).toBe('No new games'));
+
+    expect({ pending, after: headerSyncButton().textContent }).toEqual({
+      pending: { disabled: true, busy: 'true' },
+      after: 'Sync games',
+    });
+  });
 });
 
 /** the panel header's button (the empty mistakes list has another one) */
@@ -321,4 +347,14 @@ function headerSyncButton(): HTMLElement {
 
 async function findHeaderSyncButton(): Promise<HTMLElement> {
   return (await screen.findAllByRole('button', { name: 'Sync games' }))[0]!;
+}
+
+/** the empty mistakes list's own button, after the panel header's one */
+function emptyListSyncButton(): HTMLElement {
+  return screen.getAllByRole('button', { name: 'Sync games' }).at(-1)!;
+}
+
+/** the text of the toasts shown */
+function toastText(): string | null {
+  return screen.getByRole('status').textContent;
 }

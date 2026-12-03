@@ -3,25 +3,6 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { CoverageDepthPicker } from './coverage-depth-picker';
 
-function renderPicker(value: number | undefined, globalThreshold?: number) {
-  const changes: (number | undefined)[] = [];
-  render(
-    <CoverageDepthPicker
-      value={value}
-      globalThreshold={globalThreshold}
-      onChange={(threshold) => changes.push(threshold)}
-    />,
-  );
-  return changes;
-}
-
-function checked(): string[] {
-  return screen
-    .getAllByRole('radio')
-    .filter((radio) => radio.getAttribute('aria-checked') === 'true')
-    .map((radio) => radio.textContent);
-}
-
 describe('CoverageDepthPicker', () => {
   it('should select the preset of the current threshold', () => {
     renderPicker(1 / 300);
@@ -61,3 +42,22 @@ describe('CoverageDepthPicker', () => {
     expect({ checked: checked(), changes }).toEqual({ checked: ['Custom1 in 250 games'], changes: [] });
   });
 });
+
+function renderPicker(value: number | undefined, globalThreshold?: number) {
+  const changes: (number | undefined)[] = [];
+  render(
+    <CoverageDepthPicker
+      value={value}
+      globalThreshold={globalThreshold}
+      onChange={(threshold) => changes.push(threshold)}
+    />,
+  );
+  return changes;
+}
+
+function checked(): string[] {
+  return screen
+    .getAllByRole('radio')
+    .filter((radio) => radio.getAttribute('aria-checked') === 'true')
+    .map((radio) => radio.textContent);
+}

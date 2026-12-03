@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { San } from '@chessbook/domain/chess/san';
+import { reviewItem } from '../test-support/factories';
 import type { Uci } from '@chessbook/domain/chess/uci';
-import type { GameReviewItem } from '@chessbook/domain/games/game-review-item';
-import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import {
   accountsSubtitle,
   boardViewOf,
@@ -74,7 +72,12 @@ describe('boardViewOf', () => {
   });
 
   it('should show only the played move if the repertoire has no move', () => {
-    const item = reviewItem({ expectedUci: undefined, expectedSan: undefined, mySide: 'black' });
+    const item = reviewItem({
+      expectedUci: undefined,
+      expectedSan: undefined,
+      mySide: 'black',
+      openingName: 'Open Game',
+    });
     expect(boardViewOf({ kind: 'mistake', row: mistakeRow({ item }) })).toEqual({
       line: ['e2e4', 'e7e5'],
       orientation: 'black',
@@ -198,33 +201,10 @@ describe('syncButtonLabel', () => {
   });
 });
 
-function reviewItem(overrides: Partial<GameReviewItem> = {}): GameReviewItem {
-  return {
-    gameId: 'g1',
-    source: 'lichess',
-    url: 'https://lichess.org/g1',
-    playedAt: '2026-11-28T18:00:00.000Z',
-    mySide: 'white',
-    opponent: 'magnus',
-    opponentRating: 1620,
-    result: 'loss',
-    repertoireId: 'rep-white' as RepertoireId,
-    kind: 'mistake',
-    line: ['e2e4', 'e7e5'] as Uci[],
-    sanLine: ['e4', 'e5'] as San[],
-    playedUci: 'f1c4' as Uci,
-    playedSan: 'Bc4' as San,
-    expectedUci: 'g1f3' as Uci,
-    expectedSan: 'Nf3' as San,
-    openingName: 'Open Game',
-    ...overrides,
-  };
-}
-
 function mistakeRow(overrides: Partial<MistakeRow> = {}): MistakeRow {
   return {
     id: 'm1',
-    item: reviewItem(),
+    item: reviewItem({ openingName: 'Open Game' }),
     title: 'vs magnus (1620)',
     description: 'You played Bc4, your repertoire says Nf3',
     result: 'loss',
@@ -243,7 +223,7 @@ function gapRow(overrides: Partial<GapRow> = {}): GapRow {
     openingName: 'Sicilian Defence',
     games: 2,
     incidence: 0.3,
-    item: reviewItem({ kind: 'gap' }),
+    item: reviewItem({ kind: 'gap', openingName: 'Open Game' }),
     ...overrides,
   };
 }

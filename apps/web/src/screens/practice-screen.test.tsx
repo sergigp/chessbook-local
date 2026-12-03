@@ -39,7 +39,7 @@ describe('PracticeScreen', () => {
     const { api, repertoireId } = await italian();
     const view = openPractice({ repertoireId });
 
-    expect(await screen.findByText(FIRST_PROMPT)).toBeDefined();
+    await screen.findByText(FIRST_PROMPT);
     expect(counters()).toBe('3 due · 0 correct · 0 wrong');
     await play('e2e4');
 
@@ -95,7 +95,7 @@ describe('PracticeScreen', () => {
     await play('f1c4');
     await play('e2e4');
 
-    expect(await screen.findByRole('heading', { name: 'Practice complete!' })).toBeDefined();
+    await screen.findByRole('heading', { name: 'Practice complete!' });
     expect(summaryLines()).toEqual([
       'You practiced 3 moves.',
       'You got 2 moves right on the first try (67%).',
@@ -114,7 +114,7 @@ describe('PracticeScreen', () => {
     expect(movesShown()).toEqual(['1.e4e5', '2.Nf3Nc6', '3.＿']);
     await play('f1c4');
 
-    expect(await screen.findByRole('heading', { name: 'Practice complete!' })).toBeDefined();
+    await screen.findByRole('heading', { name: 'Practice complete!' });
     expect(bodies(api.requestsTo('POST', '/api/practice/sessions'))).toEqual([
       { repertoireId, mode: 'lines-every-time' },
     ]);
@@ -206,7 +206,7 @@ describe('PracticeScreen', () => {
     });
     await play('e2e4');
 
-    expect(await screen.findByRole('heading', { name: 'Practice complete!' })).toBeDefined();
+    await screen.findByRole('heading', { name: 'Practice complete!' });
     expect(summaryLines().slice(0, 2)).toEqual([
       'You practiced 3 moves.',
       'You got 2 moves right on the first try (67%).',
@@ -226,11 +226,11 @@ describe('PracticeScreen', () => {
 
     expect({
       counters: counters(),
-      started: api.requestsTo('POST', '/api/practice/sessions').length,
+      started: bodies(api.requestsTo('POST', '/api/practice/sessions')),
       resumed: api.requestsTo('GET', '/api/practice/sessions/:id').map((request) => request.path),
     }).toEqual({
       counters: '3 due · 0 correct · 1 wrong',
-      started: 1,
+      started: [{ repertoireId, mode: 'individual' }],
       resumed: ['/api/practice/sessions/id-7'],
     });
   });
@@ -248,13 +248,33 @@ describe('PracticeScreen', () => {
     expect((await screen.findByRole('note')).textContent).toBe('Play e4No opening name for this move');
   });
 
+  it('should ask nothing until the session has started', async () => {
+    const { api, repertoireId } = await italian();
+    const release = api.delayRoute('POST', '/api/practice/sessions');
+    openPractice({ repertoireId });
+    await screen.findByRole('button', { name: 'Back' });
+
+    expect({
+      prompt: screen.queryByText(FIRST_PROMPT),
+      hint: screen.queryByRole('button', { name: /give me a hint/ }),
+      moves: movesShown(),
+    }).toEqual({ prompt: null, hint: null, moves: [] });
+
+    release();
+    await promptShown();
+
+    expect(counters()).toBe('3 due · 0 correct · 0 wrong');
+  });
+
   it('should say there is nothing to practice when no moves were added', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     openPractice();
 
-    expect(await screen.findByRole('heading', { name: 'You’re all caught up' })).toBeDefined();
-    expect(screen.getByText('There are no moves to practice yet. Add moves to a repertoire first.')).toBeDefined();
+    expect({
+      heading: (await screen.findByRole('heading', { name: /caught up/ })).textContent,
+      detail: screen.queryByText('There are no moves to practice yet. Add moves to a repertoire first.') !== null,
+    }).toEqual({ heading: 'You’re all caught up', detail: true });
   });
 
   it('should say when the next practice is due once every move was practiced', async () => {
@@ -265,9 +285,9 @@ describe('PracticeScreen', () => {
 
     openPractice({ repertoireId });
 
-    expect(
-      await screen.findByText('Nothing is due right now. Your next practice will be due in 3 days.'),
-    ).toBeDefined();
+    expect((await screen.findByText(/^Nothing is due right now/)).textContent).toBe(
+      'Nothing is due right now. Your next practice will be due in 3 days.',
+    );
   });
 
   it('should ask the moves again once they are due', async () => {
@@ -280,7 +300,7 @@ describe('PracticeScreen', () => {
 
     openPractice({ repertoireId });
 
-    expect(await screen.findByText(FIRST_PROMPT)).toBeDefined();
+    await screen.findByText(FIRST_PROMPT);
     expect(counters()).toBe('3 due · 0 correct · 0 wrong');
   });
 
@@ -324,8 +344,10 @@ describe('PracticeScreen', () => {
 
     openPractice({ repertoireId });
 
-    expect(await screen.findByRole('heading', { name: 'Daily goal reached' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Keep practicing' })).toBeDefined();
+    expect({
+      heading: (await screen.findByRole('heading', { name: /goal reached/ })).textContent,
+      keepPracticing: screen.queryByRole('button', { name: 'Keep practicing' }) !== null,
+    }).toEqual({ heading: 'Daily goal reached', keepPracticing: true });
   });
 
   it('should practice every repertoire when none is chosen', async () => {
@@ -340,13 +362,14 @@ describe('PracticeScreen', () => {
     expect({
       prompt: screen.queryByText(FIRST_PROMPT) !== null,
       moves: movesShown(),
-      blackAtBottom: view.container.querySelector('.orientation-black') !== null,
+      orientation: view.container.querySelector('[data-orientation]')?.getAttribute('data-orientation'),
       started: bodies(api.requestsTo('POST', '/api/practice/sessions')),
-    }).toEqual({ prompt: true, moves: ['1.e4＿'], blackAtBottom: true, started: [{ mode: 'individual' }] });
+    }).toEqual({ prompt: true, moves: ['1.e4＿'], orientation: 'black', started: [{ mode: 'individual' }] });
 
     await play('c7c5');
 
-    expect(await screen.findByRole('heading', { name: 'Practice complete!' })).toBeDefined();
+    await screen.findByRole('heading', { name: 'Practice complete!' });
+    expect(bodies(api.requestsTo('POST', '/api/practice/sessions/:id/answers'))).toEqual([{ uci: 'c7c5' }]);
   });
 
   it('should wait for the user to continue after each move when pausing is on', async () => {
@@ -388,19 +411,27 @@ describe('PracticeScreen', () => {
     api.failRoute('POST', '/api/practice/sessions', 500, { error: 'Database is locked' }, { times: 1 });
     openPractice({ repertoireId });
 
-    expect(await screen.findByRole('heading', { name: 'This practice session can’t be opened' })).toBeDefined();
-    expect(screen.getByText('Database is locked')).toBeDefined();
+    expect({
+      heading: (await screen.findByRole('heading', { name: /can’t be opened/ })).textContent,
+      error: screen.queryByText('Database is locked') !== null,
+    }).toEqual({ heading: 'This practice session can’t be opened', error: true });
 
     await click(screen.getByRole('button', { name: 'Start a new session' }));
 
-    expect(await screen.findByText(FIRST_PROMPT)).toBeDefined();
+    await screen.findByText(FIRST_PROMPT);
+    expect(bodies(api.requestsTo('POST', '/api/practice/sessions'))).toEqual([
+      { repertoireId, mode: 'individual' },
+      { repertoireId, mode: 'individual' },
+    ]);
   });
 
   it('should say the session cannot be opened when resuming an unknown one', async () => {
     await italian();
     openPractice(undefined, '/practice?session=missing');
 
-    expect(await screen.findByRole('heading', { name: 'This practice session can’t be opened' })).toBeDefined();
+    expect((await screen.findByRole('heading', { name: /can’t be opened/ })).textContent).toBe(
+      'This practice session can’t be opened',
+    );
   });
 
   it('should keep the prompt and show the error when an answer cannot be saved', async () => {
@@ -431,8 +462,11 @@ describe('PracticeScreen', () => {
 
     await click(screen.getByRole('button', { name: /give me a hint/ }));
 
-    expect(await screen.findByText('Hint unavailable')).toBeDefined();
-    expect(screen.getByRole('button', { name: /give me a hint/ }).hasAttribute('disabled')).toBe(false);
+    await screen.findByText('Hint unavailable');
+    expect({
+      error: screen.queryByText('Hint unavailable') !== null,
+      hintDisabled: screen.getByRole('button', { name: /give me a hint/ }).hasAttribute('disabled'),
+    }).toEqual({ error: true, hintDisabled: false });
   });
 
   it('should leave without asking before the first answer', async () => {
@@ -442,7 +476,7 @@ describe('PracticeScreen', () => {
 
     await type('{Escape}');
 
-    expect(await screen.findByText('Home')).toBeDefined();
+    await screen.findByText('Home');
     expect(view.location().pathname).toBe(routes.home());
   });
 
@@ -460,7 +494,7 @@ describe('PracticeScreen', () => {
     await type('{Escape}');
     await click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Leave' }));
 
-    expect(await screen.findByText('Home')).toBeDefined();
+    await screen.findByText('Home');
     expect(view.location().pathname).toBe(routes.home());
   });
 
@@ -472,7 +506,7 @@ describe('PracticeScreen', () => {
 
     await click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(await screen.findByText('Home')).toBeDefined();
+    await screen.findByText('Home');
     expect(view.location().pathname).toBe(routes.home());
   });
 });

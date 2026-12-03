@@ -113,11 +113,9 @@ describe('BuilderScreen', () => {
       await screen.findByRole('heading', { name: 'Choose your first move' });
       const before = screen.queryByRole('list', { name: 'Candidate moves' });
       releaseReport();
+      await screen.findByRole('list', { name: 'Candidate moves' });
 
-      expect({ before, after: await screen.findByRole('list', { name: 'Candidate moves' }) }).toEqual({
-        before: null,
-        after: expect.anything(),
-      });
+      expect({ before, first: candidateSans()[0] }).toEqual({ before: null, first: 'e4' });
     });
 
     it('should tell the user to play any move when no games reach the position', async () => {
@@ -125,10 +123,11 @@ describe('BuilderScreen', () => {
       const white = await api.seed.repertoire('white');
       renderBuilder(white.id);
 
-      expect(
-        await screen.findByText('No games reach this position at your level. Play any move on the board.'),
-      ).toBeDefined();
-      expect(screen.getByText('Loading statistics…')).toBeDefined();
+      await screen.findByText('No games reach this position at your level. Play any move on the board.');
+      expect({
+        candidates: screen.queryByRole('list', { name: 'Candidate moves' }),
+        stats: screen.queryByText('Loading statistics…') !== null,
+      }).toEqual({ candidates: null, stats: true });
     });
 
     it('should tell the user to play the opponent move when no games continue', async () => {
@@ -136,12 +135,11 @@ describe('BuilderScreen', () => {
       const black = await api.seed.repertoire('black');
       renderBuilder(black.id);
 
-      expect(
-        await screen.findByText("No games continue from here. Play your opponent's move on the board."),
-      ).toBeDefined();
-      expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(
-        'Which first move do you want to prepare against?',
-      );
+      await screen.findByText("No games continue from here. Play your opponent's move on the board.");
+      expect({
+        title: screen.getByRole('heading', { level: 2 }).textContent,
+        replies: screen.queryByRole('list', { name: 'Opponent replies' }),
+      }).toEqual({ title: 'Which first move do you want to prepare against?', replies: null });
     });
 
     it('should report a position that fails to load and retry it', async () => {
@@ -153,8 +151,12 @@ describe('BuilderScreen', () => {
       await screen.findByText('Could not load this position: Explorer down');
       api.overrideRoute('GET', '/api/positions/report', api.forward);
       await view.user.click(screen.getByRole('button', { name: 'Try again' }));
+      await screen.findByRole('list', { name: 'Candidate moves' });
 
-      expect(await screen.findByRole('list', { name: 'Candidate moves' })).toBeDefined();
+      expect({
+        error: screen.queryByText('Could not load this position: Explorer down'),
+        first: candidateSans()[0],
+      }).toEqual({ error: null, first: 'e4' });
     });
 
     it('should show the saved move of a transposed position', async () => {
@@ -163,7 +165,12 @@ describe('BuilderScreen', () => {
       await api.seed.line(white.id, '1.e4 e5 2.Nf3 Nc6 3.Bc4');
       renderBuilder(white.id, '1.Nf3 Nc6 2.e4 e5');
 
-      expect(await savedMoveCard('3.Bc4')).toBeDefined();
+      const saved = await savedMoveCard('3.Bc4');
+
+      expect({ title: screen.getByRole('heading', { level: 2 }).textContent, saved: saved.textContent }).toEqual({
+        title: 'Choose a response to 2…e5',
+        saved: '3.Bc4ContinueAdd noteDisableRemove',
+      });
     });
 
     it('should start from the initial position if the line in the URL is illegal', async () => {
@@ -171,7 +178,11 @@ describe('BuilderScreen', () => {
       const white = await api.seed.repertoire('white');
       renderScreen(<BuilderScreen />, { route: `${routes.build(white.id)}?line=e2e5`, path: PATH });
 
-      expect(await screen.findByRole('heading', { name: 'Choose your first move' })).toBeDefined();
+      await screen.findByRole('list', { name: 'Candidate moves' });
+      expect({
+        title: screen.getByRole('heading', { level: 2 }).textContent,
+        moves: screen.getByText('Starting position').textContent,
+      }).toEqual({ title: 'Choose your first move', moves: 'Starting position' });
     });
 
     it('should show the repertoire and its coverage in the breadcrumb', async () => {
@@ -181,11 +192,12 @@ describe('BuilderScreen', () => {
       renderScreen(<BuilderScreen />, { route: routes.build(white.id), path: PATH, shell: true });
 
       const crumbs = await screen.findByRole('navigation', { name: 'Breadcrumb' });
+      const coverage = await within(crumbs).findByText(/complete$/);
 
-      await waitFor(() => expect(within(crumbs).getByText(/complete$/)).toBeDefined());
-      expect(within(crumbs).getByRole('link', { name: 'Italian' }).getAttribute('href')).toBe(
-        routes.repertoire(white.id),
-      );
+      expect({
+        coverage: coverage.textContent,
+        repertoire: within(crumbs).getByRole('link', { name: 'Italian' }).getAttribute('href'),
+      }).toEqual({ coverage: '2% complete', repertoire: routes.repertoire(white.id) });
     });
 
     it('should offer to go home if the repertoire does not exist', async () => {
@@ -198,9 +210,10 @@ describe('BuilderScreen', () => {
 
       await view.user.click(await screen.findByRole('button', { name: 'Back to home' }));
 
-      expect({ title: screen.queryByText('Repertoire not found'), home: screen.getByText('Home') }).toEqual({
+      await screen.findByText('Home');
+      expect({ title: screen.queryByText('Repertoire not found'), location: view.location().pathname }).toEqual({
         title: null,
-        home: expect.anything(),
+        location: routes.home(),
       });
     });
   });
@@ -235,7 +248,7 @@ describe('BuilderScreen', () => {
 
       await view.user.click(await replyButton('c5'));
 
-      expect(await screen.findByRole('heading', { name: 'Choose a response to 1…c5' })).toBeDefined();
+      await screen.findByRole('heading', { name: 'Choose a response to 1…c5' });
       expect({ line: lineOf(view), saves: api.requestsTo('POST', MOVES) }).toEqual({ line: 'e2e4,c7c5', saves: [] });
     });
 
@@ -260,7 +273,7 @@ describe('BuilderScreen', () => {
 
       await view.user.click(await candidateButton('e4'));
 
-      expect(await screen.findByRole('heading', { name: 'Choose a response to 1…e5' })).toBeDefined();
+      await screen.findByRole('heading', { name: 'Choose a response to 1…e5' });
       expect({ line: lineOf(view), saves: bodies(api.requestsTo('POST', MOVES)) }).toEqual({
         line: 'e2e4,e7e5',
         saves: [{ line: ['e2e4'] }],
@@ -330,7 +343,8 @@ describe('BuilderScreen', () => {
 
       await view.user.click(await candidateButton('d4'));
 
-      expect(await screen.findByText('Could not save the move: Disk full')).toBeDefined();
+      await screen.findByText('Could not save the move: Disk full');
+      expect(bodies(api.requestsTo('POST', MOVES))).toEqual([{ line: ['d2d4'] }]);
     });
 
     it('should continue down a saved line', async () => {
@@ -354,9 +368,11 @@ describe('BuilderScreen', () => {
 
       await view.user.click(await screen.findByRole('button', { name: /Go to your biggest gap/ }));
 
-      expect(lineOf(view)).toBe('e2e4,e7e5,g1f3,b8c6');
-      expect(await screen.findByText('This position is a gap')).toBeDefined();
-      expect(screen.queryByRole('button', { name: /Go to your biggest gap/ })).toBeNull();
+      await screen.findByText('This position is a gap');
+      expect({
+        line: lineOf(view),
+        biggestGap: screen.queryByRole('button', { name: /Go to your biggest gap/ }),
+      }).toEqual({ line: 'e2e4,e7e5,g1f3,b8c6', biggestGap: null });
     });
 
     it('should open autofill for the current gap', async () => {
@@ -366,7 +382,10 @@ describe('BuilderScreen', () => {
 
       await view.user.click(await screen.findByRole('button', { name: 'Autofill this gap' }));
 
-      expect(await screen.findByRole('dialog', { name: 'Autofill this gap' })).toBeDefined();
+      await screen.findByRole('dialog', { name: 'Autofill this gap' });
+      expect(screen.getByText(/^Pick moves for you/).textContent).toBe(
+        'Pick moves for you from the start until the lines become rare. You can remove autofilled moves later.',
+      );
     });
   });
 
@@ -382,7 +401,7 @@ describe('BuilderScreen', () => {
       const replaced = within(dialog).getByRole('list', { name: 'Lines that would be replaced' }).textContent;
       await view.user.click(within(dialog).getByRole('button', { name: 'Replace 2.Nf3' }));
 
-      expect(await screen.findByText('Replaced 2.Nf3 with 2.Bc4')).toBeDefined();
+      await screen.findByText('Replaced 2.Nf3 with 2.Bc4');
       expect({
         replaced,
         saves: bodies(api.requestsTo('POST', MOVES)),
@@ -403,10 +422,14 @@ describe('BuilderScreen', () => {
       await view.user.click(await candidateButton('Bc4'));
       await view.user.click(await screen.findByRole('button', { name: 'Keep both (add alternative)' }));
       await view.user.click(await screen.findByRole('button', { name: 'Previous move (←)' }));
+      await savedMoveCard('2.Bc4');
 
-      expect(await screen.findByText('Your moves')).toBeDefined();
-      expect(await savedMoveCard('2.Bc4')).toBeDefined();
-      expect(api.requestsTo('DELETE', MOVES)).toEqual([]);
+      expect({
+        section: screen.queryByText('Your moves') !== null,
+        kept: screen.queryByRole('button', { name: /^2\.Nf3/ }) !== null,
+        saves: bodies(api.requestsTo('POST', MOVES)),
+        removes: api.requestsTo('DELETE', MOVES),
+      }).toEqual({ section: true, kept: true, saves: [{ line: ['e2e4', 'e7e5', 'f1c4'] }], removes: [] });
     });
 
     it('should change nothing if replacing is cancelled', async () => {
@@ -435,7 +458,7 @@ describe('BuilderScreen', () => {
       await view.user.click(await candidateButton('Bc4'));
       await view.user.click(await screen.findByRole('button', { name: 'Replace 2.Nf3' }));
 
-      expect(await screen.findByText('Could not replace the move: Disk full')).toBeDefined();
+      await screen.findByText('Could not replace the move: Disk full');
       expect({ line: lineOf(view), removes: api.requestsTo('DELETE', MOVES) }).toEqual({
         line: 'e2e4,e7e5',
         removes: [],
@@ -452,7 +475,8 @@ describe('BuilderScreen', () => {
       await view.user.click(await candidateButton('Bc4'));
       await view.user.click(await screen.findByRole('button', { name: 'Replace 2.Nf3' }));
 
-      expect(await screen.findByText('Saved 2.Bc4 but could not remove 2.Nf3: Locked')).toBeDefined();
+      await screen.findByText('Saved 2.Bc4 but could not remove 2.Nf3: Locked');
+      expect(bodies(api.requestsTo('POST', MOVES))).toEqual([{ line: ['e2e4', 'e7e5', 'f1c4'] }]);
     });
   });
 
@@ -467,9 +491,17 @@ describe('BuilderScreen', () => {
       await screen.findByText('Removed Nf3');
       await waitFor(() => expect(screen.queryByText('This position is a gap')).not.toBeNull());
       await view.user.click(screen.getByRole('button', { name: 'Undo' }));
+      await savedMoveCard('2.Nf3');
 
-      expect(await savedMoveCard('2.Nf3')).toBeDefined();
-      expect(api.requestsTo('POST', '/api/repertoires/:id/moves/restore')).toHaveLength(1);
+      expect({
+        gap: screen.queryByText('This position is a gap'),
+        removes: bodies(api.requestsTo('DELETE', MOVES)),
+        restores: bodies(api.requestsTo('POST', '/api/repertoires/:id/moves/restore')),
+      }).toEqual({
+        gap: null,
+        removes: [{ epd: epdAfterLine(parseMoves('1.e4 e5')), uci: 'g1f3' }],
+        restores: [{ token: expect.any(String) }],
+      });
     });
 
     it('should say how many later moves were removed with a saved move', async () => {
@@ -480,7 +512,10 @@ describe('BuilderScreen', () => {
 
       await view.user.click(within(await savedMoveCard('2.Nf3')).getByRole('button', { name: 'Remove' }));
 
-      expect(await screen.findByText('Removed Nf3 and 2 moves after it')).toBeDefined();
+      await screen.findByText('Removed Nf3 and 2 moves after it');
+      expect(bodies(api.requestsTo('DELETE', MOVES))).toEqual([
+        { epd: epdAfterLine(parseMoves('1.e4 e5')), uci: 'g1f3' },
+      ]);
     });
 
     it('should tell the user if a move could not be removed', async () => {
@@ -492,8 +527,8 @@ describe('BuilderScreen', () => {
 
       await view.user.click(within(await savedMoveCard('2.Nf3')).getByRole('button', { name: 'Remove' }));
 
-      expect(await screen.findByText('Locked')).toBeDefined();
-      expect(await savedMoveCard('2.Nf3')).toBeDefined();
+      await screen.findByText('Locked');
+      expect((await savedMoveCard('2.Nf3')).textContent).toBe('2.Nf3ContinueAdd noteDisableRemove');
     });
 
     it('should disable and enable a saved move', async () => {
@@ -507,10 +542,14 @@ describe('BuilderScreen', () => {
       await view.user.click(within(await savedMoveCard('2.Nf3')).getByRole('button', { name: 'Enable' }));
 
       await waitFor(() => expect(screen.queryByText('Disabled')).toBeNull());
-      expect({
-        disabled: disabled.textContent,
-        patches: bodies(api.requestsTo('PATCH', MOVES)).map((body) => (body as { disabled: boolean }).disabled),
-      }).toEqual({ disabled: 'Disabled', patches: [true, false] });
+      const position = { epd: epdAfterLine(parseMoves('1.e4 e5')), uci: 'g1f3' };
+      expect({ disabled: disabled.textContent, patches: bodies(api.requestsTo('PATCH', MOVES)) }).toEqual({
+        disabled: 'Disabled',
+        patches: [
+          { ...position, disabled: true },
+          { ...position, disabled: false },
+        ],
+      });
     });
 
     it('should tell the user if a move could not be disabled', async () => {
@@ -522,7 +561,7 @@ describe('BuilderScreen', () => {
 
       await view.user.click(within(await savedMoveCard('2.Nf3')).getByRole('button', { name: 'Disable' }));
 
-      expect(await screen.findByText('Locked')).toBeDefined();
+      await screen.findByText('Locked');
       await waitFor(() => expect(screen.queryByText('Disabled')).toBeNull());
     });
 
@@ -537,17 +576,25 @@ describe('BuilderScreen', () => {
       await view.user.type(screen.getByRole('textbox'), '  Attack e5  ');
       await view.user.click(screen.getByRole('button', { name: 'Save note' }));
       await screen.findByText('Note saved');
-      expect(await within(card).findByText('Attack e5')).toBeDefined();
-
+      await within(card).findByText('Attack e5');
+      const withNote = card.textContent;
       await view.user.click(within(card).getByRole('button', { name: 'Edit note' }));
       await view.user.clear(screen.getByRole('textbox'));
       await view.user.keyboard('{Control>}{Enter}{/Control}');
+      await screen.findByText('Note removed');
 
-      expect(await screen.findByText('Note removed')).toBeDefined();
-      expect(bodies(api.requestsTo('PUT', '/api/repertoires/:id/notes'))).toEqual([
-        { epd: epdAfterLine(parseMoves('1.e4 e5')), uci: 'g1f3', text: 'Attack e5' },
-        { epd: epdAfterLine(parseMoves('1.e4 e5')), uci: 'g1f3', text: '' },
-      ]);
+      expect({
+        withNote,
+        withoutNote: card.textContent,
+        notes: bodies(api.requestsTo('PUT', '/api/repertoires/:id/notes')),
+      }).toEqual({
+        withNote: '2.Nf3ContinueAttack e5Edit noteDisableRemove',
+        withoutNote: '2.Nf3ContinueAdd noteDisableRemove',
+        notes: [
+          { epd: epdAfterLine(parseMoves('1.e4 e5')), uci: 'g1f3', text: 'Attack e5' },
+          { epd: epdAfterLine(parseMoves('1.e4 e5')), uci: 'g1f3', text: '' },
+        ],
+      });
     });
 
     it('should discard a note draft on Escape without leaving the builder', async () => {
@@ -580,7 +627,10 @@ describe('BuilderScreen', () => {
       await view.user.type(screen.getByRole('textbox'), 'Attack e5');
       await view.user.click(screen.getByRole('button', { name: 'Save note' }));
 
-      expect(await screen.findByText('Database is locked')).toBeDefined();
+      await screen.findByText('Database is locked');
+      expect(bodies(api.requestsTo('PUT', '/api/repertoires/:id/notes'))).toEqual([
+        { epd: epdAfterLine(parseMoves('1.e4 e5')), uci: 'g1f3', text: 'Attack e5' },
+      ]);
     });
   });
 
@@ -597,13 +647,54 @@ describe('BuilderScreen', () => {
       await view.user.click(screen.getByRole('button', { name: 'Next move (→)' }));
       const forward = lineOf(view);
       await view.user.click(within(screen.getByRole('list', { name: 'Moves' })).getByRole('button', { name: 'Nf3' }));
+      const clicked = lineOf(view);
+      await view.user.keyboard('{Home}');
+      const start = lineOf(view);
+      await view.user.keyboard('{End}');
 
-      expect({ back, trail: moves.map((move) => move.textContent), forward, clicked: lineOf(view) }).toEqual({
+      expect({
+        back,
+        trail: moves.map((move) => move.textContent),
+        forward,
+        clicked,
+        start,
+        end: lineOf(view),
+      }).toEqual({
         back: 'e2e4',
         trail: ['e4', 'e5', 'Nf3'],
         forward: 'e2e4,e7e5',
         clicked: 'e2e4,e7e5,g1f3',
+        start: '',
+        end: 'e2e4,e7e5,g1f3',
       });
+    });
+
+    it('should not step along the line with the arrow keys while the user types a note', async () => {
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
+      const white = await api.seed.repertoire('white');
+      await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+      const view = renderBuilder(white.id, '1.e4 e5');
+
+      await view.user.click(within(await savedMoveCard('2.Nf3')).getByRole('button', { name: 'Add note' }));
+      await view.user.type(screen.getByRole('textbox'), 'Nf3{ArrowLeft}{Home}');
+
+      expect({ line: lineOf(view), draft: (screen.getByRole('textbox') as HTMLTextAreaElement).value }).toEqual({
+        line: 'e2e4,e7e5',
+        draft: 'Nf3',
+      });
+    });
+
+    it('should not step along the line while the user decides whether to replace a move', async () => {
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
+      const white = await api.seed.repertoire('white');
+      await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+      const view = renderBuilder(white.id, '1.e4 e5');
+
+      await view.user.click(await candidateButton('Bc4'));
+      await screen.findByRole('dialog', { name: 'Replace your move with 2.Bc4?' });
+      await view.user.keyboard('{ArrowLeft}{Home}');
+
+      expect(lineOf(view)).toBe('e2e4,e7e5');
     });
 
     it('should not step back from the initial position', async () => {
@@ -640,7 +731,7 @@ describe('BuilderScreen', () => {
       await screen.findByRole('list', { name: 'Candidate moves' });
       await view.user.keyboard('{Escape}');
 
-      expect(await screen.findByText('Repertoire overview')).toBeDefined();
+      await screen.findByText('Repertoire overview');
       expect(view.location().pathname).toBe(routes.repertoire(white.id));
     });
   });
@@ -685,7 +776,8 @@ describe('BuilderScreen', () => {
 
       await view.user.click(await screen.findByRole('button', { name: 'Plans' }));
 
-      expect(await screen.findByText('No typical plans for white from master games here.')).toBeDefined();
+      await screen.findByText('No typical plans for white from master games here.');
+      expect(screen.queryByRole('list', { name: 'Typical plans' })).toBeNull();
     });
 
     it('should hide the evaluation bar when the engine is turned off', async () => {
@@ -705,7 +797,8 @@ describe('BuilderScreen', () => {
 
       await view.user.click(await screen.findByRole('button', { name: 'Model games' }));
 
-      expect(await screen.findByRole('dialog', { name: 'Model games' })).toBeDefined();
+      const dialog = await screen.findByRole('dialog', { name: 'Model games' });
+      expect(dialog.textContent).toBe('Model gamesMaster games that reached this position');
     });
 
     it('should link to the lichess analysis of the position', async () => {

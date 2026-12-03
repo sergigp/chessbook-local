@@ -29,7 +29,7 @@ describe('RepertoireScreen', () => {
     const black = await api.seed.repertoire('black', 'Caro-Kann');
     renderScreen(<RepertoireScreen />, { route: routes.repertoire(black.id), path: OVERVIEW });
 
-    expect(await screen.findByRole('heading', { name: 'Caro-Kann' })).toBeDefined();
+    await screen.findByRole('heading', { name: 'Caro-Kann' });
     expect({
       subtitle: screen.getByText(/^Playing/).textContent,
       tabs: screen.getAllByRole('tab').map((tab) => `${tab.textContent}${tab.getAttribute('aria-selected')}`),
@@ -81,7 +81,7 @@ describe('RepertoireScreen', () => {
       gaps: [['1.e4 c540%', routes.build(white.id, parseMoves('1.e4 c5'))]],
     });
     await view.user.click(screen.getByRole('button', { name: 'Autofill remaining gaps' }));
-    expect(await screen.findByRole('dialog')).toBeDefined();
+    expect(within(await screen.findByRole('dialog')).getByRole('heading').textContent).toBe('Autofill remaining gaps');
   });
 
   it('should show a load error instead of no gaps when the gaps cannot be loaded', async () => {
@@ -92,8 +92,10 @@ describe('RepertoireScreen', () => {
 
     renderScreen(<RepertoireScreen />, { route: routes.repertoire(white.id), path: OVERVIEW });
 
-    expect(await screen.findByText('Could not load the gaps: database is locked')).toBeDefined();
-    expect(screen.queryByText(/No gaps at this coverage depth|Looking for gaps/)).toBeNull();
+    expect({
+      error: (await screen.findByText(/^Could not load the gaps/)).textContent,
+      noGaps: screen.queryByText(/No gaps at this coverage depth|Looking for gaps/),
+    }).toEqual({ error: 'Could not load the gaps: database is locked', noGaps: null });
   });
 
   it('should send the user home from a repertoire that does not exist', async () => {
@@ -185,7 +187,7 @@ describe('RepertoireScreen', () => {
     await view.user.clear(name);
     await view.user.type(name, '  Giuoco Piano {Enter}');
 
-    expect(await screen.findByRole('heading', { name: 'Giuoco Piano' })).toBeDefined();
+    await screen.findByRole('heading', { name: 'Giuoco Piano' });
     expect({
       toast: screen.getByText('Saved').textContent,
       sent: api.requestsTo('PATCH', '/api/repertoires/:id').map((request) => request.body),
@@ -217,33 +219,29 @@ describe('RepertoireScreen', () => {
 
     await view.user.type(name, ' 2{Enter}');
 
-    expect(await screen.findByText('database is locked')).toBeDefined();
+    await screen.findByText('database is locked');
+    expect(await repertoireNames(api)).toEqual(['Italian']);
   });
 
-  it('should override the coverage depth and go back to the global setting', async () => {
+  it('should save a coverage depth override and go back to the global setting', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ coverageThreshold: 1 / 300 });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
     const depth = await screen.findByRole('radiogroup', { name: 'Coverage depth' });
-    await within(depth).findByText('1 in 300 games');
-    const before = within(depth).getByRole('radio', { checked: true }).textContent;
+    const global = await within(depth).findByRole('radio', { name: /Use my global setting/ });
+    const shownGlobal = global.textContent;
 
     await view.user.click(within(depth).getByRole('radio', { name: /Bulletproof/ }));
-    await waitFor(() =>
-      expect(within(depth).getByRole('radio', { checked: true }).textContent).toMatch(/^Bulletproof/),
-    );
-    await view.user.click(within(depth).getByRole('radio', { name: /Use my global setting/ }));
+    await waitFor(() => expect(api.requestsTo('PATCH', '/api/repertoires/:id')).toHaveLength(1));
+    await view.user.click(global);
     await waitFor(() => expect(api.requestsTo('PATCH', '/api/repertoires/:id')).toHaveLength(2));
-    await waitFor(() =>
-      expect(within(depth).getByRole('radio', { checked: true }).textContent).toMatch(/^Use my global setting/),
-    );
 
     expect({
-      before,
+      shownGlobal,
       sent: api.requestsTo('PATCH', '/api/repertoires/:id').map((request) => request.body),
     }).toEqual({
-      before: 'Use my global setting1 in 300 gamesFollows the coverage depth in Settings.',
+      shownGlobal: 'Use my global setting1 in 300 gamesFollows the coverage depth in Settings.',
       sent: [{ coverageThreshold: 1 / 400 }, { coverageThreshold: null }],
     });
   });
@@ -269,7 +267,7 @@ describe('RepertoireScreen', () => {
 
     await view.user.click(await screen.findByRole('button', { name: 'Import from my games' }));
 
-    expect(await screen.findByText('No new moves: sync your games first, or you already have them all')).toBeDefined();
+    await screen.findByText('No new moves: sync your games first, or you already have them all');
     expect(api.requestsTo('POST', '/api/games/import-repertoire').map((request) => request.body)).toEqual([
       { repertoireId: white.id, source: 'all', minGames: 3 },
     ]);
@@ -283,7 +281,7 @@ describe('RepertoireScreen', () => {
 
     await view.user.click(await screen.findByRole('button', { name: 'Import from my games' }));
 
-    expect(await screen.findByText('Added 4 moves from your games')).toBeDefined();
+    expect((await screen.findByText(/^Added/)).textContent).toBe('Added 4 moves from your games');
   });
 
   it('should show the error if building from my games fails', async () => {
@@ -294,7 +292,7 @@ describe('RepertoireScreen', () => {
 
     await view.user.click(await screen.findByRole('button', { name: 'Import from my games' }));
 
-    expect(await screen.findByText('database is locked')).toBeDefined();
+    expect((await screen.findByText(/locked/)).textContent).toBe('database is locked');
   });
 
   it('should not offer to remove autofilled moves when there are none', async () => {
@@ -324,11 +322,14 @@ describe('RepertoireScreen', () => {
     const dialog = screen.getByRole('dialog', { name: 'Remove autofilled moves?' });
     await view.user.click(within(dialog).getByRole('button', { name: 'Remove moves' }));
 
-    expect(await screen.findByText('Removed 3 moves')).toBeDefined();
+    await screen.findByText('Removed 3 moves');
     expect({
       dialog: screen.queryByRole('dialog'),
-      sent: api.requestsTo('DELETE', '/api/repertoires/:id/autofill').length,
-    }).toEqual({ dialog: null, sent: 1 });
+      sent: api.requestsTo('DELETE', '/api/repertoires/:id/autofill'),
+    }).toEqual({
+      dialog: null,
+      sent: [{ method: 'DELETE', path: `/api/repertoires/${white.id}/autofill`, query: '', body: undefined }],
+    });
   });
 
   it('should tell the user when there is nothing to trim', async () => {
@@ -338,7 +339,7 @@ describe('RepertoireScreen', () => {
 
     await view.user.click(await screen.findByRole('button', { name: 'Trim…' }));
 
-    expect(await screen.findByText('Nothing to trim: every move is still needed')).toBeDefined();
+    await screen.findByText('Nothing to trim: every move is still needed');
     expect({
       dialog: screen.queryByRole('dialog'),
       sent: api.requestsTo('POST', '/api/repertoires/:id/trim').map((request) => request.body),
@@ -355,7 +356,7 @@ describe('RepertoireScreen', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Trim 5 moves?' });
     await view.user.click(within(dialog).getByRole('button', { name: 'Trim moves' }));
 
-    expect(await screen.findByText('Trimmed 5 moves')).toBeDefined();
+    await screen.findByText('Trimmed 5 moves');
     expect(api.requestsTo('POST', '/api/repertoires/:id/trim').map((request) => request.body)).toEqual([
       { dryRun: true },
       { dryRun: false },
@@ -370,7 +371,7 @@ describe('RepertoireScreen', () => {
 
     await view.user.click(await screen.findByRole('button', { name: 'Trim…' }));
 
-    expect(await screen.findByText('explorer unavailable')).toBeDefined();
+    expect((await screen.findByText(/unavailable/)).textContent).toBe('explorer unavailable');
   });
 
   it('should delete the repertoire after confirming and go home', async () => {
@@ -387,7 +388,7 @@ describe('RepertoireScreen', () => {
     const dialog = screen.getByRole('dialog', { name: 'Delete Italian?' });
     await view.user.click(within(dialog).getByRole('button', { name: 'Delete repertoire' }));
 
-    expect(await screen.findByText('Deleted Italian')).toBeDefined();
+    await screen.findByText('Deleted Italian');
     expect({ location: view.location().pathname, left: await repertoireNames(api) }).toEqual({
       location: routes.home(),
       left: ['Caro-Kann'],
@@ -417,7 +418,7 @@ describe('RepertoireScreen', () => {
     await view.user.click(await screen.findByRole('button', { name: 'Delete' }));
     await view.user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete repertoire' }));
 
-    expect(await screen.findByText('Database is locked')).toBeDefined();
+    await screen.findByText('Database is locked');
     expect(await repertoireNames(api)).toEqual(['Italian']);
   });
 });

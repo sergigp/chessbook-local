@@ -6,12 +6,6 @@ import { REJECTION_MS } from '../../lib/rejection';
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -';
 
-function whitePawnSquares(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll('piece.white.pawn'))
-    .map((piece) => (piece as HTMLElement & { cgKey: string }).cgKey)
-    .sort();
-}
-
 describe('Chessboard', () => {
   beforeEach(() => vi.useFakeTimers());
 
@@ -31,3 +25,9 @@ describe('Chessboard', () => {
     });
   });
 });
+
+function whitePawnSquares(container: HTMLElement): string[] {
+  return Array.from(container.querySelectorAll('piece.white.pawn'))
+    .map((piece) => (piece as HTMLElement & { cgKey: string }).cgKey)
+    .sort();
+}

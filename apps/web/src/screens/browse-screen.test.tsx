@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { routes } from '../routes';
+import { paths, routes } from '../routes';
 import { inProcessApi, parseMoves } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
 import { BrowseScreen } from './browse-screen';
@@ -8,26 +8,30 @@ import { BrowseScreen } from './browse-screen';
 const ENDPOINTS = ['GET /api/repertoires/:id/overview', 'GET /api/repertoires/:id/tree'];
 
 describe('BrowseScreen', () => {
-  it('should show a load error instead of the empty state when the tree request fails', async () => {
+  it('should say the repertoire could not be loaded instead of showing it empty', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     api.failRoute('GET', '/api/repertoires/:id/tree', 500, { error: 'database is locked' });
 
-    renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: '/repertoires/:id/browse' });
+    renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
 
-    expect(await screen.findByText('Could not load this repertoire')).toBeDefined();
-    expect(screen.queryByText('Nothing saved yet')).toBeNull();
+    await screen.findByText('Could not load this repertoire');
+    expect({
+      empty: screen.queryByText('Nothing saved yet'),
+      retry: screen.queryByRole('button', { name: 'Try again' }) !== null,
+    }).toEqual({ empty: null, retry: true });
   });
+
   it('should invite to start building an empty repertoire', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<BrowseScreen />, {
       route: routes.browse(white.id),
-      path: '/repertoires/:id/browse',
-      routes: { '/repertoires/:id/build': <p>Builder</p> },
+      path: paths.browse,
+      routes: { [paths.build]: <p>Builder</p> },
     });
 
-    expect(await screen.findByText('Nothing saved yet')).toBeDefined();
+    await screen.findByText('Nothing saved yet');
     await view.user.click(screen.getByRole('button', { name: 'Start building' }));
     expect(view.location().pathname).toBe(routes.build(white.id));
   });
@@ -39,8 +43,8 @@ describe('BrowseScreen', () => {
     await api.seed.line(white.id, '1.e4 c5 2.Nc3');
     const view = renderScreen(<BrowseScreen />, {
       route: routes.browse(white.id),
-      path: '/repertoires/:id/browse',
-      routes: { '/repertoires/:id/build': <p>Builder</p> },
+      path: paths.browse,
+      routes: { [paths.build]: <p>Builder</p> },
     });
 
     const tree = await screen.findByRole('tree', { name: 'Repertoire tree' });
@@ -67,7 +71,7 @@ describe('BrowseScreen', () => {
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     await api.seed.line(white.id, '1.e4 c5 2.Nc3');
-    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: '/repertoires/:id/browse' });
+    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
 
     await view.user.click(await screen.findByRole('button', { name: 'Collapse' }));
     const collapsed = screen.getAllByRole('treeitem').length;
@@ -76,11 +80,27 @@ describe('BrowseScreen', () => {
     expect({ collapsed, expanded: screen.getAllByRole('treeitem').length }).toEqual({ collapsed: 1, expanded: 3 });
   });
 
+  it('should keep every fork open while a filter is on', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    await api.seed.line(white.id, '1.e4 c5 2.Nc3');
+    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
+
+    await view.user.click(await screen.findByRole('button', { name: 'Collapse' }));
+    await view.user.click(screen.getByRole('radio', { name: /^Due/ }));
+
+    expect({
+      carets: screen.queryAllByRole('button', { name: /^(Collapse|Expand)$/ }),
+      expanded: screen.getAllByRole('treeitem').map((item) => item.getAttribute('aria-expanded')),
+    }).toEqual({ carets: [], expanded: ['true', null, null] });
+  });
+
   it('should filter the tree to the due moves', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
-    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: '/repertoires/:id/browse' });
+    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
 
     await screen.findByRole('tree');
     await view.user.click(screen.getByRole('radio', { name: 'Due (2)' }));
@@ -103,10 +123,16 @@ describe('BrowseScreen', () => {
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4');
     api.failRoute('GET', '/api/repertoires/:id/tree', 500, { error: 'database is locked' }, { times: 1 });
-    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: '/repertoires/:id/browse' });
+    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
 
     await view.user.click(await screen.findByRole('button', { name: 'Try again' }));
+    const tree = await screen.findByRole('tree');
 
-    expect(await screen.findByRole('tree')).toBeDefined();
+    expect({
+      error: screen.queryByText('Could not load this repertoire'),
+      rows: within(tree)
+        .getAllByRole('treeitem')
+        .map((item) => within(item).getAllByRole('link')[0]?.textContent),
+    }).toEqual({ error: null, rows: ['1.e4'] });
   });
 });

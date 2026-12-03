@@ -18,7 +18,7 @@ describe('App', () => {
 
     const view = renderApp(routes.home());
 
-    expect(await screen.findByRole('heading', { name: 'What’s your rating?' })).toBeDefined();
+    await screen.findByRole('heading', { name: 'What’s your rating?' });
     expect(view.location().pathname).toBe(routes.onboarding());
   });
 
@@ -26,10 +26,13 @@ describe('App', () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
 
-    renderApp(routes.home());
+    const view = renderApp(routes.home());
 
-    expect(await screen.findByRole('heading', { name: 'Your repertoires' })).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Chessbook home' }).getAttribute('href')).toBe(routes.home());
+    await screen.findByRole('heading', { name: 'Your repertoires' });
+    expect({
+      location: view.location().pathname,
+      home: screen.getByRole('link', { name: 'Chessbook home' }).getAttribute('href'),
+    }).toEqual({ location: routes.home(), home: routes.home() });
   });
 
   it('should show the number of due moves next to Practice', async () => {
@@ -90,6 +93,8 @@ describe('App', () => {
 
     renderApp('/repertoires/id-1/nope');
 
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined();
+    await screen.findByRole('heading', { name: 'Page not found' });
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(breadcrumb).getByText('Page not found').getAttribute('aria-current')).toBe('page');
   });
 });

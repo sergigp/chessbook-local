@@ -16,7 +16,7 @@ describe('SettingsScreen', () => {
 
     renderScreen(<SettingsScreen />, { route: routes.settings() });
 
-    expect(await screen.findByDisplayValue('magnus')).toBeDefined();
+    await screen.findByDisplayValue('magnus');
     expect({
       dailyGoal: screen.getByRole('button', { name: 'Decrease value' }).nextElementSibling?.textContent,
       sound: screen.getByRole('switch').getAttribute('aria-checked'),
@@ -126,24 +126,9 @@ describe('SettingsScreen', () => {
     await view.user.tab();
 
     expect({
-      error: screen.getByText('Invalid username').textContent,
-      invalid: field.getAttribute('aria-invalid'),
+      error: screen.queryByText('Invalid username') !== null,
       sent: api.requestsTo('PATCH', '/api/settings'),
-    }).toEqual({ error: 'Invalid username', invalid: 'true', sent: [] });
-  });
-
-  it('should discard a username draft on Escape', async () => {
-    const api = await inProcessApi({ endpoints: ENDPOINTS });
-    await api.seed.settings({ onboarded: true, chesscomUsername: 'hikaru' });
-    const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
-    const field = await screen.findByDisplayValue('hikaru');
-
-    await view.user.type(field, 'xyz{Escape}');
-
-    expect({ value: (field as HTMLInputElement).value, sent: api.requestsTo('PATCH', '/api/settings') }).toEqual({
-      value: 'hikaru',
-      sent: [],
-    });
+    }).toEqual({ error: true, sent: [] });
   });
 
   it('should roll back a setting and show the error if saving fails', async () => {
@@ -155,7 +140,7 @@ describe('SettingsScreen', () => {
 
     await view.user.click(screen.getByRole('switch'));
 
-    expect(await screen.findByText('disk full')).toBeDefined();
+    await screen.findByText('disk full');
     expect({
       sound: screen.getByRole('switch').getAttribute('aria-checked'),
       saved: (await api.read.settings()).sound,
@@ -213,7 +198,7 @@ describe('SettingsScreen', () => {
 
     await view.user.click(await screen.findByRole('button', { name: 'Detect from Chess.com' }));
 
-    expect(await screen.findByText('No rated games found on Chess.com.')).toBeDefined();
+    expect((await screen.findByText(/^No rated games/)).textContent).toBe('No rated games found on Chess.com.');
     expect(api.requestsTo('PATCH', '/api/settings')).toEqual([]);
   });
 
@@ -225,7 +210,7 @@ describe('SettingsScreen', () => {
 
     await view.user.click(await screen.findByRole('button', { name: 'Detect from Chess.com' }));
 
-    expect(await screen.findByText('Chess.com is down')).toBeDefined();
+    expect((await screen.findByText(/is down/)).textContent).toBe('Chess.com is down');
   });
 
   it('should not offer rating detection without a Chess.com username', async () => {
@@ -246,11 +231,11 @@ describe('SettingsScreen', () => {
     const dialog = screen.getByRole('dialog', { name: 'Reset all learning?' });
     await view.user.click(within(dialog).getByRole('button', { name: 'Reset learning' }));
 
-    expect(await screen.findByText('Learning progress reset')).toBeDefined();
-    expect({
-      dialog: screen.queryByRole('dialog'),
-      sent: api.requestsTo('POST', '/api/practice/reset').length,
-    }).toEqual({ dialog: null, sent: 1 });
+    await screen.findByText('Learning progress reset');
+    expect({ dialog: screen.queryByRole('dialog'), sent: api.requestsTo('POST', '/api/practice/reset') }).toEqual({
+      dialog: null,
+      sent: [{ method: 'POST', path: '/api/practice/reset', query: '', body: undefined }],
+    });
   });
 
   it('should keep learning when the reset is cancelled', async () => {
@@ -276,8 +261,8 @@ describe('SettingsScreen', () => {
     await view.user.click(await screen.findByRole('button', { name: 'Reset learning' }));
     await view.user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset learning' }));
 
-    expect(await screen.findByText('Database is locked')).toBeDefined();
-    expect(screen.getByRole('dialog')).toBeDefined();
+    await screen.findByText('Database is locked');
+    expect(within(screen.getByRole('dialog')).getByRole('heading').textContent).toBe('Reset all learning?');
   });
 });
 

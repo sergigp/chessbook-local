@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
+import { FakeWorker } from '../test-support/fake-worker';
 
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -' as Epd;
 
@@ -91,25 +92,6 @@ describe('useStockfish', () => {
     expect(onlyWorker().sent.at(-1)).toBe('stop');
   });
 });
-
-/** Stand-in for the Stockfish web worker: records the UCI commands and emits the engine's output lines on demand. */
-class FakeWorker {
-  static readonly instances: FakeWorker[] = [];
-  readonly sent: string[] = [];
-  onmessage: ((event: MessageEvent) => void) | null = null;
-
-  constructor() {
-    FakeWorker.instances.push(this);
-  }
-
-  postMessage(command: string): void {
-    this.sent.push(command);
-  }
-
-  emit(line: string): void {
-    this.onmessage?.(new MessageEvent('message', { data: line }));
-  }
-}
 
 function onlyWorker(): FakeWorker {
   const [worker, ...others] = FakeWorker.instances;
