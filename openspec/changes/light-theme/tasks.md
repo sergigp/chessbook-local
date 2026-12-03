@@ -22,7 +22,7 @@
   theme.
 - [x] `should show the saved light theme` (`app.test.tsx`): a stored `light` theme is applied and the toggle reads
   "Switch to dark theme".
-- [ ] `should switch the theme from the top bar` (`app.test.tsx`): the toggle calls `onToggle(otherTheme(theme))`
+- [x] `should switch the theme from the top bar` (`app.test.tsx`): the toggle calls `onToggle(otherTheme(theme))`
   and `AppLayout` saves `{ theme }` through `useUpdateSettings` (optimistic).
 - [ ] `should return the other theme` (`apps/web/src/lib/other-theme.test.ts`): `otherTheme` swaps `dark` and
   `light`.

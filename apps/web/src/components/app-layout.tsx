@@ -6,7 +6,7 @@ import { BreadcrumbSlot } from './breadcrumb-slot';
 import { ThemeToggle } from './theme-toggle';
 import { usePracticeOverview } from '../queries/practice';
 import { routes } from '../routes';
-import { useSettings } from '../queries/settings';
+import { useSettings, useUpdateSettings } from '../queries/settings';
 import styles from './app-layout.module.css';
 
 /**
@@ -16,6 +16,7 @@ import styles from './app-layout.module.css';
 export function AppLayout() {
   const [breadcrumbSlot, setBreadcrumbSlot] = useState<HTMLElement | null>(null);
   const { settings } = useSettings();
+  const update = useUpdateSettings();
   const overview = usePracticeOverview();
   const due = overview.data?.dueCount ?? 0;
 
@@ -48,7 +49,7 @@ export function AppLayout() {
             Settings
           </NavLink>
         </nav>
-        <ThemeToggle theme={settings.theme} onToggle={() => undefined} />
+        <ThemeToggle theme={settings.theme} onToggle={(theme) => update.mutate({ theme })} />
       </header>
       <main className={styles.main}>
         <BreadcrumbSlot.Provider value={breadcrumbSlot}>

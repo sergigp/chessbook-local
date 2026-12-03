@@ -115,6 +115,22 @@ describe('App', () => {
     });
   });
 
+  it('should switch the theme from the top bar', async () => {
+    const api = await inProcessApi({ endpoints: [...ENDPOINTS, 'PATCH /api/settings'] });
+    await api.seed.settings({ onboarded: true });
+    const view = renderApp(routes.settings());
+
+    await view.user.click(await screen.findByRole('button', { name: 'Switch to light theme' }));
+
+    const toggle = await screen.findByRole('button', { name: 'Switch to dark theme' });
+    await waitFor(async () => expect((await api.read.settings()).theme).toBe('light'));
+    expect({
+      theme: document.documentElement.dataset.theme,
+      toggle: toggle.isConnected,
+      sent: api.requestsTo('PATCH', '/api/settings').map((request) => request.body),
+    }).toEqual({ theme: 'light', toggle: true, sent: [{ theme: 'light' }] });
+  });
+
   it('should show a not found page for an unknown repertoire section', async () => {
     await inProcessApi({ endpoints: ENDPOINTS });
 
