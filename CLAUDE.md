@@ -36,3 +36,34 @@ packages: `PLAN.md` — read the sections for your work package before coding.
 - Commits: conventional commits, no Claude/AI attribution or co-author trailers.
 - Stay inside the files your work package owns; if a shared contract (`packages/domain`, `app.ts`, `main.ts`,
   migrations) must change, make the minimal additive change and call it out in your report.
+
+## Running the real app isolated
+`pnpm dev` and `pnpm start` are the developer's (ports 4317/5173, `data/`, `.env.local`): never use them to check a
+change. Serve the built web app from the server instead, on a free port, with a temp database and the smoke suite's
+stub of Lichess and Chess.com (`smoke-tests/README.md`). From the repo root, in one shell call:
+
+```bash
+pnpm install && pnpm --filter @chessbook/web build # apps/web/dist: build again after a web change
+RUN=$(mktemp -d)
+node --import ./apps/server/node_modules/tsx/dist/esm/index.mjs smoke-tests/stubs/serve.ts >"$RUN/stub.log" 2>&1 &
+echo $! >"$RUN/pids"
+until grep -q CHESSCOM_API_URL= "$RUN/stub.log"; do sleep 0.2; done
+PORT=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
+(cd apps/server && exec env -u LICHESS_TOKEN -u LICHESS_USERNAME -u CHESSCOM_USERNAME -u STOCKFISH_PATH \
+  $(grep _URL= "$RUN/stub.log") PORT=$PORT HOST=127.0.0.1 DATABASE_PATH="$RUN/chessbook.sqlite" \
+  WEB_DIST_DIR="$PWD/../web/dist" node --import tsx src/main.ts >"$RUN/server.log" 2>&1) &
+echo $! >>"$RUN/pids"
+until curl -sf "http://127.0.0.1:$PORT/api/settings" >/dev/null; do sleep 0.2; done
+echo "app on http://127.0.0.1:$PORT (pages and /api), pids and logs in $RUN"
+# when done, with the path printed above: kill $(cat <RUN>/pids); rm -rf <RUN>
+```
+
+- Seed and reset through the API only, never by writing SQLite. A fresh database has the two default repertoires and
+  `onboarded: false`: `PATCH /api/settings {"onboarded":true}`, `POST /api/repertoires {"name","side"}`,
+  `POST /api/repertoires/:id/import {"pgn"}`, `DELETE /api/repertoires/:id` (`smoke-tests/helpers/api.ts` `reset()`).
+  The stub knows one player, `hero` (any `hero-…` is a copy), and the study `https://lichess.org/study/e2eStudy`; a
+  route it lacks answers 500.
+- Suites: `pnpm test` is Vitest only (domain, server, web; ~5 s); `pnpm check` adds typecheck and eslint (~15 s);
+  `pnpm smoke` is the Playwright browser suite (~10 s, builds the web app when stale), in neither of them;
+  `scripts/run-tests.sh --all` runs all of it. Slow: `--coverage`, `--mutation`.
+- One smoke spec: `pnpm smoke practice` (matches the file name) or `pnpm smoke -g "<test title>"`.
