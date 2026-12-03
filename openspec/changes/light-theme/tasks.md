@@ -36,13 +36,13 @@
 
 ## Verification
 
-- [ ] Run every suite, build and lint: `scripts/run-tests.sh --all`, `scripts/run-tests.sh --coverage --e2e`,
+- [x] Run every suite, build and lint: `scripts/run-tests.sh --all`, `scripts/run-tests.sh --coverage --e2e`,
   `scripts/run-tests.sh --lint`, `pnpm build`; all green.
-- [ ] Against the real app run isolated as in `CLAUDE.md` ("Running the real app isolated"), with a headless
+- [x] Against the real app run isolated as in `CLAUDE.md` ("Running the real app isolated"), with a headless
   browser: open `/` and `/repertoires/<id>/build` (a repertoire created through the API) in the dark theme, click
   "Switch to light theme", and assert `getComputedStyle(document.body).backgroundColor` is `rgb(246, 246, 248)`
   after and `rgb(21, 21, 23)` before; take a screenshot of both screens in each theme and confirm by looking at
   them that text, borders, badges, bars and the board stay readable on light surfaces, tuning the light tokens in
   `theme.css` where they do not.
-- [ ] Same app: `PATCH /api/settings {"theme":"sepia"}` answers 400 and `GET /api/settings` still returns
+- [x] Same app: `PATCH /api/settings {"theme":"sepia"}` answers 400 and `GET /api/settings` still returns
   `theme` `light`.
