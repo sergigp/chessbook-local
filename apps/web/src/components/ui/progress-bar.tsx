@@ -6,8 +6,10 @@ export interface ProgressBarProps {
   readonly value: number;
   /** text left of the value, e.g. "Coverage" */
   readonly label?: ReactNode;
-  /** right-hand text; default the rounded percentage. Pass `null` to hide. */
-  readonly valueLabel?: ReactNode | null;
+  /** right-hand text; default the rounded percentage */
+  readonly valueLabel?: ReactNode;
+  /** no right-hand text */
+  readonly hideValue?: boolean;
   /** default 'accent' (amber) */
   readonly tone?: 'accent' | 'success' | 'info';
   /** 'md' (default, 8px) or 'sm' (4px) */
@@ -19,16 +21,16 @@ export interface ProgressBarProps {
  *
  * @example <ProgressBar value={0.03} label="Complete" />
  */
-export function ProgressBar({ value, label, valueLabel, tone = 'accent', size = 'md' }: ProgressBarProps) {
+export function ProgressBar({ value, label, valueLabel, hideValue, tone = 'accent', size = 'md' }: ProgressBarProps) {
   const clamped = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
   const percent = Math.round(clamped * 100);
-  const right = valueLabel === undefined ? `${percent}%` : valueLabel;
+  const right = hideValue ? undefined : (valueLabel ?? `${percent}%`);
   return (
     <div className={styles.root}>
-      {(label || right !== null) && (
+      {(label || right !== undefined) && (
         <div className={styles.labels}>
           {label && <span className={styles.label}>{label}</span>}
-          {right !== null && <span className={styles.value}>{right}</span>}
+          {right !== undefined && <span className={styles.value}>{right}</span>}
         </div>
       )}
       <div

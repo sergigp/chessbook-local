@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { CandidateMove } from '@chessbook/domain/explorer/candidate-move';
-import { formatPercent } from '../../lib/repertoire-format';
+import { formatPercent } from '../../lib/percent';
 import { Icon } from '../ui/icon';
-import { candidateOpeningLabel, visibleRows, type ReplyStatus } from '../../lib/builder-logic';
+import { candidateOpeningLabel, visibleRows } from '../../lib/candidate-rows';
+import { type ReplyStatus } from '../../lib/reply-status';
 import styles from './builder.module.css';
 
 export interface ReplyListProps {

@@ -3,11 +3,14 @@ import { Link } from 'react-router';
 import type { RepertoireOverview } from '@chessbook/domain/repertoire/repertoire-overview';
 import { routes } from '../../routes';
 import { AutofillDialog } from './autofill-dialog';
-import { formatDueIn, formatIncidence, formatPercent, formatSanLine } from '../../lib/repertoire-format';
+import { formatDueIn } from '../../lib/due-in';
+import { formatSanLine } from '../../lib/move-notation';
+import { formatIncidence, formatPercent } from '../../lib/percent';
 import { useRepertoireGaps } from '../../queries/repertoires';
 import { Button } from '../ui/button';
-import { ListRow, RowList } from '../ui/list-row';
-import { Card } from '../ui/panel';
+import { ListRow } from '../ui/list-row';
+import { RowList } from '../ui/row-list';
+import { Card } from '../ui/card';
 import { ProgressBar } from '../ui/progress-bar';
 import { Skeleton } from '../ui/skeleton';
 import styles from './repertoire.module.css';
@@ -41,8 +44,8 @@ export function RepertoireOverviewPanel({
   }
 
   const coverage = overview.coverage;
-  const dueLabel =
-    overview.dueCount > 0 ? `${overview.dueCount} due` : formatDueIn(overview.nextDueAt, new Date())?.toLowerCase();
+  const nextDue = formatDueIn(overview.nextDueAt, new Date());
+  const dueLabel = overview.dueCount > 0 ? `${overview.dueCount} due` : nextDue && `due ${nextDue}`;
   const buildTarget = routes.build(id, overview.biggestGap?.line ?? []);
   return (
     <>
@@ -53,7 +56,7 @@ export function RepertoireOverviewPanel({
             <span className={styles.metricLabel}>complete</span>
             {overview.updating && <span className={styles.updating}>Updating…</span>}
           </div>
-          <ProgressBar value={coverage ?? 0} valueLabel={null} label="Coverage" />
+          <ProgressBar value={coverage ?? 0} hideValue label="Coverage" />
           <p className={styles.metricNote}>
             Covers the positions you reach in at least 1 in {Math.round(1 / overview.threshold)} games.
             {overview.biggestGap && (
@@ -76,7 +79,7 @@ export function RepertoireOverviewPanel({
             <span className={styles.metricValue}>{formatPercent(overview.mastery)}</span>
             <span className={styles.metricLabel}>mastered</span>
           </div>
-          <ProgressBar value={overview.mastery} valueLabel={null} label="Mastery" tone="success" />
+          <ProgressBar value={overview.mastery} hideValue label="Mastery" tone="success" />
           <p className={styles.metricNote}>
             How well you remember your moves, weighted by how often you will meet them.
           </p>
@@ -108,12 +111,7 @@ export function RepertoireOverviewPanel({
                     <span className={styles.statName}>{capitalise(stat.key)}</span>
                     <span className={styles.statValue}>{Math.round(overview.stats?.[stat.key] ?? 0)}</span>
                   </div>
-                  <ProgressBar
-                    value={(overview.stats?.[stat.key] ?? 0) / 100}
-                    valueLabel={null}
-                    size="sm"
-                    tone="info"
-                  />
+                  <ProgressBar value={(overview.stats?.[stat.key] ?? 0) / 100} hideValue size="sm" tone="info" />
                   <span className={styles.statHint}>{stat.hint}</span>
                 </div>
               ))}

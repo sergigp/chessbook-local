@@ -14,16 +14,21 @@ export interface ModelGameMoves {
  * Stops at the first move it cannot play.
  */
 export function modelGameMoves(pgn: string, line: readonly Uci[]): ModelGameMoves {
-  const game = parsePgn(pgn)[0];
-  const moves: PlayedMove[] = [];
-  let epd = START_EPD;
-  for (const node of game?.moves.mainline() ?? []) {
-    const played = playSan(epd, node.san);
-    if (!played) break;
-    moves.push(played);
-    epd = played.epdAfter;
-  }
+  const sans = Array.from(parsePgn(pgn)[0]?.moves.mainline() ?? [], (node) => node.san);
+  const moves = playedMoves(sans);
   return { moves, startPly: reachedPly(moves, line) };
+}
+
+/** The SANs played one after the other from the start position, up to the first that cannot be played. */
+function playedMoves(sans: readonly string[]): PlayedMove[] {
+  return sans.reduce<{ readonly moves: PlayedMove[]; readonly stopped: boolean }>(
+    (played, san) => {
+      if (played.stopped) return played;
+      const move = playSan(played.moves.at(-1)?.epdAfter ?? START_EPD, san);
+      return move ? { moves: [...played.moves, move], stopped: false } : { ...played, stopped: true };
+    },
+    { moves: [], stopped: false },
+  ).moves;
 }
 
 function reachedPly(moves: readonly PlayedMove[], line: readonly Uci[]): number {

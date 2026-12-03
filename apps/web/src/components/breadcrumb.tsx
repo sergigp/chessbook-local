@@ -1,6 +1,7 @@
-import { createContext, Fragment, useContext } from 'react';
+import { Fragment, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
+import { BreadcrumbSlot } from './breadcrumb-slot';
 import { Icon } from './ui/icon';
 import styles from './app-layout.module.css';
 
@@ -9,9 +10,6 @@ export interface BreadcrumbItem {
   /** link target; the last item is usually plain text */
   readonly to?: string;
 }
-
-/** The top bar's breadcrumb slot element (set by AppLayout). */
-export const BreadcrumbSlot = createContext<HTMLElement | null>(null);
 
 /**
  * Renders a breadcrumb into the app top bar from any screen.

@@ -8,6 +8,8 @@ import type { Epd } from '@chessbook/domain/chess/epd';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
 
+const PROMOTION_LETTER: Record<PromotionRole, string> = { queen: 'q', rook: 'r', bishop: 'b', knight: 'n' };
+
 export type PromotionRole = 'queen' | 'rook' | 'bishop' | 'knight';
 
 /** What chessground needs to render a position: piece placement, side to move, legal destinations, check. */
@@ -66,8 +68,6 @@ export function moveKind(epd: string, uci: string): 'move' | 'capture' | 'castle
   if (played.san.startsWith('O-O')) return 'castle';
   return played.san.includes('x') ? 'capture' : 'move';
 }
-
-const PROMOTION_LETTER: Record<PromotionRole, string> = { queen: 'q', rook: 'r', bishop: 'b', knight: 'n' };
 
 function positionOf(epdOrFen: string): Chess | undefined {
   const parts = epdOrFen.trim().split(/\s+/);

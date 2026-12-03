@@ -4,14 +4,12 @@ import { ApiError } from '../../api/http';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { NumberStepper } from '../ui/number-stepper';
-import { useToast } from '../ui/toast';
+import { useToast } from '../../hooks/use-toast';
+import { AUTOFILL_POINTS, DEFAULT_WEIGHTS, pointsLeft } from '../../lib/autofill-points';
 import { IDLE_RUN, runAutofill, type AutofillDelta, type AutofillRun } from '../../lib/autofill-run';
-import { plural } from '../../lib/repertoire-format';
+import { plural } from '../../lib/plural';
 import { useAutofillPass, useInvalidateRepertoire } from '../../queries/repertoires';
 import styles from './autofill-dialog.module.css';
-
-export const AUTOFILL_POINTS = 6;
-export const DEFAULT_WEIGHTS: AutofillWeights = { effectiveness: 2, soundness: 2, learnability: 2 };
 
 const CRITERIA: readonly {
   readonly key: keyof AutofillWeights;
@@ -47,7 +45,7 @@ export function AutofillDialog({ open, onClose, repertoireId, gapEpd, target }: 
   const [weights, setWeights] = useState<AutofillWeights>(DEFAULT_WEIGHTS);
   const [run, setRun] = useState<AutofillRun>(IDLE_RUN);
   const cancelled = useRef(false);
-  const left = AUTOFILL_POINTS - weights.effectiveness - weights.soundness - weights.learnability;
+  const left = pointsLeft(weights);
   const running = run.status === 'running';
 
   useEffect(() => {

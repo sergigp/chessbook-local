@@ -55,15 +55,17 @@ export async function runAutofill(
   onChange: (run: AutofillRun) => void,
   isCancelled: () => boolean,
 ): Promise<AutofillRun> {
-  let run = autofillReducer(IDLE_RUN, { type: 'start' });
-  onChange(run);
-  while (run.status === 'running') {
+  const step = async (run: AutofillRun): Promise<AutofillRun> => {
+    if (run.status !== 'running') return run;
     // the moves of the call that just finished are saved even when the user stopped meanwhile
-    run = autofillReducer(run, await nextEvent(call, run.calls));
-    if (isCancelled()) run = autofillReducer(run, { type: 'cancel' });
-    onChange(run);
-  }
-  return run;
+    const called = autofillReducer(run, await nextEvent(call, run.calls));
+    const next = isCancelled() ? autofillReducer(called, { type: 'cancel' }) : called;
+    onChange(next);
+    return step(next);
+  };
+  const started = autofillReducer(IDLE_RUN, { type: 'start' });
+  onChange(started);
+  return step(started);
 }
 
 async function nextEvent(call: (callIndex: number) => Promise<AutofillDelta>, index: number): Promise<AutofillEvent> {

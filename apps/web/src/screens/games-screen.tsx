@@ -8,7 +8,8 @@ import { Breadcrumb } from '../components/breadcrumb';
 import { useGameReview, useOpeningPerformance, useSyncGames } from '../queries/games';
 import { routes } from '../routes';
 import { useSettings } from '../queries/settings';
-import { BoardLayout, SidePanel } from '../components/board/board-layout';
+import { BoardLayout } from '../components/board/board-layout';
+import { SidePanel } from '../components/board/side-panel';
 import { Chessboard, type BoardArrow } from '../components/board/chessboard';
 import { MoveList } from '../components/board/move-list';
 import { Badge } from '../components/ui/badge';
@@ -17,10 +18,11 @@ import { ModelGamesPanel } from '../components/model-games/model-games-panel';
 import { Button } from '../components/ui/button';
 import { EmptyState } from '../components/ui/empty-state';
 import { Icon } from '../components/ui/icon';
-import { ListRow, RowList } from '../components/ui/list-row';
+import { ListRow } from '../components/ui/list-row';
+import { RowList } from '../components/ui/row-list';
 import { Skeleton } from '../components/ui/skeleton';
 import { Tabs } from '../components/ui/tabs';
-import { useToast } from '../components/ui/toast';
+import { useToast } from '../hooks/use-toast';
 import {
   formatIncidence,
   toGapRows,
@@ -32,6 +34,75 @@ import {
 } from '../lib/game-review-rows';
 import styles from './games-screen.module.css';
 import { syncMessage } from '../lib/sync-message';
+
+type Selected =
+  | { readonly kind: 'mistake'; readonly row: MistakeRow }
+  | { readonly kind: 'gap'; readonly row: GapRow }
+  | { readonly kind: 'performance'; readonly row: PerformanceRow };
+
+function SelectedDetails({ selected, view }: { readonly selected?: Selected; readonly view: BoardView }) {
+  const navigate = useNavigate();
+  const [modelGamesOpen, setModelGamesOpen] = useState(false);
+  const sans = useMemo(() => sansOf(view.line), [view.line]);
+  if (!selected) return <p className={styles.hint}>Select a game or line to see it on the board.</p>;
+  return (
+    <div className={styles.details}>
+      <div className={styles.detailsHead}>
+        <MoveList sans={sans} currentPly={sans.length} openingName={view.openingName} />
+        <Button size="sm" variant="ghost" icon={<Icon name="book" size={14} />} onClick={() => setModelGamesOpen(true)}>
+          Model games
+        </Button>
+      </div>
+      <Dialog
+        open={modelGamesOpen}
+        onClose={() => setModelGamesOpen(false)}
+        variant="sheet"
+        title="Model games"
+        description="Master games that reached this position"
+      >
+        <ModelGamesPanel
+          line={view.line}
+          orientation={view.orientation}
+          onClose={() => setModelGamesOpen(false)}
+          bare
+        />
+      </Dialog>
+      {selected.kind === 'mistake' && (
+        <>
+          <p className={styles.legend}>
+            <span className={styles.legendPlayed}>You played {selected.row.item.playedSan}</span>
+            {selected.row.item.expectedSan && (
+              <span className={styles.legendExpected}>Your repertoire: {selected.row.item.expectedSan}</span>
+            )}
+          </p>
+          <div className={styles.actions}>
+            <a className={styles.linkButton} href={selected.row.item.url} target="_blank" rel="noreferrer">
+              Open the game on {selected.row.item.source === 'lichess' ? 'Lichess' : 'Chess.com'}
+            </a>
+            <Button size="sm" variant="ghost" onClick={() => navigate(routes.practice({ all: true }))}>
+              Practice these
+            </Button>
+          </div>
+        </>
+      )}
+      {selected.kind === 'gap' && (
+        <div className={styles.actions}>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Icon name="plus" size={14} />}
+            onClick={() => navigate(routes.build(selected.row.repertoireId, [...selected.row.line]))}
+          >
+            Add a response
+          </Button>
+          <a className={styles.textLink} href={selected.row.item.url} target="_blank" rel="noreferrer">
+            Latest game: vs {selected.row.item.opponent}
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
 
 type GamesTab = 'mistakes' | 'gaps' | 'performance';
 
@@ -324,75 +395,6 @@ function PerformanceTab(props: {
         </ol>
       )}
     </>
-  );
-}
-
-type Selected =
-  | { readonly kind: 'mistake'; readonly row: MistakeRow }
-  | { readonly kind: 'gap'; readonly row: GapRow }
-  | { readonly kind: 'performance'; readonly row: PerformanceRow };
-
-function SelectedDetails({ selected, view }: { readonly selected?: Selected; readonly view: BoardView }) {
-  const navigate = useNavigate();
-  const [modelGamesOpen, setModelGamesOpen] = useState(false);
-  const sans = useMemo(() => sansOf(view.line), [view.line]);
-  if (!selected) return <p className={styles.hint}>Select a game or line to see it on the board.</p>;
-  return (
-    <div className={styles.details}>
-      <div className={styles.detailsHead}>
-        <MoveList sans={sans} currentPly={sans.length} openingName={view.openingName} />
-        <Button size="sm" variant="ghost" icon={<Icon name="book" size={14} />} onClick={() => setModelGamesOpen(true)}>
-          Model games
-        </Button>
-      </div>
-      <Dialog
-        open={modelGamesOpen}
-        onClose={() => setModelGamesOpen(false)}
-        variant="sheet"
-        title="Model games"
-        description="Master games that reached this position"
-      >
-        <ModelGamesPanel
-          line={view.line}
-          orientation={view.orientation}
-          onClose={() => setModelGamesOpen(false)}
-          bare
-        />
-      </Dialog>
-      {selected.kind === 'mistake' && (
-        <>
-          <p className={styles.legend}>
-            <span className={styles.legendPlayed}>You played {selected.row.item.playedSan}</span>
-            {selected.row.item.expectedSan && (
-              <span className={styles.legendExpected}>Your repertoire: {selected.row.item.expectedSan}</span>
-            )}
-          </p>
-          <div className={styles.actions}>
-            <a className={styles.linkButton} href={selected.row.item.url} target="_blank" rel="noreferrer">
-              Open the game on {selected.row.item.source === 'lichess' ? 'Lichess' : 'Chess.com'}
-            </a>
-            <Button size="sm" variant="ghost" onClick={() => navigate(routes.practice({ all: true }))}>
-              Practice these
-            </Button>
-          </div>
-        </>
-      )}
-      {selected.kind === 'gap' && (
-        <div className={styles.actions}>
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Icon name="plus" size={14} />}
-            onClick={() => navigate(routes.build(selected.row.repertoireId, [...selected.row.line]))}
-          >
-            Add a response
-          </Button>
-          <a className={styles.textLink} href={selected.row.item.url} target="_blank" rel="noreferrer">
-            Latest game: vs {selected.row.item.opponent}
-          </a>
-        </div>
-      )}
-    </div>
   );
 }
 

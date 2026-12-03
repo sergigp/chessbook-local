@@ -4,6 +4,37 @@
  */
 export type SoundKind = 'move' | 'capture' | 'castle' | 'check' | 'correct' | 'wrong' | 'session-complete';
 
+const SYNTHS: Record<SoundKind, (audio: AudioContext, at: number) => void> = {
+  move: (audio, at) => piece(audio, at, 'move', () => place(audio, at)),
+  capture: (audio, at) =>
+    piece(audio, at, 'capture', () => {
+      thock(audio, at, { pitch: 150, gain: 0.8, decay: 0.11 });
+      knock(audio, at, { frequency: 3000, gain: 0.4, decay: 0.04 });
+      thock(audio, at + 0.04, { pitch: 260, gain: 0.35, decay: 0.06 });
+    }),
+  castle: (audio, at) =>
+    piece(audio, at, 'castle', () => {
+      place(audio, at);
+      place(audio, at + 0.09);
+    }),
+  check: (audio, at) => {
+    piece(audio, at, 'move', () => place(audio, at));
+    tone(audio, at + 0.02, { frequency: 880, duration: 0.14, gain: 0.08, type: 'triangle' });
+  },
+  correct: (audio, at) => {
+    tone(audio, at, { frequency: 659.25, duration: 0.12, gain: 0.12, type: 'sine' });
+    tone(audio, at + 0.08, { frequency: 987.77, duration: 0.22, gain: 0.12, type: 'sine' });
+  },
+  wrong: (audio, at) => {
+    tone(audio, at, { frequency: 220, endFrequency: 165, duration: 0.24, gain: 0.1, type: 'triangle' });
+  },
+  'session-complete': (audio, at) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) =>
+      tone(audio, at + index * 0.09, { frequency, duration: 0.35, gain: 0.09, type: 'sine' }),
+    );
+  },
+};
+
 type SampleKind = 'move' | 'capture' | 'castle';
 
 const SAMPLE_KINDS: readonly SampleKind[] = ['move', 'capture', 'castle'];
@@ -56,37 +87,6 @@ function piece(audio: AudioContext, at: number, kind: SampleKind, synth: () => v
   source.connect(audio.destination);
   source.start(at);
 }
-
-const SYNTHS: Record<SoundKind, (audio: AudioContext, at: number) => void> = {
-  move: (audio, at) => piece(audio, at, 'move', () => place(audio, at)),
-  capture: (audio, at) =>
-    piece(audio, at, 'capture', () => {
-      thock(audio, at, { pitch: 150, gain: 0.8, decay: 0.11 });
-      knock(audio, at, { frequency: 3000, gain: 0.4, decay: 0.04 });
-      thock(audio, at + 0.04, { pitch: 260, gain: 0.35, decay: 0.06 });
-    }),
-  castle: (audio, at) =>
-    piece(audio, at, 'castle', () => {
-      place(audio, at);
-      place(audio, at + 0.09);
-    }),
-  check: (audio, at) => {
-    piece(audio, at, 'move', () => place(audio, at));
-    tone(audio, at + 0.02, { frequency: 880, duration: 0.14, gain: 0.08, type: 'triangle' });
-  },
-  correct: (audio, at) => {
-    tone(audio, at, { frequency: 659.25, duration: 0.12, gain: 0.12, type: 'sine' });
-    tone(audio, at + 0.08, { frequency: 987.77, duration: 0.22, gain: 0.12, type: 'sine' });
-  },
-  wrong: (audio, at) => {
-    tone(audio, at, { frequency: 220, endFrequency: 165, duration: 0.24, gain: 0.1, type: 'triangle' });
-  },
-  'session-complete': (audio, at) => {
-    [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) =>
-      tone(audio, at + index * 0.09, { frequency, duration: 0.35, gain: 0.09, type: 'sine' }),
-    );
-  },
-};
 
 function audioContext(): AudioContext | undefined {
   if (context) return context;

@@ -1,38 +1,14 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ToastContext, type ToastOptions } from '../../hooks/use-toast';
 import { Icon } from './icon';
 import styles from './toast.module.css';
-
-export type ToastTone = 'neutral' | 'success' | 'danger';
-
-export interface ToastOptions {
-  /** default 'neutral' */
-  readonly tone?: ToastTone;
-  /** ms, default 3500 */
-  readonly duration?: number;
-  /** e.g. { label: 'Undo', onClick: undo } */
-  readonly action?: { readonly label: string; readonly onClick: () => void };
-}
-
-export interface Toaster {
-  show(message: ReactNode, options?: ToastOptions): void;
-}
 
 interface ToastItem extends ToastOptions {
   readonly id: number;
   readonly message: ReactNode;
 }
 
-const ToastContext = createContext<Toaster>({ show: () => undefined });
-
-/**
- * Shows short notices at the bottom centre. `ToastProvider` is mounted once in `App`.
- *
- * @example const toast = useToast(); toast.show('Move saved', { tone: 'success', action: { label: 'Undo', onClick: undo } });
- */
-export function useToast(): Toaster {
-  return useContext(ToastContext);
-}
-
+/** Renders the toasts `useToast()` shows; mount once around the app. */
 export function ToastProvider({ children }: { readonly children: ReactNode }) {
   const [items, setItems] = useState<readonly ToastItem[]>([]);
   const nextId = useRef(1);

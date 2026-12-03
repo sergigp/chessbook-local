@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { fakeGameSource } from '@chessbook/server/testing/fake-game-source';
 import { fakeStudyClient } from '@chessbook/server/testing/fake-study-client';
-import { routes } from '../routes';
+import { paths, routes } from '../routes';
 import { gameDay, playedGame } from '../test-support/factories';
 import { inProcessApi, type InProcessApi } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
@@ -17,7 +17,7 @@ const ENDPOINTS = [
   'POST /api/repertoires/:id/import',
 ];
 
-const PATH = '/repertoires/:id/import';
+const PATH = paths.importInto;
 
 describe('ImportScreen', () => {
   it('should import a pasted PGN and report the moves added', async () => {

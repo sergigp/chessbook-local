@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { epdAfterLine } from '@chessbook/domain/chess/position';
-import { routes } from '../routes';
+import { paths, routes } from '../routes';
 import { boardGestures, playOnBoard } from '../test-support/board';
 import { inProcessApi, parseMoves } from '../test-support/in-process-api';
 import { renderScreen, type RenderedScreen } from '../test-support/render';
@@ -21,7 +21,7 @@ const ENDPOINTS = [
   'PUT /api/repertoires/:id/notes',
 ];
 
-const PATH = '/repertoires/:id/build';
+const PATH = paths.build;
 const MOVES = '/api/repertoires/:id/moves';
 
 describe('BuilderScreen', () => {

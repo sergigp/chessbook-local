@@ -11,7 +11,7 @@ import { useSettings } from '../queries/settings';
 import { Button } from '../components/ui/button';
 import { Icon } from '../components/ui/icon';
 import { NumberStepper } from '../components/ui/number-stepper';
-import { Segmented } from '../components/ui/tabs';
+import { Segmented } from '../components/ui/segmented';
 import type { ImportOutcome } from '../lib/import-outcome';
 import styles from './import-screen.module.css';
 import { noNewMovesExplanation } from '../lib/no-new-moves-explanation';

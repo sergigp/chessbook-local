@@ -9,6 +9,14 @@ describe('useStoredFlag', () => {
     expect(result.current[0]).toBe(true);
   });
 
+  it('should ignore a stored value it does not know', () => {
+    localStorage.setItem('chessbook.builder.engine', 'yes');
+
+    const { result } = renderHook(() => useStoredFlag('builder.engine', true));
+
+    expect(result.current[0]).toBe(true);
+  });
+
   it('should remember a change for the next use', () => {
     const first = renderHook(() => useStoredFlag('builder.engine', true));
     act(() => first.result.current[1](false));

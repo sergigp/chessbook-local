@@ -2,6 +2,12 @@ import { hc } from 'hono/client';
 import { z } from 'zod';
 import type { AppType } from '@chessbook/server/app-type';
 
+const ErrorBody = z.object({ error: z.string() });
+
+const ValidatorErrorBody = z.object({ error: z.object({ message: z.string() }) });
+
+const ZodIssues = z.array(z.object({ message: z.string() }));
+
 /** Typed RPC client, used only by the endpoint functions of `api/`: its types are a claim, every response is parsed. */
 export const client = hc<AppType>('/');
 
@@ -55,12 +61,6 @@ export function errorMessage(body: unknown, status: number): string {
   }
   return message || `Request failed (${status})`;
 }
-
-const ErrorBody = z.object({ error: z.string() });
-
-const ValidatorErrorBody = z.object({ error: z.object({ message: z.string() }) });
-
-const ZodIssues = z.array(z.object({ message: z.string() }));
 
 async function ensureOk(response: Promise<JsonResponse>): Promise<JsonResponse> {
   const res = await response;

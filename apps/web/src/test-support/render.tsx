@@ -11,7 +11,7 @@ import {
   useLocation,
   type Location,
 } from 'react-router';
-import { appRoutes } from '../app';
+import { appRoutes } from '../app-routes';
 import { AppLayout } from '../components/app-layout';
 import { ToastProvider } from '../components/ui/toast';
 

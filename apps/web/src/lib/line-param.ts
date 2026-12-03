@@ -4,9 +4,9 @@ import { Uci } from '@chessbook/domain/chess/uci';
 /**
  * `?line=e2e4,e7e5` → the legal line it names; an empty line when the param is missing, malformed or illegal.
  *
- * @example parseLineParam(searchParams.get('line'))
+ * @example parseLineParam(searchParams.get('line') ?? undefined)
  */
-export function parseLineParam(param: string | null | undefined): Uci[] {
+export function parseLineParam(param: string | undefined): Uci[] {
   if (!param) return [];
   const moves = param.split(',').map((move) => Uci.safeParse(move.trim()));
   if (moves.some((move) => !move.success)) return [];

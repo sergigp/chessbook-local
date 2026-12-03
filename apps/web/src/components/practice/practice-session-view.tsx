@@ -2,25 +2,66 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { epdAfterLine, playLine } from '@chessbook/domain/chess/position';
 import type { PracticeMode } from '@chessbook/domain/practice/practice-mode';
 import type { Settings } from '@chessbook/domain/settings/settings';
-import { BoardLayout, ModeBanner, SidePanel } from '../board/board-layout';
+import { BoardLayout } from '../board/board-layout';
+import { ModeBanner } from '../board/mode-banner';
+import { SidePanel } from '../board/side-panel';
 import { Chessboard, type BoardArrow } from '../board/chessboard';
 import { MoveList } from '../board/move-list';
 import { useSteppedLine } from '../../hooks/use-stepped-line';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
-import { PanelSection } from '../ui/panel';
+import { PanelSection } from '../ui/panel-section';
 import { Skeleton } from '../ui/skeleton';
-import { Segmented } from '../ui/tabs';
+import { Segmented } from '../ui/segmented';
 import { Toggle } from '../ui/toggle';
 import { EmptyState } from '../ui/empty-state';
 import type { StartPracticeRequest } from '../../api/practice';
 import { PracticeCounters } from './practice-counters';
-import { promptText } from '../../lib/practice-format';
+import { promptText } from '../../lib/practice-prompt';
 import { canPlay, isMidSession, type PracticeState } from '../../lib/practice-reducer';
 import { PracticeSummary } from './practice-summary';
 import { usePracticeSession } from '../../hooks/use-practice-session';
 import styles from './practice.module.css';
+
+const MODE_OPTIONS = [
+  { id: 'individual', label: 'Individual moves' },
+  { id: 'lines', label: 'Complete lines' },
+] as const;
+
+function ModeSwitcher({
+  mode,
+  onChange,
+}: {
+  readonly mode: PracticeMode;
+  readonly onChange: (mode: PracticeMode) => void;
+}) {
+  const lines = mode !== 'individual';
+  return (
+    <PanelSection title="Practice mode">
+      <Segmented
+        label="Practice mode"
+        size="sm"
+        options={MODE_OPTIONS}
+        value={lines ? 'lines' : 'individual'}
+        onChange={(id) => onChange(id === 'individual' ? 'individual' : 'lines-every-time')}
+      />
+      {lines && (
+        <Toggle
+          checked={mode === 'lines-once-per-session'}
+          onChange={(once) => onChange(once ? 'lines-once-per-session' : 'lines-every-time')}
+          label="Ask each move once per session"
+          description="Moves you already got right are played for you."
+        />
+      )}
+      <p className={styles.modeHelp}>
+        {lines
+          ? 'Play every move of a line from move one, like in a game.'
+          : 'Jump straight to each due move and answer it.'}
+      </p>
+    </PanelSection>
+  );
+}
 
 /** Delay between auto-played moves in practice. */
 const PRACTICE_STEP_MS = 240;
@@ -238,45 +279,6 @@ function HintCard({ state }: { readonly state: PracticeState }) {
         {hint.note && <p className={styles.hintNote}>{hint.note}</p>}
       </div>
     </div>
-  );
-}
-
-const MODE_OPTIONS = [
-  { id: 'individual', label: 'Individual moves' },
-  { id: 'lines', label: 'Complete lines' },
-] as const;
-
-function ModeSwitcher({
-  mode,
-  onChange,
-}: {
-  readonly mode: PracticeMode;
-  readonly onChange: (mode: PracticeMode) => void;
-}) {
-  const lines = mode !== 'individual';
-  return (
-    <PanelSection title="Practice mode">
-      <Segmented
-        label="Practice mode"
-        size="sm"
-        options={MODE_OPTIONS}
-        value={lines ? 'lines' : 'individual'}
-        onChange={(id) => onChange(id === 'individual' ? 'individual' : 'lines-every-time')}
-      />
-      {lines && (
-        <Toggle
-          checked={mode === 'lines-once-per-session'}
-          onChange={(once) => onChange(once ? 'lines-once-per-session' : 'lines-every-time')}
-          label="Ask each move once per session"
-          description="Moves you already got right are played for you."
-        />
-      )}
-      <p className={styles.modeHelp}>
-        {lines
-          ? 'Play every move of a line from move one, like in a game.'
-          : 'Jump straight to each due move and answer it.'}
-      </p>
-    </PanelSection>
   );
 }
 

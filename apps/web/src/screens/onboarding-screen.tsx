@@ -4,16 +4,16 @@ import type { Uci } from '@chessbook/domain/chess/uci';
 import { Breadcrumb } from '../components/breadcrumb';
 import { routes } from '../routes';
 import { useSettings, useUpdateSettings } from '../queries/settings';
-import { plural } from '../lib/repertoire-format';
+import { plural } from '../lib/plural';
 import { RatingFields, type RatingValue } from '../components/repertoire/rating-fields';
 import { useRepertoireOverview, useRepertoires } from '../queries/repertoires';
 import { Button } from '../components/ui/button';
-import { useToast } from '../components/ui/toast';
+import { useToast } from '../hooks/use-toast';
 import { BuilderView } from '../components/builder/builder-view';
 import styles from './onboarding-screen.module.css';
 
 /** Own moves to add in the guided builder before suggesting practice. */
-export const FIRST_MOVES_TARGET = 4;
+const FIRST_MOVES_TARGET = 4;
 
 type Step = 'rating' | 'build';
 

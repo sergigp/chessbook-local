@@ -1,7 +1,7 @@
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { useMatch, useNavigate, useParams } from 'react-router';
 import { Breadcrumb } from '../components/breadcrumb';
-import { routes } from '../routes';
-import { plural } from '../lib/repertoire-format';
+import { paths, routes } from '../routes';
+import { plural } from '../lib/plural';
 import { SideIcon } from '../components/ui/side-icon';
 import { useRepertoireOverview } from '../queries/repertoires';
 import { Button } from '../components/ui/button';
@@ -18,8 +18,7 @@ type Tab = 'overview' | 'build' | 'browse' | 'settings';
 export function RepertoireScreen() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const tab: Tab = pathname.endsWith('/settings') ? 'settings' : 'overview';
+  const tab: Tab = useMatch(paths.repertoireSettings) ? 'settings' : 'overview';
   const overview = useRepertoireOverview(id);
 
   if (overview.isError) {

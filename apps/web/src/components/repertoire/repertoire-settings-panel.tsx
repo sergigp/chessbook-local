@@ -5,7 +5,7 @@ import type { RepertoirePatch } from '../../api/repertoires';
 import { routes } from '../../routes';
 import { useSettings } from '../../queries/settings';
 import { CoverageDepthPicker } from './coverage-depth-picker';
-import { plural } from '../../lib/repertoire-format';
+import { plural } from '../../lib/plural';
 import { TextField } from '../ui/text-field';
 import { useImportFromStoredGames } from '../../queries/imports';
 import {
@@ -16,8 +16,8 @@ import {
 } from '../../queries/repertoires';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { Card } from '../ui/panel';
-import { useToast } from '../ui/toast';
+import { Card } from '../ui/card';
+import { useToast } from '../../hooks/use-toast';
 import styles from './repertoire.module.css';
 
 type Confirm =

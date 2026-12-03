@@ -5,7 +5,7 @@ import type { Epd } from '@chessbook/domain/chess/epd';
 import type { San } from '@chessbook/domain/chess/san';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
-import { TreeBranch } from './browse-screen';
+import { TreeBranch } from '../../components/browse/tree-branch';
 
 describe('TreeBranch', () => {
   const tree = [node('e2e4', [node('e7e5'), node('c7c5')])];

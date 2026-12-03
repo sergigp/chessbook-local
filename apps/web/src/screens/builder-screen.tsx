@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import { Breadcrumb } from '../components/breadcrumb';
 import { routes } from '../routes';
-import { formatPercent } from '../lib/repertoire-format';
+import { formatPercent } from '../lib/percent';
 import { parseLineParam } from '../lib/line-param';
 import { useRepertoireOverview } from '../queries/repertoires';
 import { Button } from '../components/ui/button';
@@ -15,7 +15,7 @@ export function BuilderScreen() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const line = parseLineParam(searchParams.get('line'));
+  const line = parseLineParam(searchParams.get('line') ?? undefined);
   const overview = useRepertoireOverview(id);
 
   const onNavigate = useCallback(

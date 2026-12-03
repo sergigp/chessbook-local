@@ -27,3 +27,13 @@ export function recordableScore(score: EngineScore): { cp: number } | { mate: nu
   if (score.cp !== undefined) return { cp: score.cp };
   return undefined;
 }
+
+/** Engine score from White's point of view in pawns with one decimal: `+0.3`, `-1.2`, `0.0`, `#3`, `#-2`. */
+export function formatEval(score: EngineScore | undefined): string {
+  if (!score) return '—';
+  if (score.mate !== undefined) return `#${score.mate}`;
+  if (score.cp === undefined) return '—';
+  const pawns = Math.round(score.cp / 10) / 10;
+  if (pawns === 0) return '0.0';
+  return `${pawns > 0 ? '+' : '-'}${Math.abs(pawns).toFixed(1)}`;
+}

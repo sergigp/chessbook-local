@@ -1,10 +1,10 @@
 import { useState, type CSSProperties } from 'react';
 import type { RatingSystem } from '@chessbook/domain/settings/rating-system';
 import type { TimeControl } from '@chessbook/domain/settings/time-control';
-import type { PlayerRatings } from '../../api/games';
+import { clampRating, preferredTimeControl, RATING_MAX, RATING_MIN } from '../../lib/rating';
 import { useDetectRatings } from '../../queries/games';
 import { Button } from '../ui/button';
-import { Segmented } from '../ui/tabs';
+import { Segmented } from '../ui/segmented';
 import styles from '../ui/fields.module.css';
 
 export interface RatingValue {
@@ -13,8 +13,6 @@ export interface RatingValue {
   readonly timeControl: TimeControl;
 }
 
-export const RATING_MIN = 400;
-export const RATING_MAX = 3200;
 const RATING_STEP = 25;
 
 const PLATFORMS: readonly { readonly id: RatingSystem; readonly label: string }[] = [
@@ -147,14 +145,4 @@ export function RatingFields({ value, onChange, chesscomUsername }: RatingFields
       </div>
     </div>
   );
-}
-
-/** The detected time control to use first (the chips let the user pick another): rapid, blitz, classical, bullet. */
-export function preferredTimeControl(ratings: PlayerRatings): TimeControl | undefined {
-  const order: TimeControl[] = ['rapid', 'blitz', 'classical', 'bullet'];
-  return order.find((control) => ratings[control] !== undefined);
-}
-
-export function clampRating(rating: number): number {
-  return Math.min(RATING_MAX, Math.max(RATING_MIN, Math.round(rating)));
 }

@@ -1,21 +1,47 @@
 import type { Line } from '@chessbook/domain/chess/line';
 
+/** The route patterns of the route table; a screen reads its params by these names. */
+export const paths = {
+  home: '/',
+  onboarding: '/onboarding',
+  repertoire: '/repertoires/:id',
+  build: '/repertoires/:id/build',
+  browse: '/repertoires/:id/browse',
+  repertoireSettings: '/repertoires/:id/settings',
+  importInto: '/repertoires/:id/import',
+  practice: '/practice',
+  games: '/games',
+  settings: '/settings',
+  boardDemo: '/dev/board',
+} as const;
+
+/** Options of a practice session in its URL. */
+export interface PracticeOptions {
+  readonly repertoireId?: string | undefined;
+  readonly mode?: string | undefined;
+  readonly all?: boolean | undefined;
+}
+
 /** Every URL in the app is built here. */
 export const routes = {
-  home: () => '/',
-  onboarding: () => '/onboarding',
-  repertoire: (id: string) => `/repertoires/${id}`,
-  build: (id: string, line: Line = []) => `/repertoires/${id}/build${line.length ? `?line=${line.join(',')}` : ''}`,
-  browse: (id: string) => `/repertoires/${id}/browse`,
-  repertoireSettings: (id: string) => `/repertoires/${id}/settings`,
-  importInto: (id: string) => `/repertoires/${id}/import`,
-  practice: (options: { repertoireId?: string; mode?: string; all?: boolean } = {}) => {
+  home: () => paths.home,
+  onboarding: () => paths.onboarding,
+  repertoire: (id: string) => withId(paths.repertoire, id),
+  build: (id: string, line: Line = []) => `${withId(paths.build, id)}${line.length ? `?line=${line.join(',')}` : ''}`,
+  browse: (id: string) => withId(paths.browse, id),
+  repertoireSettings: (id: string) => withId(paths.repertoireSettings, id),
+  importInto: (id: string) => withId(paths.importInto, id),
+  practice: (options: PracticeOptions = {}) => {
     const params = new URLSearchParams(
       Object.entries(options).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]])),
     ).toString();
-    return `/practice${params ? `?${params}` : ''}`;
+    return `${paths.practice}${params ? `?${params}` : ''}`;
   },
-  games: () => '/games',
-  settings: () => '/settings',
-  boardDemo: () => '/dev/board',
+  games: () => paths.games,
+  settings: () => paths.settings,
+  boardDemo: () => paths.boardDemo,
 };
+
+function withId(pattern: string, id: string): string {
+  return pattern.replace(':id', encodeURIComponent(id));
+}

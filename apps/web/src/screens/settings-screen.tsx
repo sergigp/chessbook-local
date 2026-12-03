@@ -11,14 +11,14 @@ import { TextField } from '../components/ui/text-field';
 import { Button } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
 import { NumberStepper } from '../components/ui/number-stepper';
-import { Card } from '../components/ui/panel';
-import { Segmented } from '../components/ui/tabs';
-import { useToast } from '../components/ui/toast';
+import { Card } from '../components/ui/card';
+import { Segmented } from '../components/ui/segmented';
+import { useToast } from '../hooks/use-toast';
 import { Toggle } from '../components/ui/toggle';
 import page from './page.module.css';
 import styles from './settings-screen.module.css';
 
-export const PRACTICE_MODES: readonly { readonly id: PracticeMode; readonly title: string; readonly note: string }[] = [
+const PRACTICE_MODES: readonly { readonly id: PracticeMode; readonly title: string; readonly note: string }[] = [
   {
     id: 'individual',
     title: 'Individual moves',

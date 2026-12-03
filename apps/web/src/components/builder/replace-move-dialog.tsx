@@ -2,11 +2,16 @@ import { playLine } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { SavedMove } from '@chessbook/domain/explorer/saved-move';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
-import { formatSanLine, moveLabel, plural } from '../../lib/repertoire-format';
+import { formatSanLine, moveLabel } from '../../lib/move-notation';
+import { plural } from '../../lib/plural';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { formatSansFrom, replacedLine } from '../../lib/builder-logic';
+import { formatSansFrom } from '../../lib/move-notation';
+import { replacedLine } from '../../lib/repertoire-tree';
 import styles from './builder.module.css';
+
+/** Plies of the replaced line shown before cutting it with "…". */
+const PREVIEW_PLIES = 10;
 
 export interface ReplaceMoveDialogProps {
   /** the position where the new move is played */
@@ -84,9 +89,6 @@ export function ReplaceMoveDialog({
     </Dialog>
   );
 }
-
-/** Plies of the replaced line shown before cutting it with "…". */
-const PREVIEW_PLIES = 10;
 
 function previewLine(startPly: number, sans: readonly string[]): string {
   const text = formatSansFrom(startPly, sans.slice(0, PREVIEW_PLIES));

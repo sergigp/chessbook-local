@@ -27,13 +27,8 @@ export function countTree(nodes: readonly TreeNode[]): { readonly gaps: number; 
 
 /** The node followed by its only child, that child's only child, … (stops before a fork or at a leaf). */
 export function chainFrom(node: TreeNode): TreeNode[] {
-  const chain = [node];
-  let current = node;
-  while (current.children.length === 1 && current.children[0]) {
-    current = current.children[0];
-    chain.push(current);
-  }
-  return chain;
+  const only = node.children.length === 1 ? node.children[0] : undefined;
+  return only ? [node, ...chainFrom(only)] : [node];
 }
 
 /** Mastery bucket for the dot next to my moves. */

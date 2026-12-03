@@ -7,12 +7,12 @@ describe('parseLineParam', () => {
   });
 
   it('should fall back to the start for missing, malformed or illegal lines', () => {
-    expect([parseLineParam(null), parseLineParam(''), parseLineParam('e2e4,zz'), parseLineParam('e2e4,e2e4')]).toEqual([
-      [],
-      [],
-      [],
-      [],
-    ]);
+    expect([
+      parseLineParam(undefined),
+      parseLineParam(''),
+      parseLineParam('e2e4,zz'),
+      parseLineParam('e2e4,e2e4'),
+    ]).toEqual([[], [], [], []]);
   });
 
   it('should round-trip through its key', () => {

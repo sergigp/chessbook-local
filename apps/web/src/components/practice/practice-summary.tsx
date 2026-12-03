@@ -2,7 +2,9 @@ import { useState } from 'react';
 import type { SessionSummary } from '@chessbook/domain/practice/session-summary';
 import { Button } from '../ui/button';
 import { ProgressBar } from '../ui/progress-bar';
-import { formatDueIn, formatPercent, plural } from '../../lib/practice-format';
+import { formatDueIn } from '../../lib/due-in';
+import { formatPercent } from '../../lib/percent';
+import { plural } from '../../lib/plural';
 import styles from './practice.module.css';
 
 export interface PracticeSummaryProps {
@@ -45,7 +47,7 @@ export function PracticeSummary({ summary, now: nowProp, onContinue, onKeepPract
         <span className={styles.masteryValue}>{formatPercent(mastery)}</span>
         <span className={styles.masteryLabel}>mastered</span>
       </div>
-      <ProgressBar value={mastery} tone="success" valueLabel={null} />
+      <ProgressBar value={mastery} tone="success" hideValue />
       <ul className={styles.summaryList}>
         <li>You practiced {plural(practiced, 'move')}.</li>
         <li>

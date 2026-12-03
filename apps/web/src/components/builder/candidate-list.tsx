@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { CandidateMove } from '@chessbook/domain/explorer/candidate-move';
-import { formatEval, formatPercent } from '../../lib/repertoire-format';
-import { MoveBadge } from '../ui/badge';
+import { formatEval } from '../../lib/engine-score';
+import { formatPercent } from '../../lib/percent';
+import { MoveBadge } from '../ui/move-badge';
 import { Skeleton } from '../ui/skeleton';
 import { WdlBar } from '../ui/wdl-bar';
-import { candidateOpeningLabel, visibleRows } from '../../lib/builder-logic';
+import { candidateOpeningLabel, visibleRows } from '../../lib/candidate-rows';
 import styles from './builder.module.css';
 
 export interface CandidateListProps {
@@ -90,20 +91,6 @@ export function CandidateList({ candidates, showStats, currentOpening, onChoose,
           Show {hidden} more
         </button>
       )}
-    </div>
-  );
-}
-
-/** Placeholder rows while the first report loads. */
-export function CandidateSkeleton() {
-  return (
-    <div className={styles.skeletonRows} aria-hidden>
-      {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className={styles.skeletonRow}>
-          <Skeleton width={36} height={16} />
-          <Skeleton width={`${60 - index * 6}%`} height={12} />
-        </div>
-      ))}
     </div>
   );
 }

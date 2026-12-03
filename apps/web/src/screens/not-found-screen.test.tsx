@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { inProcessApi } from '../test-support/in-process-api';
 import { renderApp } from '../test-support/render';
-import { RouteErrorScreen } from './not-found-screen';
+import { RouteErrorScreen } from './route-error-screen';
 
 const ENDPOINTS = ['GET /api/practice/overview', 'GET /api/settings'];
 

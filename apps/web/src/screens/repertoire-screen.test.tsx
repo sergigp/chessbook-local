@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { START_EPD } from '@chessbook/domain/chess/epd';
 import { fakeExplorerClient } from '@chessbook/server/testing/fake-explorer-client';
-import { routes } from '../routes';
+import { paths, routes } from '../routes';
 import { epdAfter, explorerPosition } from '../test-support/factories';
 import { inProcessApi, parseMoves, type InProcessApi } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
@@ -20,8 +20,8 @@ const ENDPOINTS = [
   'POST /api/repertoires/:id/trim',
 ];
 
-const OVERVIEW = '/repertoires/:id';
-const SETTINGS = '/repertoires/:id/settings';
+const OVERVIEW = paths.repertoire;
+const SETTINGS = paths.repertoireSettings;
 
 describe('RepertoireScreen', () => {
   it('should show an empty repertoire with a way to start building', async () => {

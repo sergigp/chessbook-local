@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { z } from 'zod';
+
+/** How a flag is stored: '1' on, '0' off. */
+const StoredFlag = z.enum(['0', '1']).transform((stored) => stored === '1');
 
 /**
  * A boolean UI preference remembered in localStorage (falls back to `initial` when storage is unavailable).
@@ -21,8 +25,7 @@ export function useStoredFlag(key: string, initial: boolean): [boolean, (value: 
 
 function readFlag(key: string): boolean | undefined {
   try {
-    const stored = localStorage.getItem(key);
-    return stored === null ? undefined : stored === '1';
+    return StoredFlag.safeParse(localStorage.getItem(key)).data;
   } catch {
     return undefined;
   }

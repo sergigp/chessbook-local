@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { ToastProvider, useToast, type ToastOptions } from './toast';
+import { ToastProvider } from './toast';
+import { useToast, type ToastOptions } from '../../hooks/use-toast';
 
 describe('Toast', () => {
   it('should show a notice and hide it after its duration', async () => {

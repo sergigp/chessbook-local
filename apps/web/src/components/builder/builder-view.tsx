@@ -7,7 +7,9 @@ import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Gap } from '@chessbook/domain/repertoire/gap';
 import { routes } from '../../routes';
 import { useSettings } from '../../queries/settings';
-import { BoardLayout, ModeBanner, SidePanel } from '../board/board-layout';
+import { BoardLayout } from '../board/board-layout';
+import { ModeBanner } from '../board/mode-banner';
+import { SidePanel } from '../board/side-panel';
 import { Chessboard, type BoardArrow } from '../board/chessboard';
 import { EvalBar } from '../board/eval-bar';
 import { MoveList } from '../board/move-list';
@@ -15,18 +17,25 @@ import { useBoardNavigation } from '../../hooks/use-board-navigation';
 import { useStockfish } from '../../hooks/use-stockfish';
 import { AutofillDialog } from '../repertoire/autofill-dialog';
 import { Dialog } from '../ui/dialog';
-import { formatIncidence, formatSanLine, moveLabel, plural } from '../../lib/repertoire-format';
+import { formatSanLine, moveLabel } from '../../lib/move-notation';
+import { formatIncidence } from '../../lib/percent';
+import { plural } from '../../lib/plural';
 import { lineKey, parseLineParam } from '../../lib/line-param';
 import { useRepertoireTree } from '../../queries/repertoires';
 import { useStoredFlag } from '../../hooks/use-stored-flag';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
-import { PanelSection } from '../ui/panel';
-import { useToast } from '../ui/toast';
+import { PanelSection } from '../ui/panel-section';
+import { useToast } from '../../hooks/use-toast';
 import { Toggle } from '../ui/toggle';
-import { answeredReplies, chooseAutoReply, nextTrail, replaceMove, replyStatus } from '../../lib/builder-logic';
+import { AUTO_REPLY_MS, chooseAutoReply } from '../../lib/auto-reply';
+import { nextTrail } from '../../lib/move-trail';
+import { answeredReplies } from '../../lib/repertoire-tree';
+import { replaceMove } from '../../lib/replace-move';
+import { replyStatus } from '../../lib/reply-status';
 import { ReplaceMoveDialog } from './replace-move-dialog';
-import { CandidateList, CandidateSkeleton } from './candidate-list';
+import { CandidateList } from './candidate-list';
+import { CandidateSkeleton } from './candidate-skeleton';
 import { PlansList } from './plans-list';
 import { ReplyList } from './reply-list';
 import { SavedMoveCard } from './saved-move-card';
@@ -46,8 +55,6 @@ const ModelGamesPanel = lazy(() =>
   import('../model-games/model-games-panel').then((module) => ({ default: module.ModelGamesPanel })),
 );
 
-/** Delay before the opponent's reply is auto-played (chessbook feel). */
-export const AUTO_REPLY_MS = 300;
 /** Browser evals at least this deep are sent to the server cache. */
 const RECORD_DEPTH = 16;
 const PLAN_ARROWS = 7;

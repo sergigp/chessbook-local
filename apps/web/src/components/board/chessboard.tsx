@@ -24,6 +24,14 @@ import { runRejection } from '../../lib/rejection';
 import { playSound } from '../../adapters/sounds';
 import styles from './chessboard.module.css';
 
+const BRUSHES: DrawBrushes = {
+  green: { key: 'g', color: '#3fae5f', opacity: 0.85, lineWidth: 10 },
+  amber: { key: 'a', color: '#f5a524', opacity: 0.85, lineWidth: 10 },
+  red: { key: 'r', color: '#e5534b', opacity: 0.85, lineWidth: 10 },
+  blue: { key: 'b', color: '#4a8fe7', opacity: 0.85, lineWidth: 10 },
+  yellow: { key: 'y', color: '#f5d524', opacity: 0.85, lineWidth: 10 },
+};
+
 export type ArrowBrush = 'green' | 'amber' | 'red' | 'blue';
 
 /** An arrow (or a circle when `from === to`). */
@@ -241,14 +249,6 @@ export function Chessboard(props: ChessboardProps) {
     </div>
   );
 }
-
-const BRUSHES: DrawBrushes = {
-  green: { key: 'g', color: '#3fae5f', opacity: 0.85, lineWidth: 10 },
-  amber: { key: 'a', color: '#f5a524', opacity: 0.85, lineWidth: 10 },
-  red: { key: 'r', color: '#e5534b', opacity: 0.85, lineWidth: 10 },
-  blue: { key: 'b', color: '#4a8fe7', opacity: 0.85, lineWidth: 10 },
-  yellow: { key: 'y', color: '#f5d524', opacity: 0.85, lineWidth: 10 },
-};
 
 function configFor(props: ChessboardProps, options: { locked: boolean }): Config {
   const position = describeBoard(props.epd);
