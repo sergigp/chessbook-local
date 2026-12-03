@@ -367,7 +367,7 @@ describe('positions routes', () => {
 
     expect({ status: response.status, body: await response.json() }).toEqual({
       status: 404,
-      body: { error: 'Repertoire not found' },
+      body: { error: 'Repertoire missing not found' },
     });
   });
 

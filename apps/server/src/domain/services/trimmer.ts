@@ -6,7 +6,7 @@ import { selectTrimmable } from '../repertoire/trim-selection';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import type { CoverageCalculator } from './coverage-calculator';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export interface Trimmer {
   /** Removes non-manual subtrees below threshold/2 (plus orphans); a dry run only counts them. */

@@ -17,7 +17,7 @@ import type { RepertoireRepository } from '../../infrastructure/repositories/sql
 import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { AnalysedRepertoire, CoverageCalculator } from './coverage-calculator';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export interface RepertoireOverviewer {
   /** Every repertoire with coverage (memoised analysis), mastery, saved and due counts. */

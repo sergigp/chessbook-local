@@ -1,6 +1,7 @@
 import { Result } from 'better-result';
 import type { Epd } from '@chessbook/domain/chess/epd';
-import { InvalidPgn, RepertoireNotFound, StudyNotFound } from '../repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
+import { InvalidPgn, StudyNotFound } from '../repertoire/errors';
 import type { ImportReport } from '@chessbook/domain/repertoire/import-report';
 import type { Note } from '@chessbook/domain/repertoire/note';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
@@ -16,6 +17,7 @@ import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import { NoteText } from '@chessbook/domain/repertoire/note-text';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 const MAX_NOTE_LENGTH = 4000;
 
@@ -57,16 +59,6 @@ export function createPgnImporter(deps: PgnImporterDeps): PgnImporter {
         return importInto(deps, repertoire, pgn);
       }),
   };
-}
-
-async function findRepertoire(
-  repertoires: RepertoireRepository,
-  id: RepertoireId,
-): Promise<Result<Repertoire, RepertoireNotFound>> {
-  const repertoire = await repertoires.findById(id);
-  return repertoire
-    ? Result.ok(repertoire)
-    : Result.err(new RepertoireNotFound({ id, message: `Repertoire ${id} not found` }));
 }
 
 async function fetchStudy(studies: StudyClient, study: LichessStudy): Promise<Result<string, StudyNotFound>> {

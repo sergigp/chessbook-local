@@ -23,7 +23,7 @@ import type { RepertoireRepository } from '../../infrastructure/repositories/sql
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { AnalysedRepertoire, CoverageCalculator, ExplorerLookup } from './coverage-calculator';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 
 export interface AutofillRequest {

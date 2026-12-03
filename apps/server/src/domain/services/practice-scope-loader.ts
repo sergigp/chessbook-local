@@ -6,21 +6,14 @@ import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-mov
 import { Result } from 'better-result';
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import { ratingBandFor, type RatingBand } from '../explorer/rating-band';
-import { buildPracticeGraph, type MoveProbabilities, type PracticeGraph } from '../practice/practice-graph';
-import type { SrsCard } from '../practice/srs-card';
+import { buildPracticeGraph, type MoveProbabilities } from '../practice/practice-graph';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import type { RepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';
+import type { PracticeScope } from '../practice/practice-scope';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
-
-/** Repertoires a session practices, with their SRS cards by move id. */
-export interface PracticeScope {
-  readonly repertoires: readonly Repertoire[];
-  readonly graphs: readonly PracticeGraph[];
-  readonly cards: ReadonlyMap<string, SrsCard>;
-}
 
 export interface PracticeScopeLoader {
   /**

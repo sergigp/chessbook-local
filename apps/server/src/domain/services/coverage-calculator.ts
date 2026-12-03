@@ -20,7 +20,7 @@ import type { GapCandidate } from '../repertoire/gap-candidate';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 /** Band explorer lookup used by an analysis; undefined when the data is unavailable. */
 export type ExplorerLookup = (epd: Epd, band: RatingBand) => Promise<ExplorerPosition | undefined>;

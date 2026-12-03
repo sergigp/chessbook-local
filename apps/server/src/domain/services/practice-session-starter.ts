@@ -15,7 +15,8 @@ import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { PracticeScopeLoader } from './practice-scope-loader';
-import { practiceStepOf, settle } from './practice-step-builder';
+import { practiceStepOf } from '../practice/practice-step-of';
+import { settle } from '../practice/session-settlement';
 
 export interface StartPracticeRequest {
   /** undefined = every repertoire */

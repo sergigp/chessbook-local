@@ -12,7 +12,7 @@ import { withState } from '../practice/practice-session';
 import type { NoteRepository } from '../../infrastructure/repositories/sqlite-note-repository';
 import type { PracticeSessionRepository } from '../../infrastructure/repositories/sqlite-practice-session-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
-import { findOpenSession } from './practice-session-finder';
+import { findOpenSession } from '../practice/practice-session-lookup';
 import type { PracticeScopeLoader } from './practice-scope-loader';
 
 export type HintPracticeError = SessionNotFound | SessionFinished | RepertoireNotFound;

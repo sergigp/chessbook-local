@@ -19,7 +19,7 @@ import type { RepertoireRepository } from '../../infrastructure/repositories/sql
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 import type { NoteText } from '@chessbook/domain/repertoire/note-text';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 

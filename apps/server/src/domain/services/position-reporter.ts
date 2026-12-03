@@ -7,7 +7,8 @@ import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { PositionReport } from '@chessbook/domain/explorer/position-report';
 import { EMPTY_RESULTS } from '@chessbook/domain/explorer/results';
 import type { SavedMove } from '@chessbook/domain/explorer/saved-move';
-import { RepertoireNotFound, type IllegalLine } from '../repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
+import { type IllegalLine } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
@@ -25,6 +26,7 @@ import type { ExplorerPosition } from '../explorer/explorer-position';
 import { walkLine } from '../explorer/line-walk';
 import { ratingBandFor } from '../explorer/rating-band';
 import { NETWORK_BUDGET_MS, withinBudget } from '../shared/time-budget';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export type PositionReportError = RepertoireNotFound | IllegalLine;
 
@@ -96,16 +98,6 @@ export function createPositionReporter(deps: PositionReporterDeps): PositionRepo
         });
       }),
   };
-}
-
-async function findRepertoire(
-  repertoires: RepertoireRepository,
-  id: RepertoireId,
-): Promise<Result<Repertoire, RepertoireNotFound>> {
-  const repertoire = await repertoires.findById(id);
-  return repertoire
-    ? Result.ok(repertoire)
-    : Result.err(new RepertoireNotFound({ id, message: 'Repertoire not found' }));
 }
 
 /** Band + masters explorer and the position's evaluation: cache first, then the network within the budget. */

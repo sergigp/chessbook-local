@@ -7,7 +7,7 @@ import type { RepertoireRepository } from '../../infrastructure/repositories/sql
 import type { SrsCardRepository } from '../../infrastructure/repositories/sqlite-srs-card-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { CoverageCalculator } from './coverage-calculator';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export interface TreeBuilder {
   /** Children of the start position, with incidence, mastery, due and gap markers. */

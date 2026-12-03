@@ -12,9 +12,10 @@ import type { PracticeSessionRepository } from '../../infrastructure/repositorie
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
-import { findOpenSession } from './practice-session-finder';
+import { findOpenSession } from '../practice/practice-session-lookup';
 import type { PracticeScopeLoader } from './practice-scope-loader';
-import { practiceStepOf, settle } from './practice-step-builder';
+import { practiceStepOf } from '../practice/practice-step-of';
+import { settle } from '../practice/session-settlement';
 
 export type AnswerPracticeError = SessionNotFound | SessionFinished | RepertoireNotFound;
 

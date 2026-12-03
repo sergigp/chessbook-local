@@ -9,7 +9,7 @@ import { applyFieldUpdate, type FieldUpdate } from '../shared/field-update';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
-import { findRepertoire } from './repertoire-finder';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export interface RepertoirePatch {
   readonly name?: RepertoireName | undefined;

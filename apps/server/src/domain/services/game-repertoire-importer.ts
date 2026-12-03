@@ -1,7 +1,7 @@
 import { Result } from 'better-result';
 import type { PlayedMove } from '@chessbook/domain/chess/position';
 import type { GameSourceName } from '@chessbook/domain/games/game-source';
-import { RepertoireNotFound } from '../repertoire/errors';
+import type { RepertoireNotFound } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
@@ -17,6 +17,7 @@ import type { SettingsRepository } from '../../infrastructure/repositories/sqlit
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 export interface ImportFromGamesRequest {
   readonly repertoireId: RepertoireId;
@@ -62,16 +63,6 @@ export function createGameRepertoireImporter(deps: GameRepertoireImporterDeps): 
         return Result.ok({ added: imported.length, removed: 0 });
       }),
   };
-}
-
-async function findRepertoire(
-  repertoires: RepertoireRepository,
-  id: RepertoireId,
-): Promise<Result<Repertoire, RepertoireNotFound>> {
-  const repertoire = await repertoires.findById(id);
-  return repertoire
-    ? Result.ok(repertoire)
-    : Result.err(new RepertoireNotFound({ id, message: `Repertoire ${id} not found` }));
 }
 
 async function myGamesPlies(
