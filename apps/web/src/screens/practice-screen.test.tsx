@@ -11,6 +11,18 @@ import { inProcessApi, type InProcessApi, type RecordedRequest } from '../test-s
 import { renderScreen, type RenderedScreen } from '../test-support/render';
 import { PracticeScreen } from './practice-screen';
 
+const ENDPOINTS = [
+  'GET /api/practice/overview',
+  'GET /api/practice/sessions/:id',
+  'GET /api/repertoires',
+  'GET /api/settings',
+  'GET /sounds/:file',
+  'PATCH /api/settings',
+  'POST /api/practice/sessions',
+  'POST /api/practice/sessions/:id/answers',
+  'POST /api/practice/sessions/:id/hint',
+];
+
 const ITALIAN = '1.e4 e5 2.Nf3 Nc6 3.Bc4';
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -21,10 +33,6 @@ describe('PracticeScreen', () => {
   beforeEach(() => {
     useFakeTime();
     boardGestures();
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.useRealTimers();
   });
 
   it('should ask the first due move and jump to the next one when the user plays it', async () => {
@@ -113,7 +121,7 @@ describe('PracticeScreen', () => {
   });
 
   it('should play the moves already answered for the user when each move is asked once per session', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const white = await api.seed.repertoire('white', 'Open games');
     await api.seed.line(white.id, ITALIAN);
@@ -241,7 +249,7 @@ describe('PracticeScreen', () => {
   });
 
   it('should say there is nothing to practice when no moves were added', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     openPractice();
 
@@ -321,7 +329,7 @@ describe('PracticeScreen', () => {
   });
 
   it('should practice every repertoire when none is chosen', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const black = await api.seed.repertoire('black', 'Sicilian');
     await api.seed.line(black.id, '1.e4 c5');
@@ -457,7 +465,7 @@ describe('PracticeScreen', () => {
   });
 
   it('should go home from the summary', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = openPractice();
     await screen.findByRole('heading', { name: 'You’re all caught up' });
@@ -477,15 +485,11 @@ describe('PracticeScreen sounds', () => {
     boardGestures();
     audio.clear();
   });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.useRealTimers();
-    setSoundEnabled(true);
-  });
+  afterEach(() => setSoundEnabled(true));
   afterAll(() => uninstallFakeAudio());
 
   it('should play the sound of each answer and of the finished session', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const white = await api.seed.repertoire('white', 'King pawn');
     await api.seed.line(white.id, '1.e4 e5');
@@ -501,7 +505,7 @@ describe('PracticeScreen sounds', () => {
   });
 
   it('should stay silent when sound is off in the settings', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, sound: false });
     const white = await api.seed.repertoire('white', 'King pawn');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
@@ -530,7 +534,7 @@ async function italian(
     readonly openingBook?: Record<string, { readonly eco: string; readonly name: string }>;
   } = {},
 ): Promise<{ api: InProcessApi; repertoireId: string }> {
-  const api = await inProcessApi({ openingBook: fakeOpeningBook(options.openingBook) });
+  const api = await inProcessApi({ endpoints: ENDPOINTS, openingBook: fakeOpeningBook(options.openingBook) });
   await api.seed.settings({ onboarded: true, ...options.settings });
   const white = await api.seed.repertoire('white', 'Italian');
   await api.seed.line(white.id, ITALIAN);

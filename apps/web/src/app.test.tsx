@@ -4,9 +4,17 @@ import { inProcessApi } from './test-support/in-process-api';
 import { renderApp } from './test-support/render';
 import { routes } from './routes';
 
+const ENDPOINTS = [
+  'GET /api/games/performance',
+  'GET /api/games/review',
+  'GET /api/practice/overview',
+  'GET /api/repertoires',
+  'GET /api/settings',
+];
+
 describe('App', () => {
   it('should send a first-time user from home to onboarding', async () => {
-    await inProcessApi();
+    await inProcessApi({ endpoints: ENDPOINTS });
 
     const view = renderApp(routes.home());
 
@@ -15,7 +23,7 @@ describe('App', () => {
   });
 
   it('should show the home screen of an onboarded user in the shell', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
 
     renderApp(routes.home());
@@ -25,7 +33,7 @@ describe('App', () => {
   });
 
   it('should show the number of due moves next to Practice', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3 Nc6 3.Bc4');
@@ -37,7 +45,7 @@ describe('App', () => {
   });
 
   it('should cap the due count shown next to Practice', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     api.overrideRoute('GET', '/api/practice/overview', () =>
       Response.json({ dueCount: 120, practicedToday: 0, dailyGoal: 10, streak: 0 }),
     );
@@ -48,7 +56,7 @@ describe('App', () => {
   });
 
   it('should open each section from the top bar and mark it active', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderApp(routes.home());
     const nav = screen.getByRole('navigation', { name: 'Main' });
@@ -68,7 +76,7 @@ describe('App', () => {
   });
 
   it('should show a screen breadcrumb in the top bar', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
 
     renderApp(routes.settings());
@@ -78,7 +86,7 @@ describe('App', () => {
   });
 
   it('should show a not found page for an unknown repertoire section', async () => {
-    await inProcessApi();
+    await inProcessApi({ endpoints: ENDPOINTS });
 
     renderApp('/repertoires/id-1/nope');
 

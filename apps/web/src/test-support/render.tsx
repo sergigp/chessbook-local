@@ -34,7 +34,7 @@ export interface RenderedScreen extends RenderResult {
 }
 
 /**
- * Renders a screen with the app's providers (fresh QueryClient without retries, toasts, memory router).
+ * Renders a screen with the app's providers (fresh QueryClient without retries or polling, toasts, memory router).
  * Pair with `inProcessApi()` for data. Navigation: `expect(view.location().pathname).toBe(routes.home())`.
  *
  * @example
@@ -85,8 +85,15 @@ function Providers({ client, children }: { readonly client: QueryClient; readonl
   );
 }
 
+/**
+ * Retries and polling off: a query's own `refetchInterval` would otherwise win over the defaults, so it is forced off
+ * here. Polling delays are pure functions tested in `lib/`; a test that needs fresh data refetches it explicitly.
+ */
 function testQueryClient(): QueryClient {
-  return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const withDefaults = client.defaultQueryOptions.bind(client);
+  client.defaultQueryOptions = (options) => ({ ...withDefaults(options), refetchInterval: false });
+  return client;
 }
 
 function locationProbe(): { Probe: () => null; current(): Location } {

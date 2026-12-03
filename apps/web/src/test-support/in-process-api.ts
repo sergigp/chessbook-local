@@ -30,6 +30,12 @@ export interface CreatedRepertoire {
 export interface InProcessApiOptions extends TestAppOptions {
   /** explorer and evaluator answer from the recorded Lichess fixtures (unless `explorer`/`evaluator` are given) */
   readonly recorded?: boolean;
+  /**
+   * strict mode: the only endpoints the test may call, as `'METHOD /path'` (`:param` segments match anything). Any
+   * other request is answered with a 501 and fails the test after it ends. Routes given to `failRoute`,
+   * `overrideRoute` or `delayRoute` count as declared.
+   */
+  readonly endpoints?: readonly string[];
 }
 
 export interface InProcessApi {
@@ -69,15 +75,23 @@ export interface InProcessApi {
 }
 
 let inFlight = 0;
+let undeclared: string[] = [];
 
 /** requests the screen sent to the current `inProcessApi()` that have not been answered yet */
 export function requestsInFlight(): number {
   return inFlight;
 }
 
+/** Throws if the last `inProcessApi({ endpoints })` saw a request to an undeclared endpoint; run after each test. */
+export function assertOnlyDeclaredRequests(): void {
+  const seen = undeclared;
+  undeclared = [];
+  if (seen.length > 0) throw new Error(`requests to undeclared endpoints: ${[...new Set(seen)].join(', ')}`);
+}
+
 /**
  * Stubs global `fetch` so the web app talks to the real server app (`createTestApp`: real SQLite, fake external
- * services) in-process. Unstubbed after each test by `test-setup.ts`. Call before rendering.
+ * services) in-process. Unstubbed after each test by `test-support/setup.ts`. Call before rendering.
  *
  * @example
  * const api = await inProcessApi();
@@ -92,7 +106,8 @@ export function requestsInFlight(): number {
  * `inProcessApi({ recorded: true })` serves explorer data and evaluations recorded from Lichess.
  */
 export async function inProcessApi(options: InProcessApiOptions = {}): Promise<InProcessApi> {
-  const { recorded: useRecorded, ...appOptions } = options;
+  const { recorded: useRecorded, endpoints, ...appOptions } = options;
+  const declared = endpoints?.map(parseEndpoint);
   const server = await createTestApp(
     useRecorded ? { explorer: recordedExplorerClient(), evaluator: recordedEvaluator(), ...appOptions } : appOptions,
   );
@@ -111,6 +126,7 @@ export async function inProcessApi(options: InProcessApiOptions = {}): Promise<I
   };
 
   inFlight = 0;
+  undeclared = [];
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     inFlight++;
     try {
@@ -123,6 +139,10 @@ export async function inProcessApi(options: InProcessApiOptions = {}): Promise<I
           matches(candidate.pattern, recorded.path) &&
           (candidate.remaining === undefined || candidate.remaining > 0),
       );
+      if (!entry && declared && !declared.some((endpoint) => isEndpoint(endpoint, recorded))) {
+        undeclared.push(`${recorded.method} ${recorded.path}`);
+        return Response.json({ error: `undeclared endpoint ${recorded.method} ${recorded.path}` }, { status: 501 });
+      }
       if (!entry) return await server.app.request(request);
       if (entry.remaining !== undefined) entry.remaining--;
       return await entry.handler(recorded);
@@ -225,6 +245,16 @@ function parseJson(text: string): unknown {
   } catch {
     return text;
   }
+}
+
+function parseEndpoint(endpoint: string): { method: string; pattern: string } {
+  const [method, pattern, ...rest] = endpoint.trim().split(/\s+/);
+  if (!method || !pattern || rest.length > 0) throw new Error(`endpoint must be 'METHOD /path', got '${endpoint}'`);
+  return { method: method.toUpperCase(), pattern };
+}
+
+function isEndpoint(endpoint: { method: string; pattern: string }, request: RecordedRequest): boolean {
+  return endpoint.method === request.method && matches(endpoint.pattern, request.path);
 }
 
 function matches(pattern: string, path: string): boolean {

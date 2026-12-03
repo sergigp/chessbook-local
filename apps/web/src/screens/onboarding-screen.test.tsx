@@ -5,9 +5,11 @@ import { inProcessApi } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
 import { OnboardingScreen } from './onboarding-screen';
 
+const ENDPOINTS = ['GET /api/repertoires', 'GET /api/settings', 'PATCH /api/settings'];
+
 describe('OnboardingScreen', () => {
   it('should let the user finish setup when no white repertoire exists', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.repertoire('black');
     const view = renderScreen(<OnboardingScreen />, { route: routes.onboarding(), routes: { '/': <p>Home</p> } });
 
@@ -22,7 +24,7 @@ describe('OnboardingScreen', () => {
   });
 
   it('should stay on the rating step and show the error when saving the rating fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     api.failRoute('PATCH', '/api/settings', 500, { error: 'Server unavailable' });
     const view = renderScreen(<OnboardingScreen />, { route: routes.onboarding() });
 

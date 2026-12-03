@@ -8,11 +8,20 @@ import { inProcessApi, type InProcessApi } from '../test-support/in-process-api'
 import { renderScreen } from '../test-support/render';
 import { ImportScreen } from './import-screen';
 
+const ENDPOINTS = [
+  'GET /api/practice/overview',
+  'GET /api/repertoires',
+  'GET /api/settings',
+  'POST /api/games/import-repertoire',
+  'POST /api/games/sync',
+  'POST /api/repertoires/:id/import',
+];
+
 const PATH = '/repertoires/:id/import';
 
 describe('ImportScreen', () => {
   it('should import a pasted PGN and report the moves added', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
 
@@ -32,7 +41,7 @@ describe('ImportScreen', () => {
   });
 
   it('should not import an empty PGN', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
 
@@ -42,7 +51,7 @@ describe('ImportScreen', () => {
   });
 
   it('should import a chosen PGN file', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
     const input = (await screen.findByText('Choose a file')).parentElement!.querySelector('input[type="file"]')!;
@@ -59,7 +68,7 @@ describe('ImportScreen', () => {
   });
 
   it('should load a PGN file dropped on the page', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
     const dropZone = (await screen.findByText('Drop a .pgn file here')).parentElement!;
@@ -75,7 +84,7 @@ describe('ImportScreen', () => {
   });
 
   it('should explain an import that adds no new moves', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
@@ -88,7 +97,7 @@ describe('ImportScreen', () => {
   });
 
   it('should list the games and lines it had to skip', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
 
@@ -109,7 +118,7 @@ describe('ImportScreen', () => {
   });
 
   it('should fail to import a text without games', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
 
@@ -121,7 +130,7 @@ describe('ImportScreen', () => {
   });
 
   it('should show the error if the server fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     api.failRoute('POST', '/api/repertoires/:id/import', 500, { error: 'database is locked' });
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
@@ -134,7 +143,7 @@ describe('ImportScreen', () => {
 
   it('should import a Lichess study', async () => {
     const studies = fakeStudyClient({ AbCd1234: '[Event "Study: Italian"]\n\n1. e4 e5 2. Nf3 *' });
-    const api = await inProcessApi({ studies });
+    const api = await inProcessApi({ endpoints: ENDPOINTS, studies });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
 
@@ -150,7 +159,7 @@ describe('ImportScreen', () => {
   });
 
   it('should not import a URL that is not a Lichess study', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
 
@@ -164,7 +173,7 @@ describe('ImportScreen', () => {
   });
 
   it('should fail to import an unknown study', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
 
@@ -178,7 +187,7 @@ describe('ImportScreen', () => {
   });
 
   it('should explain a study Lichess did not return', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     api.failRoute('POST', '/api/repertoires/:id/import', 502, { error: 'fetch failed' });
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
@@ -193,7 +202,7 @@ describe('ImportScreen', () => {
   });
 
   it('should ask for a username before importing from my games', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, {
       route: routes.importInto(white.id),
@@ -211,7 +220,10 @@ describe('ImportScreen', () => {
     const games = [1, 2, 3].map((day) =>
       playedGame('chesscom', `g${day}`, ['e4', 'e5', 'Nf3'], { playedAt: gameDay(day) }),
     );
-    const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', games)] });
+    const api = await inProcessApi({
+      endpoints: ENDPOINTS,
+      gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', games)],
+    });
     await api.seed.settings({ chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, { route: routes.importInto(white.id), path: PATH });
@@ -236,6 +248,7 @@ describe('ImportScreen', () => {
 
   it('should explain a games import below the minimum number of games', async () => {
     const api = await inProcessApi({
+      endpoints: ENDPOINTS,
       gameSources: [
         fakeGameSource('lichess', [playedGame('lichess', 'g1', ['d4', 'd5'], { playedAt: gameDay(1) })]),
         fakeGameSource('chesscom'),
@@ -260,7 +273,7 @@ describe('ImportScreen', () => {
   });
 
   it('should go back to the repertoire, the builder or import more after an import', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, {
       route: routes.importInto(white.id),
@@ -284,7 +297,7 @@ describe('ImportScreen', () => {
   });
 
   it('should go back to the repertoire after an import', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     const view = renderScreen(<ImportScreen />, {
       route: routes.importInto(white.id),
@@ -300,7 +313,7 @@ describe('ImportScreen', () => {
   });
 
   it('should name the repertoire and its side in the breadcrumb and the lead', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const black = await api.seed.repertoire('black', 'Caro-Kann');
     renderScreen(<ImportScreen />, { route: routes.importInto(black.id), path: PATH, shell: true });
 

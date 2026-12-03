@@ -1,10 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STEP_MS, useSteppedLine } from './use-stepped-line';
 
 describe('useSteppedLine', () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
 
   it('should reveal an extended line one move at a time', () => {
     const { rerender } = render(<Line target={['e4']} />);

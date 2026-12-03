@@ -5,11 +5,13 @@ import { renderScreen } from '../test-support/render';
 import { BoardDemoScreen } from './board-demo-screen';
 import { isSoundEnabled, setSoundEnabled } from '../adapters/sounds';
 
+const ENDPOINTS = ['GET /api/settings'];
+
 describe('BoardDemoScreen', () => {
   afterEach(() => setSoundEnabled(true));
 
   it('should restore the sound setting when leaving the demo after muting it there', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ sound: true });
     const view = renderScreen(<BoardDemoScreen />);
 

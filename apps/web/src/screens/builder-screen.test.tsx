@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { epdAfterLine } from '@chessbook/domain/chess/position';
 import { routes } from '../routes';
 import { boardGestures, playOnBoard } from '../test-support/board';
@@ -7,19 +7,29 @@ import { inProcessApi, parseMoves } from '../test-support/in-process-api';
 import { renderScreen, type RenderedScreen } from '../test-support/render';
 import { BuilderScreen } from './builder-screen';
 
+const ENDPOINTS = [
+  'DELETE /api/repertoires/:id/moves',
+  'GET /api/positions/plans',
+  'GET /api/positions/report',
+  'GET /api/practice/overview',
+  'GET /api/repertoires/:id/overview',
+  'GET /api/repertoires/:id/tree',
+  'GET /api/settings',
+  'PATCH /api/repertoires/:id/moves',
+  'POST /api/repertoires/:id/moves',
+  'POST /api/repertoires/:id/moves/restore',
+  'PUT /api/repertoires/:id/notes',
+];
+
 const PATH = '/repertoires/:id/build';
 const MOVES = '/api/repertoires/:id/moves';
 
 describe('BuilderScreen', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    boardGestures();
-  });
-  afterEach(() => vi.restoreAllMocks());
+  beforeEach(() => boardGestures());
 
   describe('position report', () => {
     it('should show the candidate moves and a gap for the first move of an empty repertoire', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       renderBuilder(white.id);
 
@@ -43,7 +53,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should show every candidate once more rows are requested', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 
@@ -53,7 +63,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should show the saved move and the incidence of a position on the own turn', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       renderBuilder(white.id, '1.e4 e5');
@@ -78,7 +88,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should show the opening name instead of the incidence when the repertoire has no coverage data', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       api.overrideRoute('GET', '/api/positions/report', async (request) => {
         const response = await api.forward(request);
@@ -95,7 +105,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should show placeholder rows until the position report arrives', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const releaseReport = api.delayRoute('GET', '/api/positions/report');
       renderBuilder(white.id);
@@ -111,7 +121,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should tell the user to play any move when no games reach the position', async () => {
-      const api = await inProcessApi();
+      const api = await inProcessApi({ endpoints: ENDPOINTS });
       const white = await api.seed.repertoire('white');
       renderBuilder(white.id);
 
@@ -122,7 +132,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should tell the user to play the opponent move when no games continue', async () => {
-      const api = await inProcessApi();
+      const api = await inProcessApi({ endpoints: ENDPOINTS });
       const black = await api.seed.repertoire('black');
       renderBuilder(black.id);
 
@@ -135,7 +145,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should report a position that fails to load and retry it', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       api.failRoute('GET', '/api/positions/report', 500, { error: 'Explorer down' });
       const view = renderBuilder(white.id);
@@ -148,7 +158,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should show the saved move of a transposed position', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3 Nc6 3.Bc4');
       renderBuilder(white.id, '1.Nf3 Nc6 2.e4 e5');
@@ -157,7 +167,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should start from the initial position if the line in the URL is illegal', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       renderScreen(<BuilderScreen />, { route: `${routes.build(white.id)}?line=e2e5`, path: PATH });
 
@@ -165,7 +175,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should show the repertoire and its coverage in the breadcrumb', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white', 'Italian');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       renderScreen(<BuilderScreen />, { route: routes.build(white.id), path: PATH, shell: true });
@@ -179,7 +189,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should offer to go home if the repertoire does not exist', async () => {
-      await inProcessApi({ recorded: true });
+      await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const view = renderScreen(<BuilderScreen />, {
         route: routes.build('missing'),
         path: PATH,
@@ -197,7 +207,7 @@ describe('BuilderScreen', () => {
 
   describe('opponent replies', () => {
     it('should mark replies as prepared, needing a move or rare', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       const view = renderBuilder(white.id, '1.e4');
@@ -219,7 +229,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should go to a chosen reply without saving it', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id, '1.e4');
 
@@ -230,7 +240,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should step forward to the most likely reply that still needs a move', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       const view = renderBuilder(white.id, '1.e4');
@@ -244,7 +254,7 @@ describe('BuilderScreen', () => {
 
   describe('adding moves', () => {
     it('should save a chosen candidate and play the most likely reply', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 
@@ -258,7 +268,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should save a move played on the board', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 
@@ -270,7 +280,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should go to the opponent move played on the board without saving it', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id, '1.e4');
 
@@ -282,7 +292,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should save a promotion to the chosen piece', async () => {
-      const api = await inProcessApi();
+      const api = await inProcessApi({ endpoints: ENDPOINTS });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id, PROMOTION_LINE);
 
@@ -297,7 +307,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should save nothing if the promotion is cancelled', async () => {
-      const api = await inProcessApi();
+      const api = await inProcessApi({ endpoints: ENDPOINTS });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id, PROMOTION_LINE);
 
@@ -313,7 +323,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should tell the user if a move could not be saved', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       api.failRoute('POST', MOVES, 500, { error: 'Disk full' });
       const view = renderBuilder(white.id);
@@ -324,7 +334,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should continue down a saved line', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3 Nc6 3.Bc4');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -337,7 +347,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should go to the biggest gap', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       const view = renderBuilder(white.id);
@@ -350,7 +360,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should open autofill for the current gap', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 
@@ -362,7 +372,7 @@ describe('BuilderScreen', () => {
 
   describe('replacing a saved move', () => {
     it('should replace the saved move and everything after it', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3 Nc6 3.Bc4');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -385,7 +395,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should keep both moves when adding an alternative', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -400,7 +410,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should change nothing if replacing is cancelled', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -416,7 +426,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should keep the old move if saving the new one fails', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       api.failRoute('POST', MOVES, 500, { error: 'Disk full' });
@@ -433,7 +443,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should tell the user if the old move could not be removed', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       api.failRoute('DELETE', MOVES, 500, { error: 'Locked' });
@@ -448,7 +458,7 @@ describe('BuilderScreen', () => {
 
   describe('saved moves', () => {
     it('should remove a saved move and restore it on undo', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -463,7 +473,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should say how many later moves were removed with a saved move', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3 Nc6 3.Bc4');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -474,7 +484,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should tell the user if a move could not be removed', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       api.failRoute('DELETE', MOVES, 500, { error: 'Locked' });
@@ -487,7 +497,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should disable and enable a saved move', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -504,7 +514,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should tell the user if a move could not be disabled', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       api.failRoute('PATCH', MOVES, 500, { error: 'Locked' });
@@ -517,7 +527,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should save, edit and remove a note on a saved move', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -541,7 +551,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should discard a note draft on Escape without leaving the builder', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -559,7 +569,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should tell the user if a note could not be saved', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3');
       api.failRoute('PUT', '/api/repertoires/:id/notes', 500);
@@ -576,7 +586,7 @@ describe('BuilderScreen', () => {
 
   describe('navigation', () => {
     it('should step back and forward along the line with the keyboard and buttons', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id, '1.e4 e5 2.Nf3');
 
@@ -597,7 +607,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should not step back from the initial position', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       renderBuilder(white.id);
 
@@ -611,7 +621,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should step forward into the saved move', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       await api.seed.line(white.id, '1.e4 e5 2.Nf3 Nc6 3.Bc4');
       const view = renderBuilder(white.id, '1.e4 e5');
@@ -623,7 +633,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should go back to the repertoire on Escape', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 
@@ -637,7 +647,7 @@ describe('BuilderScreen', () => {
 
   describe('tools', () => {
     it('should show popularity instead of stats and remember the choice', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 
@@ -653,7 +663,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should list the typical plans of the position', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 
@@ -668,7 +678,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should say when there are no typical plans', async () => {
-      const api = await inProcessApi();
+      const api = await inProcessApi({ endpoints: ENDPOINTS });
       const white = await api.seed.repertoire('white');
       api.overrideRoute('GET', '/api/positions/plans', () => Response.json({ plans: [], pending: false }));
       const view = renderBuilder(white.id);
@@ -679,7 +689,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should hide the evaluation bar when the engine is turned off', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 
@@ -689,7 +699,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should open the model games of the position', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 
@@ -699,7 +709,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should link to the lichess analysis of the position', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       renderBuilder(white.id, '1.e4');
 
@@ -709,7 +719,7 @@ describe('BuilderScreen', () => {
     });
 
     it('should prefetch the position after a hovered candidate', async () => {
-      const api = await inProcessApi({ recorded: true });
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
       const white = await api.seed.repertoire('white');
       const view = renderBuilder(white.id);
 

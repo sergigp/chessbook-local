@@ -4,9 +4,11 @@ import { inProcessApi } from '../../test-support/in-process-api';
 import { renderScreen } from '../../test-support/render';
 import { AutofillDialog } from './autofill-dialog';
 
+const ENDPOINTS = ['POST /api/repertoires/:id/autofill'];
+
 describe('AutofillDialog', () => {
   it('should autofill a gap without saving the line to it as manual moves', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     // the real autofill needs explorer data for a real gap; this test is about what the dialog sends
     api.overrideRoute('POST', '/api/repertoires/:id/autofill', () =>
       Response.json({ added: 3, removed: 0, remaining: false }),

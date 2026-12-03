@@ -8,12 +8,24 @@ import { inProcessApi, parseMoves, type InProcessApi } from '../test-support/in-
 import { renderScreen } from '../test-support/render';
 import { RepertoireScreen } from './repertoire-screen';
 
+const ENDPOINTS = [
+  'DELETE /api/repertoires/:id',
+  'DELETE /api/repertoires/:id/autofill',
+  'GET /api/practice/overview',
+  'GET /api/repertoires/:id/gaps',
+  'GET /api/repertoires/:id/overview',
+  'GET /api/settings',
+  'PATCH /api/repertoires/:id',
+  'POST /api/games/import-repertoire',
+  'POST /api/repertoires/:id/trim',
+];
+
 const OVERVIEW = '/repertoires/:id';
 const SETTINGS = '/repertoires/:id/settings';
 
 describe('RepertoireScreen', () => {
   it('should show an empty repertoire with a way to start building', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const black = await api.seed.repertoire('black', 'Caro-Kann');
     renderScreen(<RepertoireScreen />, { route: routes.repertoire(black.id), path: OVERVIEW });
 
@@ -42,7 +54,7 @@ describe('RepertoireScreen', () => {
         [epdAfter('e4 e5 Nf3')]: explorerPosition({}),
       },
     });
-    const api = await inProcessApi({ explorer });
+    const api = await inProcessApi({ endpoints: ENDPOINTS, explorer });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoire(white.id), path: OVERVIEW });
@@ -73,7 +85,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should show a load error instead of no gaps when the gaps cannot be loaded', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.line(white.id, '1.e4');
     api.failRoute('GET', '/api/repertoires/:id/gaps', 500, { error: 'database is locked' });
@@ -85,7 +97,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should send the user home from a repertoire that does not exist', async () => {
-    await inProcessApi();
+    await inProcessApi({ endpoints: ENDPOINTS });
     const view = renderScreen(<RepertoireScreen />, {
       route: routes.repertoire('missing'),
       path: OVERVIEW,
@@ -101,7 +113,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should open the other sections from the tabs', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<RepertoireScreen />, {
       route: routes.repertoire(white.id),
@@ -128,7 +140,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should switch between the overview and settings tabs with the arrow keys', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<RepertoireScreen />, {
       route: routes.repertoireSettings(white.id),
@@ -148,7 +160,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should show the repertoire in the breadcrumb of its settings', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS, shell: true });
 
@@ -165,7 +177,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should rename the repertoire', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
     const name = await screen.findByRole('textbox', { name: 'Name' });
@@ -182,7 +194,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should fail to rename to an empty name', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
     const name = await screen.findByRole('textbox', { name: 'Name' });
@@ -197,7 +209,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should show the error if renaming fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     api.failRoute('PATCH', '/api/repertoires/:id', 500, { error: 'database is locked' });
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
@@ -209,7 +221,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should override the coverage depth and go back to the global setting', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ coverageThreshold: 1 / 300 });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
@@ -237,7 +249,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should link to the import screen and the PGN export', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
 
@@ -250,7 +262,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should build the repertoire from my synced games', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ lichessUsername: 'me' });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
@@ -264,7 +276,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should report the moves built from my games', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     api.overrideRoute('POST', '/api/games/import-repertoire', () => Response.json({ added: 4, removed: 0 }));
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
@@ -275,7 +287,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should show the error if building from my games fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     api.failRoute('POST', '/api/games/import-repertoire', 500, { error: 'database is locked' });
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
@@ -286,7 +298,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should not offer to remove autofilled moves when there are none', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
 
@@ -301,7 +313,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should remove autofilled moves after confirming', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     withAutofilledCount(api, 3);
     api.overrideRoute('DELETE', '/api/repertoires/:id/autofill', () => Response.json({ added: 0, removed: 3 }));
@@ -320,7 +332,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should tell the user when there is nothing to trim', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
 
@@ -334,7 +346,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should trim the moves a dry run found after confirming', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     api.overrideRoute('POST', '/api/repertoires/:id/trim', () => Response.json({ added: 0, removed: 5 }));
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
@@ -351,7 +363,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should show the error if trimming fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     api.failRoute('POST', '/api/repertoires/:id/trim', 500, { error: 'explorer unavailable' });
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
@@ -362,7 +374,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should delete the repertoire after confirming and go home', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.repertoire('black', 'Caro-Kann');
     const view = renderScreen(<RepertoireScreen />, {
@@ -383,7 +395,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should keep the repertoire when the delete is cancelled', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });
 
@@ -397,7 +409,7 @@ describe('RepertoireScreen', () => {
   });
 
   it('should show the error if the delete fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     api.failRoute('DELETE', '/api/repertoires/:id', 500);
     const view = renderScreen(<RepertoireScreen />, { route: routes.repertoireSettings(white.id), path: SETTINGS });

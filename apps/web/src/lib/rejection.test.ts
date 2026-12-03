@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { REJECTION_MS, runRejection } from './rejection';
 
 describe('runRejection', () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
 
   it('should show the move at once and take it back after 500 ms', () => {
     const events: string[] = [];

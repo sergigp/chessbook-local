@@ -7,9 +7,11 @@ import { inProcessApi } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
 import { SettingsScreen } from './settings-screen';
 
+const ENDPOINTS = ['GET /api/games/ratings', 'GET /api/settings', 'PATCH /api/settings', 'POST /api/practice/reset'];
+
 describe('SettingsScreen', () => {
   it('should show the saved settings', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, dailyGoal: 25, sound: false, lichessUsername: 'magnus' });
 
     renderScreen(<SettingsScreen />, { route: routes.settings() });
@@ -31,7 +33,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should save each changed setting and keep it after a reload', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
     await screen.findByDisplayValue('1500');
@@ -82,7 +84,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should save the rating when the slider is released', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     renderScreen(<SettingsScreen />, { route: routes.settings() });
     const slider = await screen.findByRole('slider', { name: 'Rating' });
@@ -99,7 +101,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should clear a username when its field is emptied', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'magnus' });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
     const field = await screen.findByDisplayValue('magnus');
@@ -115,7 +117,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should fail to save an invalid username', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
     const field = await screen.findByRole('textbox', { name: 'Lichess username' });
@@ -131,7 +133,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should discard a username draft on Escape', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'hikaru' });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
     const field = await screen.findByDisplayValue('hikaru');
@@ -145,7 +147,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should roll back a setting and show the error if saving fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     api.failRoute('PATCH', '/api/settings', 500, { error: 'disk full' });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
@@ -161,7 +163,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should not go below a daily goal of 1', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, dailyGoal: 1 });
     renderScreen(<SettingsScreen />, { route: routes.settings() });
 
@@ -172,6 +174,7 @@ describe('SettingsScreen', () => {
 
   it('should detect the rating from Chess.com and let the user pick another time control', async () => {
     const api = await inProcessApi({
+      endpoints: ENDPOINTS,
       gameSources: [
         fakeGameSource('lichess'),
         fakeGameSource('chesscom', [], { blitz: 1720, rapid: 1810, bullet: 3400 }),
@@ -201,7 +204,10 @@ describe('SettingsScreen', () => {
   });
 
   it('should tell the user when Chess.com has no ratings', async () => {
-    const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [], {})] });
+    const api = await inProcessApi({
+      endpoints: ENDPOINTS,
+      gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [], {})],
+    });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'hikaru' });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
 
@@ -212,7 +218,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should show the error if rating detection fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'hikaru' });
     api.failRoute('GET', '/api/games/ratings', 502, { error: 'Chess.com is down' });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
@@ -223,7 +229,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should not offer rating detection without a Chess.com username', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     renderScreen(<SettingsScreen />, { route: routes.settings() });
 
@@ -232,7 +238,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should reset all learning after confirming', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
 
@@ -248,7 +254,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should keep learning when the reset is cancelled', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
 
@@ -262,7 +268,7 @@ describe('SettingsScreen', () => {
   });
 
   it('should show the error if the reset fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     api.failRoute('POST', '/api/practice/reset', 500);
     const view = renderScreen(<SettingsScreen />, { route: routes.settings() });

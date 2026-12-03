@@ -5,9 +5,11 @@ import { inProcessApi, parseMoves } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
 import { BrowseScreen } from './browse-screen';
 
+const ENDPOINTS = ['GET /api/repertoires/:id/overview', 'GET /api/repertoires/:id/tree'];
+
 describe('BrowseScreen', () => {
   it('should show a load error instead of the empty state when the tree request fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     api.failRoute('GET', '/api/repertoires/:id/tree', 500, { error: 'database is locked' });
 
@@ -17,7 +19,7 @@ describe('BrowseScreen', () => {
     expect(screen.queryByText('Nothing saved yet')).toBeNull();
   });
   it('should invite to start building an empty repertoire', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     const view = renderScreen(<BrowseScreen />, {
       route: routes.browse(white.id),
@@ -31,7 +33,7 @@ describe('BrowseScreen', () => {
   });
 
   it('should show the saved lines as a tree whose moves open the builder', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     await api.seed.line(white.id, '1.e4 c5 2.Nc3');
@@ -61,7 +63,7 @@ describe('BrowseScreen', () => {
   });
 
   it('should collapse and expand a fork', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     await api.seed.line(white.id, '1.e4 c5 2.Nc3');
@@ -75,7 +77,7 @@ describe('BrowseScreen', () => {
   });
 
   it('should filter the tree to the due moves', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: '/repertoires/:id/browse' });
@@ -97,7 +99,7 @@ describe('BrowseScreen', () => {
   });
 
   it('should load the tree again after a failure', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4');
     api.failRoute('GET', '/api/repertoires/:id/tree', 500, { error: 'database is locked' }, { times: 1 });

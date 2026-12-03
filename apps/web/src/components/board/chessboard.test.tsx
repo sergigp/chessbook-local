@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Chessboard } from './chessboard';
 import { REJECTION_MS } from '../../lib/rejection';
 
@@ -14,7 +14,6 @@ function whitePawnSquares(container: HTMLElement): string[] {
 
 describe('Chessboard', () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
 
   it('should follow later positions if the rejected move is cleared before it is taken back', () => {
     const ended: string[] = [];

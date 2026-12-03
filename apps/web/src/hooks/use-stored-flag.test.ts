@@ -1,11 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useStoredFlag } from './use-stored-flag';
 
 describe('useStoredFlag', () => {
-  beforeEach(() => localStorage.clear());
-  afterEach(() => vi.restoreAllMocks());
-
   it('should start from the initial value when nothing is stored', () => {
     const { result } = renderHook(() => useStoredFlag('builder.engine', true));
 

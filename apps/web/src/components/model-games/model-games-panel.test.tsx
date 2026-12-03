@@ -6,6 +6,8 @@ import { inProcessApi, parseMoves } from '../../test-support/in-process-api';
 import { renderScreen } from '../../test-support/render';
 import { ModelGamesPanel } from './model-games-panel';
 
+const ENDPOINTS = ['GET /api/positions/model-games', 'GET /api/positions/model-games/:id', 'GET /api/settings'];
+
 const LINE = parseMoves('1.e4 e5');
 
 const CARLSEN_GAME = [
@@ -21,7 +23,7 @@ const CARLSEN_GAME = [
 
 describe('ModelGamesPanel', () => {
   it('should list the master games that reached the position', async () => {
-    await inProcessApi({ explorer: mastersExplorer() });
+    await inProcessApi({ endpoints: ENDPOINTS, explorer: mastersExplorer() });
 
     renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
 
@@ -34,7 +36,7 @@ describe('ModelGamesPanel', () => {
   });
 
   it('should open a game at the position and step through it', async () => {
-    await inProcessApi({ explorer: mastersExplorer() });
+    await inProcessApi({ endpoints: ENDPOINTS, explorer: mastersExplorer() });
     const view = renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
 
     await view.user.click(await screen.findByText('Carlsen, Magnus'));
@@ -75,7 +77,7 @@ describe('ModelGamesPanel', () => {
   });
 
   it('should move through the game with the arrow keys', async () => {
-    await inProcessApi({ explorer: mastersExplorer() });
+    await inProcessApi({ endpoints: ENDPOINTS, explorer: mastersExplorer() });
     const view = renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
     await view.user.click(await screen.findByText('Carlsen, Magnus'));
     await screen.findByRole('list', { name: 'Moves' });
@@ -100,7 +102,7 @@ describe('ModelGamesPanel', () => {
   });
 
   it('should play a game through on its own', async () => {
-    await inProcessApi({ explorer: mastersExplorer() });
+    await inProcessApi({ endpoints: ENDPOINTS, explorer: mastersExplorer() });
     const view = renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
     await view.user.click(await screen.findByText('Carlsen, Magnus'));
     const play = await screen.findByRole('button', { name: 'Play through' });
@@ -119,7 +121,7 @@ describe('ModelGamesPanel', () => {
   });
 
   it('should go back to the list of games', async () => {
-    await inProcessApi({ explorer: mastersExplorer() });
+    await inProcessApi({ endpoints: ENDPOINTS, explorer: mastersExplorer() });
     const view = renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
 
     await view.user.click(await screen.findByText('Anand, V'));
@@ -129,7 +131,7 @@ describe('ModelGamesPanel', () => {
   });
 
   it('should say when a game cannot be loaded', async () => {
-    await inProcessApi({ explorer: mastersExplorer() });
+    await inProcessApi({ endpoints: ENDPOINTS, explorer: mastersExplorer() });
     const view = renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
 
     await view.user.click(await screen.findByText('Anand, V'));
@@ -139,7 +141,7 @@ describe('ModelGamesPanel', () => {
   });
 
   it('should say when masters never reached the position', async () => {
-    await inProcessApi();
+    await inProcessApi({ endpoints: ENDPOINTS });
 
     renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
 
@@ -147,7 +149,7 @@ describe('ModelGamesPanel', () => {
   });
 
   it('should show the error if the games cannot be listed', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     api.failRoute('GET', '/api/positions/model-games', 503, { error: 'Lichess explorer is down' });
 
     renderScreen(<ModelGamesPanel line={LINE} onClose={() => undefined} />);
@@ -157,7 +159,7 @@ describe('ModelGamesPanel', () => {
   });
 
   it('should close from its own close button unless it is inside a dialog', async () => {
-    await inProcessApi();
+    await inProcessApi({ endpoints: ENDPOINTS });
     const closed: string[] = [];
     const view = renderScreen(
       <>

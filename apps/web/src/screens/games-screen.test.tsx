@@ -8,9 +8,17 @@ import { inProcessApi, parseMoves } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
 import { GamesScreen } from './games-screen';
 
+const ENDPOINTS = [
+  'GET /api/games/performance',
+  'GET /api/games/review',
+  'GET /api/positions/model-games',
+  'GET /api/settings',
+  'POST /api/games/sync',
+];
+
 describe('GamesScreen', () => {
   it('should ask to connect an account when no username is set', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<GamesScreen />, { route: routes.games(), routes: { '/settings': <p>Settings</p> } });
 
@@ -22,7 +30,10 @@ describe('GamesScreen', () => {
 
   it('should sync my games and list the ones where I left my repertoire', async () => {
     const game = playedGame('chesscom', 'g1', ['e4', 'e5', 'Bc4', 'Nc6'], { black: 'rival', blackRating: 1650 });
-    const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])] });
+    const api = await inProcessApi({
+      endpoints: ENDPOINTS,
+      gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])],
+    });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
@@ -62,6 +73,7 @@ describe('GamesScreen', () => {
       result: '0-1',
     });
     const api = await inProcessApi({
+      endpoints: ENDPOINTS,
       gameSources: [fakeGameSource('lichess', [older, newer]), fakeGameSource('chesscom')],
     });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
@@ -91,7 +103,10 @@ describe('GamesScreen', () => {
 
   it('should open practice from a mistake', async () => {
     const game = playedGame('chesscom', 'g1', ['e4', 'e5', 'Bc4']);
-    const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])] });
+    const api = await inProcessApi({
+      endpoints: ENDPOINTS,
+      gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])],
+    });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
@@ -110,6 +125,7 @@ describe('GamesScreen', () => {
     });
     const game = playedGame('chesscom', 'g1', ['e4', 'c5', 'Nf3']);
     const api = await inProcessApi({
+      endpoints: ENDPOINTS,
       explorer,
       gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])],
     });
@@ -142,7 +158,10 @@ describe('GamesScreen', () => {
       playedGame('chesscom', 'g3', ['e4', 'e5', 'Nf3'], { playedAt: gameDay(3), result: '1/2-1/2' }),
       playedGame('chesscom', 'g4', ['e4', 'e5', 'Nf3'], { playedAt: gameDay(4), result: '1-0' }),
     ];
-    const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', games)] });
+    const api = await inProcessApi({
+      endpoints: ENDPOINTS,
+      gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', games)],
+    });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
@@ -169,7 +188,7 @@ describe('GamesScreen', () => {
   });
 
   it('should show empty gaps and performance tabs before any game is synced', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
 
@@ -186,7 +205,7 @@ describe('GamesScreen', () => {
   });
 
   it('should sync from the empty mistakes list', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
 
@@ -198,7 +217,10 @@ describe('GamesScreen', () => {
   });
 
   it('should report the sources that failed during a sync', async () => {
-    const api = await inProcessApi({ gameSources: [failingGameSource('lichess'), fakeGameSource('chesscom')] });
+    const api = await inProcessApi({
+      endpoints: ENDPOINTS,
+      gameSources: [failingGameSource('lichess'), fakeGameSource('chesscom')],
+    });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
 
@@ -208,7 +230,7 @@ describe('GamesScreen', () => {
   });
 
   it('should show the error if the sync fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     api.failRoute('POST', '/api/games/sync', 500, { error: 'database is locked' });
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
@@ -219,7 +241,7 @@ describe('GamesScreen', () => {
   });
 
   it('should offer to open settings when the server has no username to sync', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     api.failRoute('POST', '/api/games/sync', 422, { error: 'Configure a Lichess or Chess.com username first' });
     const view = renderScreen(<GamesScreen />, { route: routes.games(), routes: { '/settings': <p>Settings</p> } });
@@ -232,7 +254,7 @@ describe('GamesScreen', () => {
   });
 
   it('should show a load error instead of an empty list when the review cannot be loaded', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     api.failRoute('GET', '/api/games/review', 500, { error: 'database is locked' });
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
@@ -256,7 +278,7 @@ describe('GamesScreen', () => {
   });
 
   it('should show a load error instead of an empty list when the performance cannot be loaded', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'me' });
     api.failRoute('GET', '/api/games/performance', 500, { error: 'database is locked' });
     const view = renderScreen(<GamesScreen />, { route: routes.games() });
@@ -269,7 +291,10 @@ describe('GamesScreen', () => {
 
   it('should open the model games of the selected line', async () => {
     const game = playedGame('chesscom', 'g1', ['e4', 'e5', 'Bc4']);
-    const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])] });
+    const api = await inProcessApi({
+      endpoints: ENDPOINTS,
+      gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])],
+    });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');

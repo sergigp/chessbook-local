@@ -7,9 +7,17 @@ import { inProcessApi } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
 import { HomeScreen } from './home-screen';
 
+const ENDPOINTS = [
+  'GET /api/games/review',
+  'GET /api/practice/overview',
+  'GET /api/repertoires',
+  'GET /api/settings',
+  'POST /api/repertoires',
+];
+
 describe('HomeScreen', () => {
   it('should list the repertoires with their saved moves', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.repertoire('black', 'Sicilian');
@@ -26,7 +34,7 @@ describe('HomeScreen', () => {
   });
 
   it('should create a repertoire and open it in the builder', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<HomeScreen />, { routes: { '/repertoires/:id/build': <p>Builder</p> } });
 
@@ -42,14 +50,14 @@ describe('HomeScreen', () => {
   });
 
   it('should send first-time users to onboarding', async () => {
-    await inProcessApi();
+    await inProcessApi({ endpoints: ENDPOINTS });
     const view = renderScreen(<HomeScreen />, { routes: { '/onboarding': <p>Onboarding</p> } });
 
     expect(await screen.findByText('Onboarding')).toBeDefined();
     expect(view.location().pathname).toBe(routes.onboarding());
   });
   it('should invite a user without moves to build their first lines', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
 
     renderScreen(<HomeScreen />);
@@ -68,7 +76,7 @@ describe('HomeScreen', () => {
   });
 
   it('should show the moves due today with a link to practise them', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, dailyGoal: 20 });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3 Nc6 3.Bc4');
@@ -88,7 +96,7 @@ describe('HomeScreen', () => {
   });
 
   it('should show a reached goal, the streak and the next review when all is caught up', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.line(white.id, '1.e4');
@@ -117,7 +125,10 @@ describe('HomeScreen', () => {
 
   it('should count the games where I left my repertoire', async () => {
     const game = playedGame('chesscom', 'g1', ['e4', 'e5', 'Bc4'], { playedAt: gameDay(20) });
-    const api = await inProcessApi({ gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])] });
+    const api = await inProcessApi({
+      endpoints: ENDPOINTS,
+      gameSources: [fakeGameSource('lichess'), fakeGameSource('chesscom', [game])],
+    });
     await api.seed.settings({ onboarded: true, chesscomUsername: 'me' });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
@@ -134,7 +145,7 @@ describe('HomeScreen', () => {
   });
 
   it('should say when synced games have no mistakes', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
 
     renderScreen(<HomeScreen />);
@@ -143,7 +154,7 @@ describe('HomeScreen', () => {
   });
 
   it('should invite to sync when the mistakes cannot be loaded', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     api.failRoute('GET', '/api/games/review', 500);
 
@@ -156,7 +167,7 @@ describe('HomeScreen', () => {
   });
 
   it('should create a black repertoire by pressing Enter', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<HomeScreen />, { routes: { '/repertoires/:id/build': <p>Builder</p> } });
 
@@ -171,7 +182,7 @@ describe('HomeScreen', () => {
   });
 
   it('should not create a repertoire without a name', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<HomeScreen />);
 
@@ -185,7 +196,7 @@ describe('HomeScreen', () => {
   });
 
   it('should close the add dialog without creating anything', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const view = renderScreen(<HomeScreen />);
 
@@ -207,7 +218,7 @@ describe('HomeScreen', () => {
   });
 
   it('should show the error and keep the dialog open if creating fails', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     api.failRoute('POST', '/api/repertoires', 500, { error: 'database is locked' });
     const view = renderScreen(<HomeScreen />);
@@ -221,7 +232,7 @@ describe('HomeScreen', () => {
   });
 
   it('should show the coverage of each started repertoire', async () => {
-    const api = await inProcessApi();
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.line(white.id, '1.e4');
