@@ -396,7 +396,10 @@ describe('positions routes', () => {
 
     const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=e2e4,castle`);
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid line' },
+    });
   });
 
   it('should return a cached evaluation', async () => {
@@ -510,7 +513,10 @@ describe('positions routes', () => {
 
     const response = await app.request('/evaluation', jsonPost({ epd: START_EPD, cp: 60, mate: 2, depth: 12 }));
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Exactly one of cp or mate' },
+    });
   });
 
   it('should fail to record an evaluation of an illegal position', async () => {
@@ -642,7 +648,10 @@ describe('positions routes', () => {
 
     const response = await app.request('/plans?line=e2e4');
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid option: expected one of "white"|"black"' },
+    });
   });
 
   it('should list model games through the position', async () => {

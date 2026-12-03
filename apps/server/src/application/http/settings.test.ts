@@ -66,7 +66,10 @@ describe('settings routes', () => {
 
     const response = await app.request('/', jsonPatch({ rating: 9000 }));
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Too big: expected number to be <=3200' },
+    });
   });
 });
 

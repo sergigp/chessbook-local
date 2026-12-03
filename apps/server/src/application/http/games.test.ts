@@ -494,7 +494,10 @@ describe('games routes', () => {
 
     const response = await app.request('/review?kind=blunder');
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid option: expected one of "mistake"|"gap"' },
+    });
   });
 
   it('should report performance by the deepest shared repertoire position', async () => {
@@ -590,7 +593,10 @@ describe('games routes', () => {
 
     const response = await app.request('/ratings?source=fics');
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid option: expected one of "lichess"|"chesscom"' },
+    });
   });
 
   it('should import a repertoire from my most played moves', async () => {
@@ -708,7 +714,10 @@ describe('games routes', () => {
 
     const response = await app.request('/import-repertoire', postJson({ repertoireId: 'x', minGames: 0 }));
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Too small: expected number to be >=1' },
+    });
   });
 });
 

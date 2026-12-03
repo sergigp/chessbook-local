@@ -1,4 +1,4 @@
-import { zValidator } from '@hono/zod-validator';
+import { validator } from './validator';
 import { matchError } from 'better-result';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -21,7 +21,7 @@ export interface ImportsRouterDeps {
 
 export function importsRouter(deps: ImportsRouterDeps) {
   return new Hono()
-    .post('/:id/import', zValidator('param', RepertoireParams), zValidator('json', ImportRequest), async (c) => {
+    .post('/:id/import', validator('param', RepertoireParams), validator('json', ImportRequest), async (c) => {
       const { id } = c.req.valid('param');
       const body = c.req.valid('json');
       const result =
@@ -35,7 +35,7 @@ export function importsRouter(deps: ImportsRouterDeps) {
         StudyNotFound: (error) => c.json({ error: error.message }, 422),
       });
     })
-    .get('/:id/export', zValidator('param', RepertoireParams), async (c) => {
+    .get('/:id/export', validator('param', RepertoireParams), async (c) => {
       const result = await deps.exporter.exportPgn(c.req.valid('param').id);
       if (result.isErr()) return c.json({ error: result.error.message }, 404);
       const { name, pgn } = result.value;

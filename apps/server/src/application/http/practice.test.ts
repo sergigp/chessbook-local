@@ -32,6 +32,7 @@ import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-
 import { fixedClock, type Clock } from '../../infrastructure/shared/clock';
 import type { Database } from '../../infrastructure/shared/database';
 import { sequentialIds } from '../../infrastructure/shared/id-generator';
+import { openDatabaseUnmigrated } from '../../infrastructure/testing/unmigrated-database';
 import { testDatabase } from '../../infrastructure/shared/test-database';
 import { createSqliteTransactor } from '../../infrastructure/shared/transactor';
 import { fakeExplorerClient } from '../../infrastructure/testing/fake-explorer-client';
@@ -440,6 +441,17 @@ describe('practice routes', () => {
     expect(response).toEqual({ status: 404, body: { error: 'Repertoire nope not found' } });
   });
 
+  it('should fail to read a session with an invalid id', async () => {
+    const app = practiceApp(await openDatabaseUnmigrated());
+
+    const response = await app.request(`/sessions/${'x'.repeat(65)}`);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Too big: expected string to have <=64 characters' },
+    });
+  });
+
   it('should fail to answer with an invalid move', async () => {
     const app = practiceApp(await testDatabase());
 
@@ -449,7 +461,10 @@ describe('practice routes', () => {
       headers: { 'content-type': 'application/json' },
     });
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid UCI move' },
+    });
   });
 
   it('should report the practice overview', async () => {

@@ -1,4 +1,4 @@
-import { zValidator } from '@hono/zod-validator';
+import { validator } from './validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { GameSourceName } from '@chessbook/domain/games/game-source';
@@ -34,11 +34,11 @@ export function gamesRouter(deps: GamesRouterDeps) {
       if (result.isErr()) return c.json({ error: result.error.message }, 422);
       return c.json(result.value, 200);
     })
-    .get('/review', zValidator('query', ReviewQuery), async (c) =>
+    .get('/review', validator('query', ReviewQuery), async (c) =>
       c.json(await deps.reviewer.list(c.req.valid('query').kind), 200),
     )
     .get('/performance', async (c) => c.json(await deps.performance.report(), 200))
-    .get('/ratings', zValidator('query', RatingsQuery), async (c) => {
+    .get('/ratings', validator('query', RatingsQuery), async (c) => {
       const result = await deps.ratings.detect(c.req.valid('query').source);
       if (result.isOk()) return c.json(result.value, 200);
       const error = result.error;
@@ -53,7 +53,7 @@ export function gamesRouter(deps: GamesRouterDeps) {
         }
       }
     })
-    .post('/import-repertoire', zValidator('json', ImportRepertoireRequest), async (c) => {
+    .post('/import-repertoire', validator('json', ImportRepertoireRequest), async (c) => {
       const result = await deps.importer.import(c.req.valid('json'));
       if (result.isErr()) return c.json({ error: result.error.message }, 404);
       return c.json(result.value, 200);

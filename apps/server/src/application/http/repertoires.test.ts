@@ -102,7 +102,10 @@ describe('repertoire routes', () => {
 
     const response = await app.request('/', json('POST', { name: 'Gambits', side: 'green' }));
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid option: expected one of "white"|"black"' },
+    });
   });
 
   it('should update name and coverage threshold', async () => {
@@ -432,7 +435,10 @@ describe('repertoire routes', () => {
 
     const response = await app.request('/white-1/moves', json('POST', { line: ['castle'] }));
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid UCI move' },
+    });
   });
 
   it('should remove a move with the moves it made unreachable', async () => {
@@ -844,7 +850,10 @@ describe('repertoire routes', () => {
       json('POST', { weights: { effectiveness: 3, soundness: 3, learnability: 3 } }),
     );
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Assign exactly 6 points' },
+    });
   });
 
   it('should remove autofilled moves and the moves left unreachable', async () => {

@@ -16,6 +16,7 @@ import { createSqliteRepertoireMoveRepository } from '../../infrastructure/repos
 import { createSqliteRepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import { fixedClock } from '../../infrastructure/shared/clock';
 import { sequentialIds } from '../../infrastructure/shared/id-generator';
+import { openDatabaseUnmigrated } from '../../infrastructure/testing/unmigrated-database';
 import { testDatabase } from '../../infrastructure/shared/test-database';
 import { createSqliteTransactor } from '../../infrastructure/shared/transactor';
 import { fakeStudyClient } from '../../infrastructure/testing/fake-study-client';
@@ -379,12 +380,12 @@ describe('imports routes', () => {
   });
 
   it.each([
-    ['a study url of another site', { studyUrl: 'https://example.com/study/AbCd1234' }],
-    ['an empty pgn', { pgn: '' }],
-    ['both pgn and study url', { pgn: '1. e4 *', studyUrl: 'https://lichess.org/study/AbCd1234' }],
-    ['no source', {}],
-  ])('should fail to import with %s', async (_, body) => {
-    const db = await testDatabase();
+    ['a study url of another site', { studyUrl: 'https://example.com/study/AbCd1234' }, 'Invalid Lichess study URL'],
+    ['an empty pgn', { pgn: '' }, 'Too small: expected string to have >=1 characters'],
+    ['both pgn and study url', { pgn: '1. e4 *', studyUrl: 'https://lichess.org/study/AbCd1234' }, 'Invalid input'],
+    ['no source', {}, 'Invalid input'],
+  ])('should fail to import with %s', async (_, body, issue) => {
+    const db = await openDatabaseUnmigrated();
     const repertoires = createSqliteRepertoireRepository(db);
     const moves = createSqliteRepertoireMoveRepository(db);
     const notes = createSqliteNoteRepository(db);
@@ -399,7 +400,10 @@ describe('imports routes', () => {
 
     const response = await app.request('/rep-1/import', post(body));
 
-    expect(response.status).toEqual(400);
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: `Invalid request: ${issue}` },
+    });
   });
 
   it('should export a repertoire as pgn', async () => {

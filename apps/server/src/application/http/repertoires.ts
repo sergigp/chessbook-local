@@ -1,4 +1,4 @@
-import { zValidator } from '@hono/zod-validator';
+import { validator } from './validator';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { Epd } from '@chessbook/domain/chess/epd';
@@ -62,62 +62,62 @@ type RepertoireError = RepertoireNotFound | IllegalLine | MoveNotFound | GapNotF
 export function repertoiresRouter(deps: RepertoiresRouterDeps) {
   return new Hono()
     .get('/', async (c) => c.json(await deps.overviewer.summaries(), 200))
-    .post('/', zValidator('json', CreateRequest), async (c) => {
+    .post('/', validator('json', CreateRequest), async (c) => {
       const { name, side } = c.req.valid('json');
       return c.json(await deps.manager.create(name, side), 201);
     })
-    .patch('/:id', zValidator('param', IdParam), zValidator('json', UpdateRequest), async (c) => {
+    .patch('/:id', validator('param', IdParam), validator('json', UpdateRequest), async (c) => {
       const result = await deps.manager.update(c.req.valid('param').id, toRepertoirePatch(c.req.valid('json')));
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .delete('/:id', zValidator('param', IdParam), async (c) => {
+    .delete('/:id', validator('param', IdParam), async (c) => {
       const result = await deps.manager.delete(c.req.valid('param').id);
       return result.isErr() ? failure(c, result.error) : c.body(null, 204);
     })
-    .get('/:id/overview', zValidator('param', IdParam), async (c) => {
+    .get('/:id/overview', validator('param', IdParam), async (c) => {
       const result = await deps.overviewer.overview(c.req.valid('param').id);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .post('/:id/moves', zValidator('param', IdParam), zValidator('json', AddLineRequest), async (c) => {
+    .post('/:id/moves', validator('param', IdParam), validator('json', AddLineRequest), async (c) => {
       const result = await deps.moveEditor.addLine(c.req.valid('param').id, c.req.valid('json').line);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .delete('/:id/moves', zValidator('param', IdParam), zValidator('json', MoveRequest), async (c) => {
+    .delete('/:id/moves', validator('param', IdParam), validator('json', MoveRequest), async (c) => {
       const { epd, uci } = c.req.valid('json');
       const result = await deps.moveEditor.removeMove(c.req.valid('param').id, epd, uci);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .post('/:id/moves/restore', zValidator('param', IdParam), zValidator('json', RestoreRequest), async (c) => {
+    .post('/:id/moves/restore', validator('param', IdParam), validator('json', RestoreRequest), async (c) => {
       const result = await deps.moveEditor.restoreMove(c.req.valid('param').id, c.req.valid('json').token);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .patch('/:id/moves', zValidator('param', IdParam), zValidator('json', DisableRequest), async (c) => {
+    .patch('/:id/moves', validator('param', IdParam), validator('json', DisableRequest), async (c) => {
       const { epd, uci, disabled } = c.req.valid('json');
       const result = await deps.moveEditor.setDisabled(c.req.valid('param').id, epd, uci, disabled);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .put('/:id/notes', zValidator('param', IdParam), zValidator('json', NoteRequest), async (c) => {
+    .put('/:id/notes', validator('param', IdParam), validator('json', NoteRequest), async (c) => {
       const { epd, uci, text } = c.req.valid('json');
       const result = await deps.moveEditor.saveNote(c.req.valid('param').id, epd, uci, text);
       return result.isErr() ? failure(c, result.error) : c.body(null, 204);
     })
-    .get('/:id/gaps', zValidator('param', IdParam), zValidator('query', GapsQuery), async (c) => {
+    .get('/:id/gaps', validator('param', IdParam), validator('query', GapsQuery), async (c) => {
       const result = await deps.coverage.gaps(c.req.valid('param').id, c.req.valid('query').limit);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .post('/:id/autofill', zValidator('param', IdParam), zValidator('json', AutofillRequest), async (c) => {
+    .post('/:id/autofill', validator('param', IdParam), validator('json', AutofillRequest), async (c) => {
       const result = await deps.autofiller.autofill(c.req.valid('param').id, c.req.valid('json'));
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .delete('/:id/autofill', zValidator('param', IdParam), async (c) => {
+    .delete('/:id/autofill', validator('param', IdParam), async (c) => {
       const result = await deps.autofiller.removeAutofilled(c.req.valid('param').id);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .post('/:id/trim', zValidator('param', IdParam), zValidator('json', TrimRequest), async (c) => {
+    .post('/:id/trim', validator('param', IdParam), validator('json', TrimRequest), async (c) => {
       const result = await deps.trimmer.trim(c.req.valid('param').id, c.req.valid('json').dryRun);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     })
-    .get('/:id/tree', zValidator('param', IdParam), async (c) => {
+    .get('/:id/tree', validator('param', IdParam), async (c) => {
       const result = await deps.treeBuilder.tree(c.req.valid('param').id);
       return result.isErr() ? failure(c, result.error) : c.json(result.value, 200);
     });
