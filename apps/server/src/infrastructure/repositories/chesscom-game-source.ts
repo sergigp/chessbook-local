@@ -30,7 +30,15 @@ type ChesscomGame = z.infer<typeof ChesscomGame>;
 
 const ChesscomArchives = z.object({ archives: z.array(z.string()) });
 
-const ChesscomMonth = z.object({ games: z.array(ChesscomGame) });
+/** A month of games; a game in a shape this client does not read (e.g. an odd variant) is skipped, not fatal. */
+const ChesscomMonth = z.object({
+  games: z.array(z.unknown()).transform((games) =>
+    games.flatMap((game) => {
+      const parsed = ChesscomGame.safeParse(game);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  ),
+});
 
 const ChesscomRecord = z.object({ last: z.object({ rating: z.number().int().optional() }).optional() }).optional();
 

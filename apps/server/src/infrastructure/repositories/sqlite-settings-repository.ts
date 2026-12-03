@@ -2,7 +2,7 @@ import type { Settings } from '@chessbook/domain/settings/settings';
 import { StoredSettings } from '../../domain/settings/stored-settings';
 import type { Database } from '../shared/database';
 
-/** Run `save` in a transaction (see `Transactor`): it replaces every row. */
+/** Settings stored as one row per field; `save` replaces every row atomically. */
 export interface SettingsRepository {
   /** The stored fields; empty before the first save. */
   get(): Promise<StoredSettings>;
@@ -19,8 +19,12 @@ export function createSqliteSettingsRepository(db: Database): SettingsRepository
       const rows = Object.entries(settings)
         .filter(([, value]) => value !== undefined)
         .map(([key, value]) => ({ key, value_json: JSON.stringify(value) }));
-      await db.deleteFrom('settings').execute();
-      if (rows.length > 0) await db.insertInto('settings').values(rows).execute();
+      const replace = async (trx: Database) => {
+        await trx.deleteFrom('settings').execute();
+        if (rows.length > 0) await trx.insertInto('settings').values(rows).execute();
+      };
+      // Inside a Transactor scope the outer transaction already makes this atomic.
+      await (db.isTransaction ? replace(db) : db.transaction().execute(replace));
     },
   };
 }

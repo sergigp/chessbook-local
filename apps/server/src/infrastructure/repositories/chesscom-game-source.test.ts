@@ -120,6 +120,22 @@ describe('chess.com game source', () => {
     );
   });
 
+  it('should skip a game in a shape it does not read', async () => {
+    const { baseUrl } = await fakeChesscom((url, base) => {
+      if (url === '/pub/player/hero/games/archives') return { archives: [`${base}/archive/2026/11`] };
+      return { games: [{ url: 'https://www.chess.com/game/live/9', rules: 'bughouse' }, ...archive.games] };
+    });
+    const source = createChesscomGameSource({ baseUrl });
+
+    const games = await source.recentGames('hero', { max: 200 });
+
+    expect(games.map((game) => game.id)).toEqual([
+      'chesscom:100000000003',
+      'chesscom:100000000002',
+      'chesscom:100000000001',
+    ]);
+  });
+
   it('should skip a monthly archive that no longer exists', async () => {
     const { baseUrl } = await fakeChesscom((url, base) => {
       if (url === '/pub/player/hero/games/archives') {

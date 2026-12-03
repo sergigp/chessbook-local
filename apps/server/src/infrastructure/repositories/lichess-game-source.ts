@@ -102,12 +102,16 @@ export function createLichessGameSource(options: LichessGameSourceOptions = {}):
   };
 }
 
+/** One value per line; a line in a shape this client does not read is skipped, not fatal. */
 function parseNdjson<T>(text: string, schema: z.ZodType<T>): T[] {
   return text
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '')
-    .map((line) => schema.parse(JSON.parse(line)));
+    .flatMap((line) => {
+      const parsed = schema.safeParse(JSON.parse(line));
+      return parsed.success ? [parsed.data] : [];
+    });
 }
 
 function toImportedGame(game: LichessGame): ImportedGame | undefined {

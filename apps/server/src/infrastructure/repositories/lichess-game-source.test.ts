@@ -116,6 +116,16 @@ describe('lichess game source', () => {
     ]);
   });
 
+  it('should skip a game in a shape it does not read', async () => {
+    const body = [JSON.stringify({ id: 'odd00001', variant: 'standard' }), JSON.stringify(drawGame)].join('\n');
+    const { baseUrl } = await fakeLichess(() => ({ status: 200, body }));
+    const source = createLichessGameSource({ baseUrl });
+
+    const games = await source.recentGames('Me', { max: 100 });
+
+    expect(games.map((game) => game.id)).toEqual(['lichess:draw0001']);
+  });
+
   it('should skip aborted and never started games', async () => {
     const aborted = { ...drawGame, id: 'abort001', status: 'aborted', pgn: '1. e4 *\n' };
     const noStart = { ...drawGame, id: 'nostart1', status: 'noStart', pgn: '*\n' };

@@ -64,12 +64,15 @@ interface Fill {
   readonly budget: LookupBudget;
 }
 
-/** What a gap fill has saved so far. */
+/**
+ * What a gap fill has saved so far. `stored` and `answered` are owned by one fill and grow in place (copying them per
+ * saved move made filling a large repertoire quadratic); `added` is threaded through the steps.
+ */
 interface FillProgress {
   /** `epd|uci` of every stored move */
-  readonly stored: ReadonlySet<string>;
+  readonly stored: Set<string>;
   /** own-turn positions that already have an enabled move */
-  readonly answered: ReadonlySet<Epd>;
+  readonly answered: Set<Epd>;
   readonly added: number;
 }
 
@@ -210,7 +213,7 @@ async function fillGap(deps: Deps, fill: Fill, progress: FillProgress, gap: GapC
   const played = choice && playUci(gap.epd, choice.uci);
   if (!played) return progress;
   const saved = await save(deps, fill, progress, played);
-  const answered = { ...saved, answered: new Set([...saved.answered, gap.epd]) };
+  const answered = { ...saved, answered: saved.answered.add(gap.epd) };
   const position = await fill.budget.lookup(played.epdAfter, fill.band);
   if (!position) return answered;
   const needed = replyProbabilities(played.epdAfter, position).filter(
@@ -278,7 +281,7 @@ async function save(deps: Deps, fill: Fill, progress: FillProgress, played: Play
   if (progress.stored.has(key)) return progress;
   const id = RepertoireMoveId.parse(deps.ids.next());
   await deps.moves.insert([newRepertoireMove(id, fill.repertoire, played, 'autofill', deps.clock.now())]);
-  return { ...progress, stored: new Set([...progress.stored, key]), added: progress.added + 1 };
+  return { ...progress, stored: progress.stored.add(key), added: progress.added + 1 };
 }
 
 /**
