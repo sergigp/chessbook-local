@@ -88,6 +88,20 @@ describe('App', () => {
     expect(within(breadcrumb).getByText('Settings').getAttribute('aria-current')).toBe('page');
   });
 
+  it('should show the dark theme while settings load', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const release = api.delayRoute('GET', '/api/settings');
+
+    renderApp(routes.settings());
+
+    const toggle = await screen.findByRole('button', { name: 'Switch to light theme' });
+    expect({ theme: document.documentElement.dataset.theme, toggle: toggle.isConnected }).toEqual({
+      theme: 'dark',
+      toggle: true,
+    });
+    release();
+  });
+
   it('should show a not found page for an unknown repertoire section', async () => {
     await inProcessApi({ endpoints: ENDPOINTS });
 

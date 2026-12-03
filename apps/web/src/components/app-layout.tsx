@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
+import { applyTheme } from '../adapters/document-theme';
 import { setSoundEnabled } from '../adapters/sounds';
 import { BreadcrumbSlot } from './breadcrumb-slot';
 import { ThemeToggle } from './theme-toggle';
@@ -19,6 +20,7 @@ export function AppLayout() {
   const due = overview.data?.dueCount ?? 0;
 
   useEffect(() => setSoundEnabled(settings.sound), [settings.sound]);
+  useEffect(() => applyTheme(settings.theme), [settings.theme]);
 
   return (
     <div className={styles.shell}>

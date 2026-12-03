@@ -17,7 +17,7 @@
   Zod enum message, over an unmigrated database.
 - [x] `should fill a missing theme with the dark default` (`apps/server/src/domain/settings/stored-settings.test.ts`):
   settings stored before the change read as `dark`.
-- [ ] `should show the dark theme while settings load` (`apps/web/src/app.test.tsx`): `AppLayout` applies
+- [x] `should show the dark theme while settings load` (`apps/web/src/app.test.tsx`): `AppLayout` applies
   `settings.theme` through `applyTheme` (sets `data-theme` on `<html>`) and `ThemeToggle` is named after the other
   theme.
 - [ ] `should show the saved light theme` (`app.test.tsx`): a stored `light` theme is applied and the toggle reads
