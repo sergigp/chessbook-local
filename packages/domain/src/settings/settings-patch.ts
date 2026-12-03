@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import type { z } from 'zod';
 import { Settings } from './settings';
 import { Username } from './username';
 
