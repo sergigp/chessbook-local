@@ -16,6 +16,7 @@ import { createSqliteRepertoireRepository } from '../../infrastructure/repositor
 import { createSqliteSettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import { fixedClock } from '../../infrastructure/shared/clock';
 import { sequentialIds } from '../../infrastructure/shared/id-generator';
+import { createSqliteTransactor } from '../../infrastructure/shared/transactor';
 import { testDatabase } from '../../infrastructure/shared/test-database';
 import { fakeEvaluator } from '../../infrastructure/testing/fake-evaluator';
 import { fakeExplorerClient } from '../../infrastructure/testing/fake-explorer-client';
@@ -45,6 +46,7 @@ describe('autofiller', () => {
     const autofiller = createAutofiller({
       repertoires,
       moves,
+      transactor: createSqliteTransactor(db),
       coverage: coverageCalculator(db, explorer),
       explorer,
       evaluator,
@@ -81,6 +83,7 @@ describe('autofiller', () => {
     const autofiller = createAutofiller({
       repertoires,
       moves,
+      transactor: createSqliteTransactor(db),
       coverage: coverageCalculator(db, explorer),
       explorer,
       evaluator,
@@ -108,6 +111,7 @@ describe('autofiller', () => {
     const autofiller = createAutofiller({
       repertoires,
       moves,
+      transactor: createSqliteTransactor(db),
       coverage: coverageCalculator(db, explorer),
       explorer,
       evaluator: fakeEvaluator(),

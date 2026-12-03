@@ -35,10 +35,10 @@ export function createModelGameFinder(deps: ModelGameFinderDeps): ModelGameFinde
         return Result.ok((masters?.topGames ?? []).map(modelGameFromTopGame));
       }),
     find: async (id) => {
-      const pgn = await deps.budget.within(deps.explorer.masterGamePgn(id));
-      if (pgn === null) return Result.err(new ModelGameNotFound({ id, message: 'Model game not found' }));
-      if (pgn === undefined) return Result.err(new ModelGameUnavailable({ id, message: 'Model game is unavailable' }));
-      return Result.ok(modelGameFromPgn(id, pgn));
+      const answer = await deps.budget.within(deps.explorer.masterGamePgn(id));
+      if (!answer) return Result.err(new ModelGameUnavailable({ id, message: 'Model game is unavailable' }));
+      if (answer.kind === 'unknown') return Result.err(new ModelGameNotFound({ id, message: 'Model game not found' }));
+      return Result.ok(modelGameFromPgn(id, answer.pgn));
     },
   };
 }

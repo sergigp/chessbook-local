@@ -20,6 +20,7 @@ import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
 import { findRepertoire } from '../repertoire/repertoire-lookup';
+import { removeMoves } from '../repertoire/move-removal';
 import type { NoteText } from '@chessbook/domain/repertoire/note-text';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 
@@ -52,6 +53,7 @@ export function createMoveEditor(deps: {
   readonly transactor: Transactor;
   /** Snapshots of single removed moves for Undo. */
   readonly stash: RemovedMoveStash;
+  readonly undoTokens: IdGenerator;
   readonly ids: IdGenerator;
   readonly clock: Clock;
 }): MoveEditor {
@@ -72,7 +74,7 @@ export function createMoveEditor(deps: {
         const repertoire = yield* await findRepertoire(deps.repertoires, id);
         const move = yield* await findMove(repertoire, epd, uci);
         const { removed, snapshot } = await deps.transactor.run((scope) => removeWithOrphans(scope, repertoire, move));
-        const undoToken = snapshot && deps.stash.put(snapshot);
+        const undoToken = snapshot && stashForUndo(deps.stash, deps.undoTokens, snapshot);
         return Result.ok({ added: 0, removed, ...(undoToken ? { undoToken } : {}) });
       }),
     restoreMove: (id, token) =>
@@ -98,10 +100,17 @@ export function createMoveEditor(deps: {
       Result.gen(async function* () {
         const repertoire = yield* await findRepertoire(deps.repertoires, id);
         yield* await findMove(repertoire, epd, uci);
-        await deps.notes.save({ repertoireId: repertoire.id, epd, uci, text });
+        const note = { repertoireId: repertoire.id, epd, uci, text };
+        await (text.trim() === '' ? deps.notes.delete([note]) : deps.notes.save(note));
         return Result.ok(undefined);
       }),
   };
+}
+
+function stashForUndo(stash: RemovedMoveStash, tokens: IdGenerator, snapshot: RemovedMove): string {
+  const token = tokens.next();
+  stash.put(token, snapshot);
+  return token;
 }
 
 async function snapshotOf(scope: TransactionScope, move: RepertoireMove): Promise<RemovedMove> {
@@ -164,7 +173,7 @@ async function removeWithOrphans(
   const graph = buildRepertoireGraph(repertoire.side, await scope.moves.listByRepertoire(repertoire.id));
   const doomed = withOrphans(graph, new Set([move.id]));
   const snapshot = doomed.length === 1 ? await snapshotOf(scope, move) : undefined;
-  await scope.moves.delete(doomed.map((candidate) => candidate.id));
+  await removeMoves(scope, doomed);
   return { removed: doomed.length, snapshot };
 }
 

@@ -23,6 +23,8 @@ import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { AnalysedRepertoire, CoverageCalculator, ExplorerLookup } from './coverage-calculator';
 import { findRepertoire } from '../repertoire/repertoire-lookup';
+import { removeMoves } from '../repertoire/move-removal';
+import type { Transactor } from '../../infrastructure/shared/transactor';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 
 export interface AutofillRequest {
@@ -44,6 +46,8 @@ const MAX_GAPS_PER_REQUEST = 200;
 interface Deps {
   readonly repertoires: RepertoireRepository;
   readonly moves: RepertoireMoveRepository;
+  /** Removes moves together with their notes. */
+  readonly transactor: Transactor;
   readonly coverage: CoverageCalculator;
   readonly explorer: ExplorerClient;
   readonly evaluator: Evaluator;
@@ -116,7 +120,7 @@ export function createAutofiller(deps: Deps): Autofiller {
         const graph = buildRepertoireGraph(repertoire.side, await deps.moves.listByRepertoire(id));
         const autofilled = new Set(graph.moves.filter((move) => move.source === 'autofill').map((move) => move.id));
         const removed = withOrphans(graph, autofilled);
-        await deps.moves.delete(removed.map((move) => move.id));
+        await deps.transactor.run((scope) => removeMoves(scope, removed));
         return Result.ok({ added: 0, removed: removed.length });
       }),
   };

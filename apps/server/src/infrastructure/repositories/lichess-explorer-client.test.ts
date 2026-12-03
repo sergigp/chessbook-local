@@ -337,8 +337,8 @@ describe('lichess explorer client', () => {
     const cached = await client.masterGamePgn('zEaZZlau', { cacheOnly: true });
 
     expect({ pgn, cached, requests: server.requests.map((request) => request.url) }).toEqual({
-      pgn: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1',
-      cached: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1',
+      pgn: { kind: 'found', pgn: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1' },
+      cached: { kind: 'found', pgn: '[White "Nakamura, Hi"]\n\n1. e4 d6 0-1' },
       requests: ['/masters/pgn/zEaZZlau'],
     });
   });
@@ -347,7 +347,7 @@ describe('lichess explorer client', () => {
     const server = await start(() => ({ status: 404, body: 'not found' }));
     const client = await createClient(server.baseUrl);
 
-    expect(await client.masterGamePgn('unknown1')).toBeNull();
+    expect(await client.masterGamePgn('unknown1')).toEqual({ kind: 'unknown' });
   });
 
   it('should report a masters game pgn as unavailable when lichess fails', async () => {

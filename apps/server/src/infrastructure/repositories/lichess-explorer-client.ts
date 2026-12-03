@@ -8,6 +8,7 @@ import { systemClock, type Clock } from '../shared/clock';
 import type { Database } from '../shared/database';
 import { bearer, rateLimitedGet, type Fetch } from '../shared/rate-limited-fetch';
 import type { RateLimiter } from '../shared/rate-limiter';
+import type { MasterGamePgn } from '../../domain/explorer/master-game-pgn';
 
 export interface ExplorerRequest {
   readonly source: 'lichess' | 'masters';
@@ -29,11 +30,8 @@ export interface ExplorerLookupOptions {
 export interface ExplorerClient {
   lichess(epd: Epd, band: RatingBand, options?: ExplorerLookupOptions): Promise<ExplorerPosition | undefined>;
   masters(epd: Epd, options?: ExplorerLookupOptions): Promise<ExplorerPosition | undefined>;
-  /**
-   * PGN of a masters game (cached forever); null when Lichess does not know the game, undefined when unavailable
-   * (offline, error status, cache-only miss).
-   */
-  masterGamePgn(id: string, options?: ExplorerLookupOptions): Promise<string | null | undefined>;
+  /** PGN of a masters game (cached forever); undefined when unavailable (offline, error status, cache-only miss). */
+  masterGamePgn(id: string, options?: ExplorerLookupOptions): Promise<MasterGamePgn | undefined>;
   /** Enqueue background fetches (deduplicated, skipped when cached or recently failed). Returns immediately. */
   prefetch(requests: readonly ExplorerRequest[]): void;
   /** A fetch for this request is queued or in flight. */
@@ -180,7 +178,8 @@ export function createLichessExplorerClient(deps: LichessExplorerClientDeps): Ex
     masters: (epd, options) => position(positionResource({ source: 'masters', epd }), epd, options),
     masterGamePgn: async (id, options) => {
       const raw = await load({ source: 'masters-pgn', key: id, band: '', path: `/masters/pgn/${id}` }, options);
-      return typeof raw === 'string' || raw === null ? raw : undefined;
+      if (raw === null) return { kind: 'unknown' };
+      return typeof raw === 'string' ? { kind: 'found', pgn: raw } : undefined;
     },
     prefetch: (requests) => {
       requests.map(positionResource).forEach((resource) => {
