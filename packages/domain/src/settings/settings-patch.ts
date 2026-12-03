@@ -7,4 +7,5 @@ export const SettingsPatch = Settings.partial().extend({
   lichessUsername: Username.nullable().optional(),
   chesscomUsername: Username.nullable().optional(),
 });
-export type SettingsPatch = z.infer<typeof SettingsPatch>;
+/** What a client sends (plain strings and numbers); the server works with the parsed `z.infer` output. */
+export type SettingsPatch = z.input<typeof SettingsPatch>;

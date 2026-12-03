@@ -1,3 +1,4 @@
+import type { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { epdAfterLine, toStandardUci } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
@@ -17,10 +18,10 @@ export type RandomSource = () => number;
 
 /** Side effects of an answer the service must persist. */
 export type PracticeEffect =
-  | { readonly kind: 'mistake'; readonly moveId: string }
+  | { readonly kind: 'mistake'; readonly moveId: RepertoireMoveId }
   | {
       readonly kind: 'review';
-      readonly moveId: string;
+      readonly moveId: RepertoireMoveId;
       readonly grade: SrsGrade;
       readonly outcome: Exclude<ReviewOutcome, 'wrong'>;
       /** first grading of this card in the session (counts toward the daily goal) */
@@ -341,7 +342,7 @@ function promptAt(
   state: PracticeState,
   graph: PracticeGraph,
   line: readonly Uci[],
-  moveId: string,
+  moveId: RepertoireMoveId,
   plan: readonly Uci[],
 ): PracticeState {
   return {
@@ -367,6 +368,6 @@ function compareScores(a: readonly number[], b: readonly number[]): number {
   return index === -1 ? 0 : (a[index] ?? 0) - (b[index] ?? 0);
 }
 
-function union(ids: readonly string[], id: string): string[] {
+function union<Id extends string>(ids: readonly Id[], id: Id): Id[] {
   return ids.includes(id) ? [...ids] : [...ids, id];
 }

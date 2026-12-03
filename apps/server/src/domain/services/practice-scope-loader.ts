@@ -1,4 +1,3 @@
-import type { Epd } from '@chessbook/domain/chess/epd';
 import { totalGames } from '@chessbook/domain/explorer/results';
 import { RepertoireNotFound } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
@@ -79,7 +78,7 @@ async function probabilities(
   return new Map(
     entries.flatMap(([epd, position]) => {
       const shares = position && moveShares(position);
-      return shares ? [[epd as Epd, shares]] : [];
+      return shares ? [[epd, shares] as const] : [];
     }),
   );
 }

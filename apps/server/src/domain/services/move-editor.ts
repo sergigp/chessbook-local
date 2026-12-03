@@ -20,6 +20,8 @@ import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
 import { findRepertoire } from './repertoire-finder';
+import type { NoteText } from '@chessbook/domain/repertoire/note-text';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 
 export type AddLineError = RepertoireNotFound | IllegalLine;
 export type EditMoveError = RepertoireNotFound | MoveNotFound;
@@ -37,7 +39,7 @@ export interface MoveEditor {
   restoreMove(id: RepertoireId, token: string): Promise<Result<RepertoireDelta, RestoreMoveError>>;
   setDisabled(id: RepertoireId, epd: Epd, uci: Uci, disabled: boolean): Promise<Result<RepertoireMove, EditMoveError>>;
   /** Empty text deletes the note. */
-  saveNote(id: RepertoireId, epd: Epd, uci: Uci, text: string): Promise<Result<void, EditMoveError>>;
+  saveNote(id: RepertoireId, epd: Epd, uci: Uci, text: NoteText): Promise<Result<void, EditMoveError>>;
 }
 
 export function createMoveEditor(deps: {
@@ -63,7 +65,9 @@ export function createMoveEditor(deps: {
           const known = new Set(stored.map((move) => `${move.epd}|${move.uci}`));
           const fresh = played
             .filter((move) => isNew(known, `${move.epdBefore}|${move.uci}`))
-            .map((move) => newRepertoireMove(deps.ids.next(), repertoire, move, 'manual', deps.clock.now()));
+            .map((move) =>
+              newRepertoireMove(RepertoireMoveId.parse(deps.ids.next()), repertoire, move, 'manual', deps.clock.now()),
+            );
           await scope.moves.insert(fresh);
           return fresh;
         });

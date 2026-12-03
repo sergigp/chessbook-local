@@ -1,3 +1,8 @@
+import { describe, expect, it } from 'vitest';
+import { PracticeSessionId } from '@chessbook/domain/practice/practice-session-id';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
 import type { Epd } from '@chessbook/domain/chess/epd';
 import { epdAfterLine, playLine } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
@@ -6,7 +11,6 @@ import type { PracticeStep } from '@chessbook/domain/practice/practice-step';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import { DEFAULT_SETTINGS } from '@chessbook/domain/settings/settings';
-import { describe, expect, it } from 'vitest';
 import type { ExplorerPosition } from '../../domain/explorer/explorer-position';
 import type { RandomSource } from '../../domain/practice/practice-engine';
 import { createPracticeSession, type PracticeState } from '../../domain/practice/practice-session';
@@ -50,7 +54,7 @@ describe('practice routes', () => {
       repertoireId: 'white' as RepertoireId,
       epd: epdAt(ONBOARDING.slice(0, 4)),
       uci: 'f1c4' as Uci,
-      text: 'Aim at f7',
+      text: NoteText.parse('Aim at f7'),
     });
     const openingBook = fakeOpeningBook({ [epdAt(ONBOARDING.slice(0, 5))]: { eco: 'C50', name: 'Italian Game' } });
     const app = practiceApp(db, { openingBook });
@@ -496,7 +500,7 @@ describe('practice routes', () => {
     const activity = createSqliteDailyActivityRepository(db);
     await cards.save(dueLater(onboardingId(1), 2));
     await logs.insert(log(onboardingId(1), 'correct'));
-    await sessions.insert(createPracticeSession('id-1', practiceState(), new Date(NOW)));
+    await sessions.insert(createPracticeSession(PracticeSessionId.parse('id-1'), practiceState(), new Date(NOW)));
     await activity.save({ date: '2026-11-30', movesPracticed: 1 });
     const app = practiceApp(db);
 
@@ -600,14 +604,14 @@ async function seedRepertoire(
 ): Promise<RepertoireMove[]> {
   await createSqliteRepertoireRepository(db).insert({
     id: id as RepertoireId,
-    name: `${side} openings`,
+    name: RepertoireName.parse(`${side} openings`),
     side,
     createdAt: NOW,
   });
   const moves = lines
     .flatMap((line) =>
       (playLine(line as Uci[]) ?? []).map((played, index): RepertoireMove => ({
-        id: `${id}:${line.slice(0, index + 1).join(' ')}`,
+        id: RepertoireMoveId.parse(`${id}:${line.slice(0, index + 1).join(' ')}`),
         repertoireId: id as RepertoireId,
         epd: played.epdBefore,
         uci: played.uci,
@@ -633,7 +637,7 @@ function epdAt(line: readonly string[]): Epd {
 }
 
 function log(moveId: string, outcome: ReviewOutcome, sessionId = 'id-1', reviewedAt = NOW): ReviewLog {
-  return { moveId, sessionId, outcome, reviewedAt };
+  return { moveId: RepertoireMoveId.parse(moveId), sessionId: PracticeSessionId.parse(sessionId), outcome, reviewedAt };
 }
 
 function explorerPosition(moves: Record<string, number>): ExplorerPosition {
@@ -651,7 +655,7 @@ function explorerPosition(moves: Record<string, number>): ExplorerPosition {
 }
 
 function dueLater(moveId: string, days: number): SrsCard {
-  const reviewed = reviewSrsCard(newSrsCard(moveId, new Date(NOW)), 'good', new Date(NOW));
+  const reviewed = reviewSrsCard(newSrsCard(RepertoireMoveId.parse(moveId), new Date(NOW)), 'good', new Date(NOW));
   return { ...reviewed, dueAt: new Date(new Date(NOW).getTime() + days * 86_400_000).toISOString() };
 }
 

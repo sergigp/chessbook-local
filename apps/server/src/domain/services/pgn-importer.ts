@@ -14,6 +14,8 @@ import type { RepertoireRepository } from '../../infrastructure/repositories/sql
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { TransactionScope, Transactor } from '../../infrastructure/shared/transactor';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
 
 const MAX_NOTE_LENGTH = 4000;
 
@@ -113,7 +115,7 @@ function newMoves(
     if (mine && ownAt.has(move.epdBefore)) conflicts += 1;
     if (mine) ownAt.add(move.epdBefore);
     known.add(moveKey(move.epdBefore, move.uci));
-    added.push(toRepertoireMove(move, mine, repertoire, deps.ids.next(), createdAt));
+    added.push(toRepertoireMove(move, mine, repertoire, RepertoireMoveId.parse(deps.ids.next()), createdAt));
   }
   return { added, conflicts };
 }
@@ -122,7 +124,7 @@ function toRepertoireMove(
   move: PgnPlayedMove,
   mine: boolean,
   repertoire: Repertoire,
-  id: string,
+  id: RepertoireMoveId,
   createdAt: string,
 ): RepertoireMove {
   return {
@@ -151,7 +153,12 @@ async function saveNotes(
     .filter((move) => move.comment !== undefined)
     .reduce((next, move) => {
       const key = moveKey(move.epdBefore, move.uci);
-      const base: Note = next.get(key) ?? { repertoireId, epd: move.epdBefore, uci: move.uci, text: '' };
+      const base: Note = next.get(key) ?? {
+        repertoireId,
+        epd: move.epdBefore,
+        uci: move.uci,
+        text: NoteText.parse(''),
+      };
       return next.set(key, { ...base, text: appendNote(base.text, move.comment ?? '') });
     }, new Map(current));
   const changed = [...merged.entries()].filter(([key, note]) => current.get(key)?.text !== note.text);
@@ -159,10 +166,10 @@ async function saveNotes(
 }
 
 /** Appends `comment` on a new line unless the note already holds it as whole line(s). */
-function appendNote(text: string, comment: string): string {
+function appendNote(text: NoteText, comment: string): NoteText {
   if (`\n${text}\n`.includes(`\n${comment}\n`)) return text;
   const appended = text === '' ? comment : `${text}\n${comment}`;
-  return appended.slice(0, MAX_NOTE_LENGTH);
+  return NoteText.parse(appended.slice(0, MAX_NOTE_LENGTH));
 }
 
 function moveKey(epd: Epd, uci: string): string {

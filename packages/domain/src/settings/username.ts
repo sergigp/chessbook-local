@@ -5,5 +5,6 @@ export const Username = z
   .trim()
   .min(2)
   .max(40)
-  .regex(/^[A-Za-z0-9_-]+$/, 'Invalid username');
+  .regex(/^[A-Za-z0-9_-]+$/, 'Invalid username')
+  .brand('Username');
 export type Username = z.infer<typeof Username>;

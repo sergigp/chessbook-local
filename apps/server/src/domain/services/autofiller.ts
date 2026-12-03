@@ -24,6 +24,7 @@ import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
 import type { AnalysedRepertoire, CoverageCalculator, ExplorerLookup } from './coverage-calculator';
 import { findRepertoire } from './repertoire-finder';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 
 export interface AutofillRequest {
   readonly weights: AutofillWeights;
@@ -224,7 +225,7 @@ async function save(deps: Deps, fill: Fill, played: PlayedMove): Promise<void> {
   const key = `${played.epdBefore}|${played.uci}`;
   if (fill.stored.has(key)) return;
   const move: RepertoireMove = newRepertoireMove(
-    deps.ids.next(),
+    RepertoireMoveId.parse(deps.ids.next()),
     fill.repertoire,
     played,
     'autofill',

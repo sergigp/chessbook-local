@@ -23,7 +23,7 @@ export const Settings = z.object({
 });
 export type Settings = z.infer<typeof Settings>;
 
-export const DEFAULT_SETTINGS: Settings = {
+export const DEFAULT_SETTINGS: Settings = Settings.parse({
   rating: 1500,
   ratingSystem: 'lichess',
   timeControl: 'blitz',
@@ -34,4 +34,4 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: true,
   animation: 'normal',
   onboarded: false,
-};
+});

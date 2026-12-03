@@ -1,3 +1,4 @@
+import type { PracticeSessionId } from '@chessbook/domain/practice/practice-session-id';
 import type { SessionNotFound } from '../practice/errors';
 import type { PracticeStep } from '@chessbook/domain/practice/practice-step';
 import type { Result } from 'better-result';
@@ -8,7 +9,7 @@ import { practiceStepOf } from './practice-step-builder';
 
 export interface PracticeSessionReader {
   /** The session's current step (reloading the page resumes from it). */
-  current(sessionId: string): Promise<Result<PracticeStep, SessionNotFound>>;
+  current(sessionId: PracticeSessionId): Promise<Result<PracticeStep, SessionNotFound>>;
 }
 
 export function createPracticeSessionReader(deps: {

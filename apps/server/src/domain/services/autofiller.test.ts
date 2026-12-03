@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { CoverageThreshold } from '@chessbook/domain/settings/coverage-threshold';
+import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playLine, playUci } from '@chessbook/domain/chess/position';
 import type { San } from '@chessbook/domain/chess/san';
@@ -23,9 +26,9 @@ import { createCoverageCalculator } from './coverage-calculator';
 const NOW = '2026-11-30T12:00:00.000Z';
 const WHITE: Repertoire = {
   id: 'white-1' as RepertoireId,
-  name: 'White openings',
+  name: RepertoireName.parse('White openings'),
   side: 'white',
-  coverageThreshold: 0.05,
+  coverageThreshold: CoverageThreshold.parse(0.05),
   createdAt: '2026-11-01T00:00:00.000Z',
 };
 const EFFECTIVE = { effectiveness: 6, soundness: 0, learnability: 0 };
@@ -144,7 +147,7 @@ function coverageCalculator(
 
 function lineMoves(line: string, source: RepertoireMove['source'] = 'manual'): RepertoireMove[] {
   return (playLine(line.split(',') as Line) ?? []).map((played, index) => ({
-    id: `${WHITE.id}-${index}`,
+    id: RepertoireMoveId.parse(`${WHITE.id}-${index}`),
     repertoireId: WHITE.id,
     epd: played.epdBefore,
     uci: played.uci,
@@ -158,7 +161,7 @@ function lineMoves(line: string, source: RepertoireMove['source'] = 'manual'): R
 }
 
 function autofilled(line: string, id: string): RepertoireMove {
-  return { ...(lineMoves(line, 'autofill').at(-1) as RepertoireMove), id, createdAt: NOW };
+  return { ...(lineMoves(line, 'autofill').at(-1) as RepertoireMove), id: RepertoireMoveId.parse(id), createdAt: NOW };
 }
 
 /** 1.e4 e5 → Nf3 (most played) or Bc4 (best score); after 2.Bc4: Nf6 63%, Nc6 32%, a6 5% (below threshold). */

@@ -1,5 +1,6 @@
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import fc from 'fast-check';
 import { cardMastery, isDue, newSrsCard, retrievability, reviewSrsCard, type SrsCard } from './srs-card';
 import type { SrsGrade } from './srs-grade';
 
@@ -141,7 +142,7 @@ function reviewedCard(): fc.Arbitrary<{ card: SrsCard; at: Date }> {
         const now = new Date(at.getTime() + wait);
         return { card: reviewSrsCard(card, graded, now), at: now };
       },
-      { card: newSrsCard('move-1', START), at: START },
+      { card: newSrsCard(RepertoireMoveId.parse('move-1'), START), at: START },
     ),
   );
 }

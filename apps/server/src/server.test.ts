@@ -1,7 +1,8 @@
+import { onTestFinished, describe, expect, it, vi } from 'vitest';
+import { Username } from '@chessbook/domain/settings/username';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { onTestFinished, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '@chessbook/domain/settings/settings';
 import chesscomStats from './infrastructure/client/__fixtures__/chesscom-stats.json';
 import { createSqliteSettingsRepository } from './infrastructure/repositories/sqlite-settings-repository';
@@ -41,7 +42,7 @@ describe('server', () => {
   it('should keep a stored username over the configured one', async () => {
     const { server } = await boot({
       env: { LICHESS_USERNAME: 'alice' },
-      stored: { ...DEFAULT_SETTINGS, lichessUsername: 'bob' },
+      stored: { ...DEFAULT_SETTINGS, lichessUsername: Username.parse('bob') },
     });
 
     const response = await server.app.request('/api/settings');

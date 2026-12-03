@@ -1,3 +1,4 @@
+import { PracticeSessionId } from '@chessbook/domain/practice/practice-session-id';
 import type { PracticeMode } from '@chessbook/domain/practice/practice-mode';
 import type { PracticeStep } from '@chessbook/domain/practice/practice-step';
 import type { RepertoireNotFound } from '../repertoire/errors';
@@ -60,7 +61,12 @@ export function createPracticeSessionStarter(deps: {
           scope.graphs,
           deps.random,
         );
-        const session = settle(createPracticeSession(deps.ids.next(), state, now), state, scope, now);
+        const session = settle(
+          createPracticeSession(PracticeSessionId.parse(deps.ids.next()), state, now),
+          state,
+          scope,
+          now,
+        );
         await deps.sessions.insert(session);
         return Result.ok(practiceStepOf(session, deps.openingBook));
       }),

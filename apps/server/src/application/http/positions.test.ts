@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { epdAfterLine } from '@chessbook/domain/chess/position';
 import type { San } from '@chessbook/domain/chess/san';
@@ -50,14 +53,14 @@ describe('positions routes', () => {
     const db = await testDatabase();
     await seedRepertoire(db, { side: 'white' });
     await createSqliteRepertoireMoveRepository(db).insert([
-      savedMove({ id: 'm-1', uci: 'g1f3', san: 'Nf3', epdAfter: AFTER_NF3 }),
-      savedMove({ id: 'm-2', uci: 'b1c3', san: 'Nc3', epdAfter: AFTER_NC3, source: 'import' }),
+      savedMove({ id: RepertoireMoveId.parse('m-1'), uci: 'g1f3', san: 'Nf3', epdAfter: AFTER_NF3 }),
+      savedMove({ id: RepertoireMoveId.parse('m-2'), uci: 'b1c3', san: 'Nc3', epdAfter: AFTER_NC3, source: 'import' }),
     ]);
     await createSqliteNoteRepository(db).save({
       repertoireId: REPERTOIRE_ID,
       epd: OPEN_GAME,
       uci: 'g1f3' as Uci,
-      text: 'Main line',
+      text: NoteText.parse('Main line'),
     });
     const explorer = fakeExplorerClient({
       lichess: { [OPEN_GAME]: openGameBand() },
@@ -828,7 +831,7 @@ function createRouter(deps: {
 async function seedRepertoire(db: Database, overrides: Partial<Repertoire>): Promise<void> {
   await createSqliteRepertoireRepository(db).insert({
     id: REPERTOIRE_ID,
-    name: 'White openings',
+    name: RepertoireName.parse('White openings'),
     side: 'white',
     createdAt: '2026-11-30T10:00:00.000Z',
     ...overrides,
@@ -839,7 +842,7 @@ function savedMove(
   overrides: Omit<Partial<RepertoireMove>, 'uci' | 'san'> & { uci: string; san: string },
 ): RepertoireMove {
   return {
-    id: 'm-1',
+    id: RepertoireMoveId.parse('m-1'),
     repertoireId: REPERTOIRE_ID,
     epd: OPEN_GAME,
     epdAfter: OPEN_GAME,

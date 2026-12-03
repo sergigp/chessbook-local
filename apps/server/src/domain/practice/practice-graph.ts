@@ -105,8 +105,7 @@ function bestRoutes(byEpd: ReadonlyMap<Epd, readonly RepertoireMove[]>, share: R
   const incidence = new Map<Epd, number>([[START_EPD, 1]]);
   const via = new Map<Epd, RepertoireMove>();
   const queue: Epd[] = [START_EPD];
-  while (queue.length > 0) {
-    const epd = queue.shift() as Epd;
+  for (let epd = queue.shift(); epd !== undefined; epd = queue.shift()) {
     const base = incidence.get(epd) ?? 0;
     for (const move of byEpd.get(epd) ?? []) {
       const value = base * (share.get(move.id) ?? 0);

@@ -1,3 +1,5 @@
+import { PracticeSessionId } from '@chessbook/domain/practice/practice-session-id';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import { Line } from '@chessbook/domain/chess/line';
 import { Side } from '@chessbook/domain/chess/side';
 import { AnswerResult } from '@chessbook/domain/practice/practice-result';
@@ -8,12 +10,12 @@ import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import { z } from 'zod';
 
 /** A card still to be answered this session. `retry` = re-queued after a mistake, asked again at the end. */
-export const PendingCard = z.object({ moveId: z.string(), repertoireId: RepertoireId, retry: z.boolean() });
+export const PendingCard = z.object({ moveId: RepertoireMoveId, repertoireId: RepertoireId, retry: z.boolean() });
 export type PendingCard = z.infer<typeof PendingCard>;
 
 /** The own move currently asked. `plan` is the whole leaf line in complete-lines modes, empty otherwise. */
 export const PracticePrompt = z.object({
-  moveId: z.string(),
+  moveId: RepertoireMoveId,
   wrongAttempts: z.number().int().min(0),
   hintLevel: z.number().int().min(0).max(2),
   plan: Line,
@@ -33,13 +35,13 @@ export const PracticeState = z.object({
   prompt: PracticePrompt.optional(),
   pending: z.array(PendingCard),
   /** cards graded at least once this session */
-  gradedMoveIds: z.array(z.string()),
+  gradedMoveIds: z.array(RepertoireMoveId),
   /** cards whose first answer this session was correct without help */
-  cleanMoveIds: z.array(z.string()),
+  cleanMoveIds: z.array(RepertoireMoveId),
   /** cards answered correctly at some point this session (auto-played in lines-once-per-session) */
-  correctMoveIds: z.array(z.string()),
+  correctMoveIds: z.array(RepertoireMoveId),
   /** move ids re-queued for a retry this session, once per re-queue (capped at MAX_RETRIES per card) */
-  retriedMoveIds: z.array(z.string()).default([]),
+  retriedMoveIds: z.array(RepertoireMoveId).default([]),
   correct: z.number().int().min(0),
   wrong: z.number().int().min(0),
   lastResult: AnswerResult.optional(),
@@ -48,7 +50,7 @@ export const PracticeState = z.object({
 export type PracticeState = z.infer<typeof PracticeState>;
 
 export const PracticeSession = z.object({
-  id: z.string().min(1),
+  id: PracticeSessionId,
   state: PracticeState,
   summary: SessionSummary.optional(),
   createdAt: z.iso.datetime(),
@@ -56,7 +58,7 @@ export const PracticeSession = z.object({
 });
 export type PracticeSession = z.infer<typeof PracticeSession>;
 
-export function createPracticeSession(id: string, state: PracticeState, now: Date): PracticeSession {
+export function createPracticeSession(id: PracticeSessionId, state: PracticeState, now: Date): PracticeSession {
   return { id, state, createdAt: now.toISOString() };
 }
 

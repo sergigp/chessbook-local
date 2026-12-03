@@ -1,10 +1,11 @@
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import { z } from 'zod';
 import type { SrsGrade } from './srs-grade';
 import { createEmptyCard, fsrs, Rating, type Card, type Grade, State } from 'ts-fsrs';
 
 /** Spaced-repetition state of one own repertoire move. A move without a stored card is new and due now. */
 export const SrsCard = z.object({
-  moveId: z.string().min(1),
+  moveId: RepertoireMoveId,
   /** ts-fsrs State: 0 New, 1 Learning, 2 Review, 3 Relearning */
   state: z.enum(State),
   stability: z.number(),
@@ -23,7 +24,7 @@ export const DESIRED_RETENTION = 0.9;
 /** No intra-day learning steps: a failed move is re-asked within the session instead (as chessbook does). */
 const scheduler = fsrs({ request_retention: DESIRED_RETENTION, enable_short_term: false });
 
-export function newSrsCard(moveId: string, now: Date): SrsCard {
+export function newSrsCard(moveId: RepertoireMoveId, now: Date): SrsCard {
   return fromFsrsCard(moveId, createEmptyCard(now));
 }
 
@@ -68,7 +69,7 @@ export function toFsrsCard(card: SrsCard): Card {
   };
 }
 
-export function fromFsrsCard(moveId: string, card: Card): SrsCard {
+export function fromFsrsCard(moveId: RepertoireMoveId, card: Card): SrsCard {
   return {
     moveId,
     state: card.state,

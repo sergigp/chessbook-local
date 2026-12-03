@@ -16,6 +16,7 @@ import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 
 export interface ImportFromGamesRequest {
   readonly repertoireId: RepertoireId;
@@ -97,7 +98,7 @@ function toRepertoireMove(
   { move, mine }: ImportedMove,
 ): RepertoireMove {
   return {
-    id: deps.ids.next(),
+    id: RepertoireMoveId.parse(deps.ids.next()),
     repertoireId: repertoire.id,
     epd: move.epdBefore,
     uci: move.uci,

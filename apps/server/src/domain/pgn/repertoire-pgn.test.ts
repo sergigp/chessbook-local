@@ -1,3 +1,6 @@
+import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { epdAfterLine, legalUcis, playLine, playUci } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
@@ -6,7 +9,6 @@ import type { Note } from '@chessbook/domain/repertoire/note';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
 import { parsePgnGames } from './parse-pgn-games';
 import { pgnGameMoves } from './pgn-game-moves';
 import { repertoirePgn } from './repertoire-pgn';
@@ -28,7 +30,9 @@ describe('repertoirePgn', () => {
 
   it('should write notes as comments after their move', () => {
     const moves = movesOf('white', [['e2e4', 'e7e5']]);
-    const notes: Note[] = [{ repertoireId: REPERTOIRE_ID, epd: START_EPD, uci: 'e2e4' as Uci, text: 'Best by test' }];
+    const notes: Note[] = [
+      { repertoireId: REPERTOIRE_ID, epd: START_EPD, uci: 'e2e4' as Uci, text: NoteText.parse('Best by test') },
+    ];
 
     expect(repertoirePgn({ name: 'White', moves, notes })).toEqual(
       '[Event "White"]\n[Result "*"]\n\n1. e4 { Best by test } e5 *\n',
@@ -86,7 +90,7 @@ function movesOf(side: Side, lines: readonly (readonly string[])[]): RepertoireM
     (move, index) => moves.findIndex((other) => other.epdBefore === move.epdBefore && other.uci === move.uci) === index,
   );
   return unique.map((move, index) => ({
-    id: `move-${index + 1}`,
+    id: RepertoireMoveId.parse(`move-${index + 1}`),
     repertoireId: REPERTOIRE_ID,
     epd: move.epdBefore,
     uci: move.uci,

@@ -21,6 +21,14 @@ import type { Clock } from '../../infrastructure/shared/clock';
 
 export type ReviewKind = 'mistake' | 'gap';
 
+/** A stored review shown in the list, with the move where the game left the repertoire. */
+interface ListedReview {
+  readonly game: Game;
+  readonly review: GameReview & { readonly kind: ReviewKind; readonly ply: number };
+  readonly plies: readonly PlayedMove[];
+  readonly played: PlayedMove;
+}
+
 /** Reviews whose outcome changed in a pass. */
 export interface ReviewCounts {
   readonly mistakes: number;
@@ -71,8 +79,8 @@ export function createGameReviewer(deps: GameReviewerDeps): GameReviewer {
     list: async (kind) => {
       const settings = settingsOrDefaults(await deps.settings.get());
       const band = ratingBandFor(settings);
-      const reviewed = (await myGames(deps.games, settings)).filter((game) => isListed(game.review, kind));
-      return Promise.all(reviewed.map((game) => toReviewItem(deps, band, game)));
+      const listed = (await myGames(deps.games, settings)).flatMap((game) => listedReview(game, kind) ?? []);
+      return Promise.all(listed.map((item) => toReviewItem(deps, band, item)));
     },
   };
 }
@@ -165,16 +173,22 @@ function countKinds(reviews: readonly GameReview[]): ReviewCounts {
   };
 }
 
-function isListed(review: GameReview | undefined, kind: ReviewKind | undefined): boolean {
-  if (!review || review.kind === 'none' || review.ply === undefined) return false;
-  return kind === undefined || review.kind === kind;
+/** The game's review when it is of `kind` (any listed kind when undefined) and its deviating move is known. */
+function listedReview(game: Game, kind: ReviewKind | undefined): ListedReview | undefined {
+  const review = game.review;
+  if (!review || review.kind === 'none' || review.ply === undefined) return undefined;
+  if (kind !== undefined && review.kind !== kind) return undefined;
+  const plies = pliesOf(game.pgn);
+  const played = plies[review.ply];
+  return played && { game, review: { ...review, kind: review.kind, ply: review.ply }, plies, played };
 }
 
-async function toReviewItem(deps: GameReviewerDeps, band: RatingBand, game: Game): Promise<GameReviewItem> {
-  const review = game.review as GameReview & { kind: ReviewKind; ply: number };
-  const plies = pliesOf(game.pgn);
+async function toReviewItem(
+  deps: GameReviewerDeps,
+  band: RatingBand,
+  { game, review, plies, played }: ListedReview,
+): Promise<GameReviewItem> {
   const before = plies.slice(0, review.ply);
-  const played = plies[review.ply] as PlayedMove;
   const opponent = opponentOf(game);
   const expected = review.expectedUci && playUci(played.epdBefore, review.expectedUci);
   const incidence =

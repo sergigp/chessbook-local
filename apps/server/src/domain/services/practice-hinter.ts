@@ -1,3 +1,4 @@
+import type { PracticeSessionId } from '@chessbook/domain/practice/practice-session-id';
 import type { Epd } from '@chessbook/domain/chess/epd';
 import { playLine } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
@@ -21,7 +22,7 @@ export interface PracticeHinter {
    * Raises the prompt's hint level. Level 1: opening name of the position the expected move reaches + its note.
    * Level 2 (and later calls): also the move itself. The answer is then graded Hard (level 1) or Again (level 2).
    */
-  hint(sessionId: string): Promise<Result<Hint, HintPracticeError>>;
+  hint(sessionId: PracticeSessionId): Promise<Result<Hint, HintPracticeError>>;
 }
 
 export function createPracticeHinter(deps: {

@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { PracticeSessionId } from '@chessbook/domain/practice/practice-session-id';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import { CoverageThreshold } from '@chessbook/domain/settings/coverage-threshold';
+import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
 import type { Epd } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playLine, playUci } from '@chessbook/domain/chess/position';
@@ -128,7 +133,7 @@ describe('repertoire routes', () => {
   it('should reset the coverage threshold to the global setting', async () => {
     const db = await testDatabase();
     const repertoires = createSqliteRepertoireRepository(db);
-    await repertoires.insert({ ...white, coverageThreshold: 0.005 });
+    await repertoires.insert({ ...white, coverageThreshold: CoverageThreshold.parse(0.005) });
     const app = repertoiresApp(db);
 
     const response = await app.request('/white-1', json('PATCH', { coverageThreshold: null }));
@@ -266,7 +271,10 @@ describe('repertoire routes', () => {
 
   it('should give the own threshold of a repertoire even when it equals the global setting', async () => {
     const db = await testDatabase();
-    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: 1 / 150 });
+    await createSqliteRepertoireRepository(db).insert({
+      ...white,
+      coverageThreshold: CoverageThreshold.parse(1 / 150),
+    });
     const app = repertoiresApp(db);
 
     const response = await app.request('/white-1/overview');
@@ -476,9 +484,14 @@ describe('repertoire routes', () => {
     const disabled = { ...nf3!, disabled: true };
     await moves.insert([e4!, e5!, disabled]);
     await cards.save(reviewedCard(disabled.id, NOW));
-    const review = { moveId: disabled.id, sessionId: 's-1', outcome: 'correct' as const, reviewedAt: NOW };
+    const review = {
+      moveId: disabled.id,
+      sessionId: PracticeSessionId.parse('s-1'),
+      outcome: 'correct' as const,
+      reviewedAt: NOW,
+    };
     await reviews.insert(review);
-    const note = { repertoireId: white.id, epd: disabled.epd, uci: disabled.uci, text: 'Develop' };
+    const note = { repertoireId: white.id, epd: disabled.epd, uci: disabled.uci, text: NoteText.parse('Develop') };
     await notes.save(note);
     const app = repertoiresApp(db);
 
@@ -555,9 +568,14 @@ describe('repertoire routes', () => {
     await createSqliteRepertoireRepository(db).insert(white);
     await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, 'e2e4,e7e5,g1f3'));
     const notes = createSqliteNoteRepository(db);
-    const kept = { repertoireId: white.id, epd: epdOf(''), uci: 'e2e4' as Uci, text: 'Best by test' };
+    const kept = { repertoireId: white.id, epd: epdOf(''), uci: 'e2e4' as Uci, text: NoteText.parse('Best by test') };
     await notes.save(kept);
-    await notes.save({ repertoireId: white.id, epd: epdOf('e2e4,e7e5'), uci: 'g1f3' as Uci, text: 'Develop' });
+    await notes.save({
+      repertoireId: white.id,
+      epd: epdOf('e2e4,e7e5'),
+      uci: 'g1f3' as Uci,
+      text: NoteText.parse('Develop'),
+    });
     const app = repertoiresApp(db);
 
     await app.request('/white-1/moves', json('DELETE', { epd: epdOf('e2e4'), uci: 'e7e5' }));
@@ -752,7 +770,7 @@ describe('repertoire routes', () => {
 
   it('should autofill a gap with the most effective move and its needed replies', async () => {
     const db = await testDatabase();
-    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: 0.05 });
+    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: CoverageThreshold.parse(0.05) });
     const moves = createSqliteRepertoireMoveRepository(db);
     await moves.insert(lineMoves(white, 'e2e4'));
     const explorer = fakeExplorerClient({ lichess: autofillPositions() });
@@ -778,7 +796,7 @@ describe('repertoire routes', () => {
 
   it('should never autofill a move losing 150 cp', async () => {
     const db = await testDatabase();
-    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: 0.05 });
+    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: CoverageThreshold.parse(0.05) });
     const moves = createSqliteRepertoireMoveRepository(db);
     await moves.insert(lineMoves(white, 'e2e4'));
     const evaluator = fakeEvaluator({
@@ -806,7 +824,7 @@ describe('repertoire routes', () => {
 
   it('should autofill every gap until the lookup budget runs out', async () => {
     const db = await testDatabase();
-    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: 0.05 });
+    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: CoverageThreshold.parse(0.05) });
     const moves = createSqliteRepertoireMoveRepository(db);
     await moves.insert(lineMoves(white, 'e2e4'));
     const explorer = networkExplorer(autofillPositions(), [epdOf('e2e4')]);
@@ -843,7 +861,7 @@ describe('repertoire routes', () => {
 
   it('should resume autofilling below a gap that is already answered', async () => {
     const db = await testDatabase();
-    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: 0.05 });
+    await createSqliteRepertoireRepository(db).insert({ ...white, coverageThreshold: CoverageThreshold.parse(0.05) });
     const moves = createSqliteRepertoireMoveRepository(db);
     await moves.insert(lineMoves(white, 'e2e4,e7e5,f1c4'));
     const app = repertoiresApp(db, { explorer: fakeExplorerClient({ lichess: autofillPositions() }) });
@@ -947,13 +965,13 @@ const EMPTY_BLACK_COVERAGE = 0.021972987932209698;
 
 const white: Repertoire = {
   id: 'white-1' as RepertoireId,
-  name: 'White openings',
+  name: RepertoireName.parse('White openings'),
   side: 'white',
   createdAt: '2026-11-01T00:00:00.000Z',
 };
 const black: Repertoire = {
   id: 'black-1' as RepertoireId,
-  name: 'Black openings',
+  name: RepertoireName.parse('Black openings'),
   side: 'black',
   createdAt: '2026-11-02T00:00:00.000Z',
 };
@@ -1004,7 +1022,7 @@ function lineMoves(
   source: MoveSource = 'manual',
 ) {
   return (playLine(line.split(',') as Line) ?? []).map((played, index): RepertoireMove => ({
-    id: `${idPrefix}-${index}`,
+    id: RepertoireMoveId.parse(`${idPrefix}-${index}`),
     repertoireId: repertoire.id,
     epd: played.epdBefore,
     uci: played.uci,
@@ -1019,7 +1037,7 @@ function lineMoves(
 
 function autofilled(line: string, id: string): RepertoireMove {
   const last = lineMoves(white, line, 'x', 'autofill').at(-1)!;
-  return { ...last, id, createdAt: NOW };
+  return { ...last, id: RepertoireMoveId.parse(id), createdAt: NOW };
 }
 
 /** 1.e4 e5 → Bc4 (best peer score) or Nf3 (most played); after 2.Bc4: Nf6 63%, Nc6 32%, a6 5% (below threshold). */
@@ -1085,7 +1103,7 @@ function trimScenario(): RepertoireMove[] {
 
 function reviewedCard(moveId: string, dueAt: string): SrsCard {
   return {
-    moveId,
+    moveId: RepertoireMoveId.parse(moveId),
     state: 2,
     stability: 5,
     difficulty: 5,

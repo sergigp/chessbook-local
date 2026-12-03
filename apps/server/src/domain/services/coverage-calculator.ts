@@ -9,7 +9,7 @@ import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-mov
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import { ratingBandFor, type RatingBand } from '../explorer/rating-band';
 import { analysisVersion } from '../repertoire/analysis-version';
-import { analyseRepertoire, type RepertoireAnalysis, type ExplorerSnapshot } from '../repertoire/repertoire-analysis';
+import { analyseRepertoire, type RepertoireAnalysis } from '../repertoire/repertoire-analysis';
 import { buildRepertoireGraph, type RepertoireGraph } from '../repertoire/repertoire-graph';
 import type { CoverageCacheRepository } from '../../infrastructure/repositories/sqlite-coverage-cache-repository';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
@@ -118,7 +118,7 @@ async function analyseWithLookups(
 ): Promise<{ analysis: RepertoireAnalysis; unavailable: Epd[] }> {
   const snapshot = new Map<Epd, ExplorerPosition | undefined>();
   for (;;) {
-    const { analysis, missing } = analyseRepertoire(graph, threshold, snapshot as ExplorerSnapshot);
+    const { analysis, missing } = analyseRepertoire(graph, threshold, snapshot);
     if (missing.length === 0) {
       const unavailable = [...snapshot].filter(([, position]) => position === undefined).map(([epd]) => epd);
       return { analysis, unavailable };

@@ -1,3 +1,5 @@
+import type { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
+import type { PracticeSessionId } from '@chessbook/domain/practice/practice-session-id';
 import type { SessionFinished, SessionNotFound } from '../practice/errors';
 import type { PracticeStep } from '@chessbook/domain/practice/practice-step';
 import type { RepertoireNotFound } from '../repertoire/errors';
@@ -22,11 +24,11 @@ export interface PracticeAnswerer {
    * wrong ones are logged and the same position is asked again. Answers to one session are applied one at a time, each
    * against the state the previous one saved.
    */
-  answer(sessionId: string, uci: string): Promise<Result<PracticeStep, AnswerPracticeError>>;
+  answer(sessionId: PracticeSessionId, uci: string): Promise<Result<PracticeStep, AnswerPracticeError>>;
 }
 
 interface Effects {
-  readonly sessionId: string;
+  readonly sessionId: PracticeSessionId;
   readonly trx: TransactionScope;
   readonly now: Date;
 }
@@ -88,7 +90,7 @@ async function applyEffects(
   return updated;
 }
 
-async function log(context: Effects, moveId: string, outcome: ReviewOutcome): Promise<void> {
+async function log(context: Effects, moveId: RepertoireMoveId, outcome: ReviewOutcome): Promise<void> {
   await context.trx.logs.insert({
     moveId,
     sessionId: context.sessionId,

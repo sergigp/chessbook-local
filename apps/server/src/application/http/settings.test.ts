@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Username } from '@chessbook/domain/settings/username';
 import { DEFAULT_SETTINGS } from '@chessbook/domain/settings/settings';
 import { createSettingsManager } from '../../domain/services/settings-manager';
 import { createSqliteSettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
@@ -36,7 +37,7 @@ describe('settings routes', () => {
   it('should clear a username', async () => {
     const db = await testDatabase();
     const repository = createSqliteSettingsRepository(db);
-    await repository.save({ ...DEFAULT_SETTINGS, chesscomUsername: 'hero' });
+    await repository.save({ ...DEFAULT_SETTINGS, chesscomUsername: Username.parse('hero') });
     const app = settingsRouter(createSettingsManager({ settings: repository, transactor: createSqliteTransactor(db) }));
 
     const response = await app.request('/', jsonPatch({ chesscomUsername: null }));

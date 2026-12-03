@@ -1,5 +1,6 @@
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { Square } from '@chessbook/domain/explorer/square';
+import fc from 'fast-check';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { epdAfterLine, playUci } from '@chessbook/domain/chess/position';
 import type { San } from '@chessbook/domain/chess/san';
@@ -250,7 +251,7 @@ function mainLine(masters: Record<string, ExplorerPosition>, from: Epd): PlanSte
 }
 
 function plan(from: string, to: string, lead: string, emphasis: string, frequency: number): Plan {
-  return { from, to, text: `${lead} ${emphasis}`, emphasis, frequency };
+  return { from: Square.parse(from), to: Square.parse(to), text: `${lead} ${emphasis}`, emphasis, frequency };
 }
 
 function rounded(plans: Plan[]): Plan[] {

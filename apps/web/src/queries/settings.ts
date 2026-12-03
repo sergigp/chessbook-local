@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_SETTINGS, type Settings } from '@chessbook/domain/settings/settings';
+import { DEFAULT_SETTINGS, Settings } from '@chessbook/domain/settings/settings';
 import type { SettingsPatch } from '@chessbook/domain/settings/settings-patch';
 import { getSettings, updateSettings } from '../api/settings';
 
@@ -39,12 +39,14 @@ export function useUpdateSettings() {
   });
 }
 
+/** The settings as the server will store them; an invalid patch (the server rejects it) changes nothing. */
 function applyPatch(settings: Settings, patch: SettingsPatch): Settings {
   const { lichessUsername, chesscomUsername, ...rest } = patch;
-  return {
+  const patched = Settings.safeParse({
     ...settings,
     ...rest,
     lichessUsername: lichessUsername === undefined ? settings.lichessUsername : (lichessUsername ?? undefined),
     chesscomUsername: chesscomUsername === undefined ? settings.chesscomUsername : (chesscomUsername ?? undefined),
-  };
+  });
+  return patched.success ? patched.data : settings;
 }

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
 import { playLine, playSan } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
@@ -7,7 +9,7 @@ import type { GameSourceName } from '@chessbook/domain/games/game-source';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
-import { DEFAULT_SETTINGS, type Settings } from '@chessbook/domain/settings/settings';
+import { DEFAULT_SETTINGS, Settings } from '@chessbook/domain/settings/settings';
 import type { ExplorerPosition } from '../../domain/explorer/explorer-position';
 import type { Game } from '../../domain/games/game';
 import { GameId } from '../../domain/games/game-id';
@@ -764,8 +766,8 @@ function gamesApp(
   });
 }
 
-function settingsWith(patch: Partial<Settings>): Settings {
-  return { ...DEFAULT_SETTINGS, ...patch };
+function settingsWith(patch: Partial<z.input<typeof Settings>>): Settings {
+  return Settings.parse({ ...DEFAULT_SETTINGS, ...patch });
 }
 
 function importedGame(
@@ -852,7 +854,7 @@ async function seedRepertoire(db: Database, id: RepertoireId, side: Side, lines:
       if (await repository.find(id, move.epdBefore, move.uci)) continue;
       await repository.insert([
         {
-          id: `${id}:${++counter}`,
+          id: RepertoireMoveId.parse(`${id}:${++counter}`),
           repertoireId: id,
           epd: move.epdBefore,
           uci: move.uci,
@@ -886,7 +888,7 @@ function repertoireMove(
   const move = playSan(epdAfter(line), sanOf(line, uci));
   if (!move) throw new Error('illegal');
   return {
-    id,
+    id: RepertoireMoveId.parse(id),
     repertoireId,
     epd: move.epdBefore,
     uci: move.uci,

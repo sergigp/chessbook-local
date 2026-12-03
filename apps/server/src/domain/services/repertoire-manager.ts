@@ -2,8 +2,8 @@ import { Result } from 'better-result';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { RepertoireNotFound } from '../repertoire/errors';
 import { withCoverageThreshold, withName, type Repertoire } from '@chessbook/domain/repertoire/repertoire';
-import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
-import type { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
+import { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
+import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
 import type { CoverageThreshold } from '@chessbook/domain/settings/coverage-threshold';
 import { applyFieldUpdate, type FieldUpdate } from '../shared/field-update';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
@@ -18,8 +18,8 @@ export interface RepertoirePatch {
 }
 
 export const DEFAULT_REPERTOIRES: readonly { readonly name: RepertoireName; readonly side: Side }[] = [
-  { name: 'White openings', side: 'white' },
-  { name: 'Black openings', side: 'black' },
+  { name: RepertoireName.parse('White openings'), side: 'white' },
+  { name: RepertoireName.parse('Black openings'), side: 'black' },
 ];
 
 export interface RepertoireManager {
@@ -37,7 +37,7 @@ export function createRepertoireManager(deps: {
 }): RepertoireManager {
   const create: RepertoireManager['create'] = async (name, side) => {
     const repertoire: Repertoire = {
-      id: deps.ids.next() as RepertoireId,
+      id: RepertoireId.parse(deps.ids.next()),
       name,
       side,
       createdAt: deps.clock.now().toISOString(),

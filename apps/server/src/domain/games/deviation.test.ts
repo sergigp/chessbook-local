@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playLine, type PlayedMove } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
@@ -50,7 +51,7 @@ function game(line: string): PlayedMove[] {
 
 function movesOf(line: string, side: Side): RepertoireMove[] {
   return game(line).map((played, index) => ({
-    id: `${line}-${index}`,
+    id: RepertoireMoveId.parse(`${line}-${index}`),
     repertoireId: 'r-1' as RepertoireId,
     epd: played.epdBefore,
     uci: played.uci,

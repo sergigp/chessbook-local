@@ -7,6 +7,7 @@ import type { Uci } from '@chessbook/domain/chess/uci';
 import type { MoveSource } from '@chessbook/domain/repertoire/move-source';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
+import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 
 export const RANDOM_REPERTOIRE_ID = 'rep-1' as RepertoireId;
 const CREATED_AT = '2026-11-30T10:00:00.000Z';
@@ -51,7 +52,7 @@ export function repertoireMovesOf(
       played.findIndex((other) => other.epdBefore === move.epdBefore && other.uci === move.uci) === index,
   );
   return unique.map((move, index) => ({
-    id: `move-${index + 1}`,
+    id: RepertoireMoveId.parse(`move-${index + 1}`),
     repertoireId: options.repertoireId ?? RANDOM_REPERTOIRE_ID,
     epd: move.epdBefore,
     uci: move.uci,

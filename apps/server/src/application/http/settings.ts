@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { validator } from './validator';
 import { Hono } from 'hono';
 import { SettingsPatch } from '@chessbook/domain/settings/settings-patch';
@@ -14,7 +15,7 @@ export function settingsRouter(settings: SettingsManager) {
     );
 }
 
-function toSettingsUpdate(patch: SettingsPatch): SettingsUpdate {
+function toSettingsUpdate(patch: z.infer<typeof SettingsPatch>): SettingsUpdate {
   const { lichessUsername, chesscomUsername, ...rest } = patch;
   return {
     ...rest,
