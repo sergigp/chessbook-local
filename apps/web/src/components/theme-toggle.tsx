@@ -1,5 +1,6 @@
 import type { Theme } from '@chessbook/domain/settings/theme';
-import { Icon } from './ui/icon';
+import { otherTheme } from '../lib/other-theme';
+import { Icon, type IconName } from './ui/icon';
 import styles from './theme-toggle.module.css';
 
 export interface ThemeToggleProps {
@@ -10,14 +11,18 @@ export interface ThemeToggleProps {
 
 /** Icon button (sun in dark, moon in light) named "Switch to light theme" / "Switch to dark theme". */
 export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
+  const next = otherTheme(theme);
   return (
     <button
       type="button"
       className={styles.toggle}
-      onClick={() => onToggle(theme === 'dark' ? 'light' : 'dark')}
-      aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={`Switch to ${next} theme`}
+      onClick={() => onToggle(next)}
     >
-      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+      <Icon name={ICONS[theme]} />
     </button>
   );
 }
+
+/** The icon shows the current theme. */
+const ICONS: Record<Theme, IconName> = { dark: 'sun', light: 'moon' };

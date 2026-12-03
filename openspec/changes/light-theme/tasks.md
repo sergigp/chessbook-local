@@ -24,7 +24,7 @@
   "Switch to dark theme".
 - [x] `should switch the theme from the top bar` (`app.test.tsx`): the toggle calls `onToggle(otherTheme(theme))`
   and `AppLayout` saves `{ theme }` through `useUpdateSettings` (optimistic).
-- [ ] `should return the other theme` (`apps/web/src/lib/other-theme.test.ts`): `otherTheme` swaps `dark` and
+- [x] `should return the other theme` (`apps/web/src/lib/other-theme.test.ts`): `otherTheme` swaps `dark` and
   `light`.
 - [ ] `should restore the theme if saving it fails` (`app.test.tsx`): the mutation's `onError` shows the error
   message in a danger toast; the rollback re-applies the previous theme.
