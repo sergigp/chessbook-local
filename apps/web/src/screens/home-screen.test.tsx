@@ -1,8 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { fakeGameSource } from '@chessbook/server/testing/fake-game-source';
+import { TEST_APP_NOW } from '@chessbook/server/testing/test-app';
 import { routes } from '../routes';
 import { gameDay, playedGame } from '../test-support/factories';
+import { useFakeTime } from '../test-support/fake-time';
 import { inProcessApi } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
 import { HomeScreen } from './home-screen';
@@ -126,11 +128,12 @@ describe('HomeScreen', () => {
   });
 
   it('should show a reached goal, the streak and the next review when all is caught up', async () => {
+    useFakeTime();
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.line(white.id, '1.e4');
-    const inTwoDays = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const inTwoDays = new Date(Date.parse(TEST_APP_NOW) + 2 * 86_400_000).toISOString();
     api.overrideRoute('GET', '/api/practice/overview', () =>
       Response.json({ dueCount: 0, practicedToday: 12, dailyGoal: 10, streak: 4, nextDueAt: inTwoDays }),
     );
@@ -146,7 +149,7 @@ describe('HomeScreen', () => {
     await view.user.click(within(hero).getByRole('link', { name: 'Practice anyway' }));
 
     expect({ ...shown, location: `${view.location().pathname}${view.location().search}` }).toEqual({
-      detail: expect.stringMatching(/^Next review due in \d+ (days|hours)\.$/) as string,
+      detail: 'Next review due in 2 days.',
       goal: { now: '10', max: '10', caption: 'Goal reached' },
       streak: '4 day streak',
       location: routes.practice({ all: true }),
