@@ -7,14 +7,13 @@ import { GapNotFound, type RepertoireNotFound } from '../repertoire/errors';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
-import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import type { RatingBand } from '../explorer/rating-band';
 import { chooseAutofillMove, MIN_AUTOFILL_GAMES } from '../repertoire/autofill-choice';
 import { moveCharacteristics, type MoveCharacteristics } from '../repertoire/move-characteristics';
 import { newRepertoireMove } from '../repertoire/new-move';
 import type { GapCandidate } from '../repertoire/gap-candidate';
-import { replyProbabilities } from '../repertoire/repertoire-analysis';
+import { moveKey, replyProbabilities, type ReplyProbability } from '../repertoire/repertoire-analysis';
 import { buildRepertoireGraph, withOrphans } from '../repertoire/repertoire-graph';
 import type { Evaluator } from '../../infrastructure/repositories/cloud-eval-evaluator';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
@@ -52,16 +51,30 @@ interface Deps {
   readonly clock: Clock;
 }
 
-/** State of one autofill call. */
+/** What one gap fill works with. */
 interface Fill {
   readonly repertoire: Repertoire;
   readonly threshold: number;
   readonly band: RatingBand;
   readonly weights: AutofillWeights;
   readonly budget: LookupBudget;
-  readonly stored: Set<string>;
-  readonly answered: Set<Epd>;
-  added: number;
+}
+
+/** What a gap fill has saved so far. */
+interface FillProgress {
+  /** `epd|uci` of every stored move */
+  readonly stored: ReadonlySet<string>;
+  /** own-turn positions that already have an enabled move */
+  readonly answered: ReadonlySet<Epd>;
+  readonly added: number;
+}
+
+/** One fill-all-gaps run: which gaps to take and how to start each fill. */
+interface GapRun {
+  readonly repertoire: Repertoire;
+  readonly budget: LookupBudget;
+  readonly start: (analysed: AnalysedRepertoire) => Fill;
+  readonly include: (gap: GapCandidate) => boolean;
 }
 
 interface LookupBudget {
@@ -119,9 +132,8 @@ async function fillOneGap(
   const analysed = await deps.coverage.analyse(repertoire, budget.lookup);
   const gap = analysed.analysis.gaps.find((candidate) => candidate.epd === gapEpd);
   if (gap) {
-    const fill = start(analysed);
-    await fillGapFromStart(deps, fill, gap);
-    return Result.ok({ added: fill.added, remaining: budget.exhausted() });
+    const { added } = await fillGapFromStart(deps, start(analysed), progressOf(analysed), gap);
+    return Result.ok({ added, remaining: budget.exhausted() });
   }
   if (budget.exhausted()) return Result.ok({ added: 0, remaining: true });
   // Resuming a capped fill: the gap is answered now, so keep filling the gaps below it.
@@ -142,69 +154,99 @@ async function fillAllGaps(
   start: (analysed: AnalysedRepertoire) => Fill,
   include: (gap: GapCandidate) => boolean = () => true,
 ): Promise<FillOutcome> {
-  const attempted = new Set<Epd>();
-  let added = 0;
-  for (let round = 0; round < MAX_GAPS_PER_REQUEST; round++) {
-    const analysed = await deps.coverage.analyse(repertoire, budget.lookup);
-    const gap = analysed.analysis.gaps.find((candidate) => !attempted.has(candidate.epd) && include(candidate));
-    if (!gap || budget.exhausted()) return { added, remaining: budget.exhausted() };
-    attempted.add(gap.epd);
-    const fill = start(analysed);
-    await fillGapFromStart(deps, fill, gap);
-    added += fill.added;
-  }
-  return { added, remaining: true };
+  return fillNextGap(deps, { repertoire, budget, start, include }, new Set(), 0, 0);
+}
+
+/** Fills the biggest gap not attempted yet, re-analysing after each, until none is left or a cap is hit. */
+async function fillNextGap(
+  deps: Deps,
+  run: GapRun,
+  attempted: ReadonlySet<Epd>,
+  added: number,
+  round: number,
+): Promise<FillOutcome> {
+  if (round >= MAX_GAPS_PER_REQUEST) return { added, remaining: true };
+  const analysed = await deps.coverage.analyse(run.repertoire, run.budget.lookup);
+  const gap = analysed.analysis.gaps.find((candidate) => !attempted.has(candidate.epd) && run.include(candidate));
+  if (!gap || run.budget.exhausted()) return { added, remaining: run.budget.exhausted() };
+  const filled = await fillGapFromStart(deps, run.start(analysed), progressOf(analysed), gap);
+  return fillNextGap(deps, run, new Set([...attempted, gap.epd]), added + filled.added, round + 1);
 }
 
 function startFill(analysed: AnalysedRepertoire, weights: AutofillWeights, budget: LookupBudget): Fill {
+  return { repertoire: analysed.repertoire, threshold: analysed.threshold, band: analysed.band, weights, budget };
+}
+
+function progressOf({ moves }: AnalysedRepertoire): FillProgress {
   return {
-    repertoire: analysed.repertoire,
-    threshold: analysed.threshold,
-    band: analysed.band,
-    weights,
-    budget,
-    stored: new Set(analysed.moves.map((move) => `${move.epd}|${move.uci}`)),
-    answered: new Set(analysed.moves.filter((move) => move.mine && !move.disabled).map((move) => move.epd)),
+    stored: new Set(moves.map((move) => moveKey(move.epd, move.uci))),
+    answered: new Set(moves.filter((move) => move.mine && !move.disabled).map((move) => move.epd)),
     added: 0,
   };
 }
 
 /** Saves the moves leading to the gap (e.g. the opponent reply 1…c5) so the filled lines are reachable, then fills it. */
-async function fillGapFromStart(deps: Deps, fill: Fill, gap: GapCandidate): Promise<void> {
-  for (const move of playLine(gap.line) ?? []) await save(deps, fill, move);
-  await fillGap(deps, fill, gap);
+async function fillGapFromStart(
+  deps: Deps,
+  fill: Fill,
+  progress: FillProgress,
+  gap: GapCandidate,
+): Promise<FillProgress> {
+  const leading = await (playLine(gap.line) ?? []).reduce<Promise<FillProgress>>(
+    async (saved, move) => save(deps, fill, await saved, move),
+    Promise.resolve(progress),
+  );
+  return fillGap(deps, fill, leading, gap);
 }
 
 /** Saves the best move at an own-turn gap, then the needed replies, recursing into the positions they reach. */
-async function fillGap(deps: Deps, fill: Fill, gap: GapCandidate): Promise<void> {
-  if (gap.line.length >= MAX_AUTOFILL_PLIES || fill.answered.has(gap.epd)) return;
-  const choice = await chooseMove(deps, fill, gap.epd);
+async function fillGap(deps: Deps, fill: Fill, progress: FillProgress, gap: GapCandidate): Promise<FillProgress> {
+  if (gap.line.length >= MAX_AUTOFILL_PLIES || progress.answered.has(gap.epd)) return progress;
+  const choice = await chooseMove(deps, fill, progress, gap.epd);
   const played = choice && playUci(gap.epd, choice.uci);
-  if (!played) return;
-  await save(deps, fill, played);
-  fill.answered.add(gap.epd);
+  if (!played) return progress;
+  const saved = await save(deps, fill, progress, played);
+  const answered = { ...saved, answered: new Set([...saved.answered, gap.epd]) };
   const position = await fill.budget.lookup(played.epdAfter, fill.band);
-  if (!position) return;
+  if (!position) return answered;
   const needed = replyProbabilities(played.epdAfter, position).filter(
     (reply) => gap.incidence * reply.probability >= fill.threshold,
   );
-  for (const reply of needed) {
-    const answer = playUci(played.epdAfter, reply.uci);
-    if (!answer) continue;
-    await save(deps, fill, answer);
-    const line = [...gap.line, played.uci, reply.uci];
-    await fillGap(deps, fill, { epd: reply.epdAfter, line, incidence: gap.incidence * reply.probability });
-  }
+  return needed.reduce<Promise<FillProgress>>(
+    async (filled, reply) => fillReply(deps, fill, await filled, gap, played, reply),
+    Promise.resolve(answered),
+  );
 }
 
-async function chooseMove(deps: Deps, fill: Fill, epd: Epd): Promise<MoveCharacteristics | undefined> {
+/** Saves a needed opponent reply and fills the position it reaches. */
+async function fillReply(
+  deps: Deps,
+  fill: Fill,
+  progress: FillProgress,
+  gap: GapCandidate,
+  played: PlayedMove,
+  reply: ReplyProbability,
+): Promise<FillProgress> {
+  const answer = playUci(played.epdAfter, reply.uci);
+  if (!answer) return progress;
+  const saved = await save(deps, fill, progress, answer);
+  const line = [...gap.line, played.uci, reply.uci];
+  return fillGap(deps, fill, saved, { epd: reply.epdAfter, line, incidence: gap.incidence * reply.probability });
+}
+
+async function chooseMove(
+  deps: Deps,
+  fill: Fill,
+  progress: FillProgress,
+  epd: Epd,
+): Promise<MoveCharacteristics | undefined> {
   const band = await fill.budget.lookup(epd, fill.band);
   if (!band) return undefined;
   const masters = await deps.explorer.masters(epd, { cacheOnly: true });
   if (!masters) deps.explorer.prefetch([{ source: 'masters', epd }]);
   const evaluations = await candidateEvaluations(deps.evaluator, epd, band);
   const candidates = moveCharacteristics(epd, band, masters, evaluations).filter(
-    (candidate) => !fill.stored.has(`${epd}|${candidate.uci}`),
+    (candidate) => !progress.stored.has(moveKey(epd, candidate.uci)),
   );
   return chooseAutofillMove(candidates, fill.weights);
 }
@@ -214,31 +256,31 @@ async function candidateEvaluations(evaluator: Evaluator, epd: Epd, band: Explor
     (candidate) => candidate.games >= MIN_AUTOFILL_GAMES,
   );
   const before = await evaluator.evaluate(epd, { cacheOnly: true });
-  const after = new Map<Epd, Evaluation | undefined>();
-  for (const candidate of candidates) {
-    after.set(candidate.epdAfter, await evaluator.evaluate(candidate.epdAfter, { cacheOnly: true }));
-  }
+  const after = new Map<Epd, Evaluation | undefined>(
+    await Promise.all(
+      candidates.map(
+        async (candidate) =>
+          [candidate.epdAfter, await evaluator.evaluate(candidate.epdAfter, { cacheOnly: true })] as const,
+      ),
+    ),
+  );
   const unknown = [...(before ? [] : [epd]), ...[...after].filter(([, value]) => !value).map(([key]) => key)];
   if (unknown.length > 0) evaluator.prefetch(unknown);
   return { before, after };
 }
 
-async function save(deps: Deps, fill: Fill, played: PlayedMove): Promise<void> {
-  const key = `${played.epdBefore}|${played.uci}`;
-  if (fill.stored.has(key)) return;
-  const move: RepertoireMove = newRepertoireMove(
-    RepertoireMoveId.parse(deps.ids.next()),
-    fill.repertoire,
-    played,
-    'autofill',
-    deps.clock.now(),
-  );
-  await deps.moves.insert([move]);
-  fill.stored.add(key);
-  fill.added++;
+async function save(deps: Deps, fill: Fill, progress: FillProgress, played: PlayedMove): Promise<FillProgress> {
+  const key = moveKey(played.epdBefore, played.uci);
+  if (progress.stored.has(key)) return progress;
+  const id = RepertoireMoveId.parse(deps.ids.next());
+  await deps.moves.insert([newRepertoireMove(id, fill.repertoire, played, 'autofill', deps.clock.now())]);
+  return { ...progress, stored: new Set([...progress.stored, key]), added: progress.added + 1 };
 }
 
-/** Cache first; at most `max` network requests, after which lookups are unavailable. */
+/**
+ * Cache first; at most `max` network requests, after which lookups are unavailable. The count is shared by every
+ * lookup of the call, including those the coverage analysis makes through the callback, so it is kept in a closure.
+ */
 function lookupBudget(explorer: ExplorerClient, max: number): LookupBudget {
   let left = max;
   let exhausted = false;

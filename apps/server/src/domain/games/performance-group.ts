@@ -38,39 +38,31 @@ interface PositionNode {
  */
 export function groupPerformance(entries: readonly PerformanceEntry[], minGames: number): PerformanceGroup[] {
   const nodes = [...positionNodes(entries).values()].toSorted((a, b) => b.depth - a.depth);
-  const taken = new Set<number>();
-  const groups: PerformanceGroup[] = [];
-  for (const node of nodes) {
-    const free = node.entries.filter((index) => !taken.has(index));
-    if (free.length < minGames) continue;
-    free.forEach((index) => taken.add(index));
-    groups.push(
-      toGroup(
-        node,
-        free.map((index) => entries[index]).filter((entry) => entry !== undefined),
-      ),
-    );
-  }
+  const { groups } = nodes.reduce<{ taken: ReadonlySet<number>; groups: readonly PerformanceGroup[] }>(
+    ({ taken, groups }, node) => {
+      const free = node.entries.filter((index) => !taken.has(index));
+      if (free.length < minGames) return { taken, groups };
+      const games = free.map((index) => entries[index]).filter((entry) => entry !== undefined);
+      return { taken: new Set([...taken, ...free]), groups: [...groups, toGroup(node, games)] };
+    },
+    { taken: new Set(), groups: [] },
+  );
   return groups.toSorted((a, b) => b.games - a.games || b.line.length - a.line.length);
 }
 
 function positionNodes(entries: readonly PerformanceEntry[]): Map<string, PositionNode> {
-  const nodes = new Map<string, PositionNode>();
-  entries.forEach((entry, index) => {
+  return entries.reduce((nodes, entry, index) => {
     const positions = [entry.start, ...entry.followed.map((move) => move.epdAfter)];
-    positions.forEach((epd, depth) => {
+    return positions.reduce((visited, epd, depth) => {
       const key = `${entry.side}|${epd}`;
-      const node = nodes.get(key);
-      if (node?.entries.at(-1) === index) return;
-      nodes.set(
-        key,
-        node
-          ? { ...node, depth: Math.max(node.depth, depth), entries: [...node.entries, index] }
-          : { side: entry.side, epd, depth, line: entry.followed.slice(0, depth), entries: [index] },
-      );
-    });
-  });
-  return nodes;
+      const node = visited.get(key);
+      if (node?.entries.at(-1) === index) return visited;
+      const updated = node
+        ? { ...node, depth: Math.max(node.depth, depth), entries: [...node.entries, index] }
+        : { side: entry.side, epd, depth, line: entry.followed.slice(0, depth), entries: [index] };
+      return visited.set(key, updated);
+    }, nodes);
+  }, new Map<string, PositionNode>());
 }
 
 function toGroup(node: PositionNode, entries: readonly PerformanceEntry[]): PerformanceGroup {

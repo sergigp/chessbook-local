@@ -19,19 +19,17 @@ export type Deviation =
   | { readonly kind: 'end' };
 
 export function bookOf(moves: readonly RepertoireMove[]): RepertoireBook {
-  const book = new Map<Epd, RepertoireMove[]>();
-  for (const move of moves.filter((candidate) => candidate.mine && !candidate.disabled)) {
-    book.set(move.epd, [...(book.get(move.epd) ?? []), move]);
-  }
-  return book;
+  return moves
+    .filter((candidate) => candidate.mine && !candidate.disabled)
+    .reduce(
+      (book, move) => book.set(move.epd, [...(book.get(move.epd) ?? []), move]),
+      new Map<Epd, RepertoireMove[]>(),
+    );
 }
 
 export function findDeviation(plies: readonly PlayedMove[], mySide: Side, book: RepertoireBook): Deviation {
-  for (const [ply, move] of plies.entries()) {
-    const deviation = deviationAt(move, ply, mySide, book);
-    if (deviation) return deviation;
-  }
-  return { kind: 'end' };
+  const deviations = plies.map((move, ply) => deviationAt(move, ply, mySide, book));
+  return deviations.find((deviation) => deviation !== undefined) ?? { kind: 'end' };
 }
 
 /** Number of plies the game followed inside the repertoire. */

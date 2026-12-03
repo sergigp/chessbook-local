@@ -53,15 +53,13 @@ async function followMainLine(
   explorer: ExplorerClient,
   from: Epd,
   options: ExplorerLookupOptions,
+  steps: readonly PlanStep[] = [],
 ): Promise<PlanStep[]> {
-  const steps: PlanStep[] = [];
-  let epd: Epd | undefined = from;
-  while (epd && steps.length < PLAN_LINE_PLIES) {
-    const position = await explorer.masters(epd, options);
-    if (!position || totalGames(position.results) < MIN_LINE_GAMES) break;
-    steps.push({ epd, position });
-    const top = mostPlayedMove(position);
-    epd = top && playUci(epd, top)?.epdAfter;
-  }
-  return steps;
+  if (steps.length >= PLAN_LINE_PLIES) return [...steps];
+  const position = await explorer.masters(from, options);
+  if (!position || totalGames(position.results) < MIN_LINE_GAMES) return [...steps];
+  const top = mostPlayedMove(position);
+  const next = top && playUci(from, top)?.epdAfter;
+  const followed = [...steps, { epd: from, position }];
+  return next ? followMainLine(explorer, next, options, followed) : followed;
 }

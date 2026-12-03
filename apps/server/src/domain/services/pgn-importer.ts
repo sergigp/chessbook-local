@@ -34,6 +34,14 @@ export interface PgnImporterDeps {
   readonly ids: IdGenerator;
 }
 
+/** Moves merged so far while importing: what is stored or added, and the own-move conflicts found. */
+interface MoveMerge {
+  readonly known: ReadonlySet<string>;
+  readonly ownAt: ReadonlySet<Epd>;
+  readonly added: readonly RepertoireMove[];
+  readonly conflicts: number;
+}
+
 export interface PgnImporter {
   /**
    * Adds every move of every game and nested variation (from the standard start) that the repertoire lacks: moves of
@@ -98,19 +106,25 @@ function newMoves(
   deps: Pick<PgnImporterDeps, 'clock' | 'ids'>,
 ): { added: RepertoireMove[]; conflicts: number } {
   const createdAt = deps.clock.now().toISOString();
-  const known = new Set(existing.map((move) => moveKey(move.epd, move.uci)));
-  const ownAt = new Set(existing.filter((move) => move.mine).map((move) => move.epd));
-  const added: RepertoireMove[] = [];
-  let conflicts = 0;
-  for (const move of played) {
-    if (known.has(moveKey(move.epdBefore, move.uci))) continue;
+  const initial: MoveMerge = {
+    known: new Set(existing.map((move) => moveKey(move.epd, move.uci))),
+    ownAt: new Set(existing.filter((move) => move.mine).map((move) => move.epd)),
+    added: [],
+    conflicts: 0,
+  };
+  const { added, conflicts } = played.reduce<MoveMerge>((merge, move) => {
+    const key = moveKey(move.epdBefore, move.uci);
+    if (merge.known.has(key)) return merge;
     const mine = move.side === repertoire.side;
-    if (mine && ownAt.has(move.epdBefore)) conflicts += 1;
-    if (mine) ownAt.add(move.epdBefore);
-    known.add(moveKey(move.epdBefore, move.uci));
-    added.push(toRepertoireMove(move, mine, repertoire, RepertoireMoveId.parse(deps.ids.next()), createdAt));
-  }
-  return { added, conflicts };
+    const id = RepertoireMoveId.parse(deps.ids.next());
+    return {
+      known: new Set([...merge.known, key]),
+      ownAt: mine ? new Set([...merge.ownAt, move.epdBefore]) : merge.ownAt,
+      added: [...merge.added, toRepertoireMove(move, mine, repertoire, id, createdAt)],
+      conflicts: merge.conflicts + (mine && merge.ownAt.has(move.epdBefore) ? 1 : 0),
+    };
+  }, initial);
+  return { added: [...added], conflicts };
 }
 
 function toRepertoireMove(

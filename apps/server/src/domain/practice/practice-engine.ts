@@ -273,16 +273,12 @@ function walkPlan(
   from: number,
   fromEpd: Epd,
 ): PracticeState | undefined {
-  let epd = fromEpd;
-  for (let index = from; index < plan.length; index++) {
-    const move = graph.movesAt.get(epd)?.find((candidate) => candidate.uci === plan[index]);
-    if (!move) return undefined;
-    const autoPlayed =
-      !move.mine || (state.mode === 'lines-once-per-session' && state.correctMoveIds.includes(move.id));
-    if (!autoPlayed) return promptAt(state, graph, plan.slice(0, index), move.id, plan);
-    epd = move.epdAfter;
-  }
-  return undefined;
+  if (from >= plan.length) return undefined;
+  const move = graph.movesAt.get(fromEpd)?.find((candidate) => candidate.uci === plan[from]);
+  if (!move) return undefined;
+  const autoPlayed = !move.mine || (state.mode === 'lines-once-per-session' && state.correctMoveIds.includes(move.id));
+  if (!autoPlayed) return promptAt(state, graph, plan.slice(0, from), move.id, plan);
+  return walkPlan(state, graph, plan, from + 1, move.epdAfter);
 }
 
 /**
@@ -292,12 +288,8 @@ function walkPlan(
 function extendToLeaf(graph: PracticeGraph, epd: Epd, state: PracticeState): Uci[] {
   const pendingIds = new Set(state.pending.map((card) => card.moveId));
   const leadsToPending = positionsLeadingTo(graph, pendingIds);
-  const extension: Uci[] = [];
-  const visited = new Set<Epd>();
-  let current: Epd | undefined = epd;
-  while (current && !visited.has(current) && extension.length < MAX_LINE_PLIES) {
-    visited.add(current);
-    const best: RepertoireMove | undefined = (graph.movesAt.get(current) ?? [])
+  const preferred = (current: Epd): RepertoireMove | undefined =>
+    (graph.movesAt.get(current) ?? [])
       .map((move) => ({
         move,
         score: [
@@ -308,26 +300,27 @@ function extendToLeaf(graph: PracticeGraph, epd: Epd, state: PracticeState): Uci
       }))
       .toSorted((a, b) => compareScores(b.score, a.score))
       .at(0)?.move;
-    if (best) extension.push(best.uci);
-    current = best?.epdAfter;
-  }
-  return extension;
+  const follow = (current: Epd, visited: ReadonlySet<Epd>, extension: readonly Uci[]): Uci[] => {
+    if (visited.has(current) || extension.length >= MAX_LINE_PLIES) return [...extension];
+    const best = preferred(current);
+    if (!best) return [...extension];
+    return follow(best.epdAfter, new Set([...visited, current]), [...extension, best.uci]);
+  };
+  return follow(epd, new Set(), []);
 }
 
 /** Positions from which some pending move can be reached. */
 function positionsLeadingTo(graph: PracticeGraph, pendingIds: ReadonlySet<string>): Set<Epd> {
   const moves = [...graph.movesAt.values()].flat();
-  const reached = new Set<Epd>(moves.filter((move) => pendingIds.has(move.id)).map((move) => move.epd));
-  let frontier = [...reached];
-  while (frontier.length > 0) {
-    const targets = new Set(frontier);
-    frontier = moves
-      .filter((move) => targets.has(move.epdAfter) && !reached.has(move.epd))
-      .map((move) => move.epd)
-      .filter((epd, index, all) => all.indexOf(epd) === index);
-    frontier.forEach((epd) => reached.add(epd));
-  }
-  return reached;
+  const expand = (reached: ReadonlySet<Epd>, frontier: ReadonlySet<Epd>): Set<Epd> => {
+    if (frontier.size === 0) return new Set(reached);
+    const next = new Set(
+      moves.filter((move) => frontier.has(move.epdAfter) && !reached.has(move.epd)).map((move) => move.epd),
+    );
+    return expand(new Set([...reached, ...next]), next);
+  };
+  const starts = new Set(moves.filter((move) => pendingIds.has(move.id)).map((move) => move.epd));
+  return expand(starts, starts);
 }
 
 function firstPendingAt(state: PracticeState, graph: PracticeGraph, epd: Epd): RepertoireMove | undefined {
@@ -359,8 +352,11 @@ function pickWeighted<T extends { readonly weight: number }>(
   const total = candidates.reduce((sum, candidate) => sum + candidate.weight, 0);
   if (total <= 0) return candidates[0];
   const target = random() * total;
-  let cumulative = 0;
-  return candidates.find((candidate) => (cumulative += candidate.weight) > target) ?? candidates.at(-1);
+  const cumulative = candidates.reduce<number[]>(
+    (sums, candidate) => [...sums, (sums.at(-1) ?? 0) + candidate.weight],
+    [],
+  );
+  return candidates.find((_, index) => (cumulative[index] ?? 0) > target) ?? candidates.at(-1);
 }
 
 function compareScores(a: readonly number[], b: readonly number[]): number {
