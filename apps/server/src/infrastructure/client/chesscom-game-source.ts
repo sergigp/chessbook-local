@@ -1,4 +1,5 @@
 import { INITIAL_FEN } from 'chessops/fen';
+import { z } from 'zod';
 import { GameId } from '../../domain/games/game-id';
 import type { ImportedGame } from '../../domain/games/imported-game';
 import type { PlayerRatings } from '../../domain/games/player-ratings';
@@ -9,26 +10,37 @@ export interface ChesscomGameSourceOptions {
   readonly fetch?: typeof fetch | undefined;
 }
 
-interface ChesscomPlayer {
-  readonly username: string;
-  readonly rating?: number;
-  readonly result: string;
-}
+const ChesscomPlayer = z.object({
+  username: z.string(),
+  rating: z.number().int().optional(),
+  result: z.string(),
+});
 
-interface ChesscomGame {
-  readonly url: string;
-  readonly pgn?: string;
-  readonly end_time: number;
-  readonly time_class: string;
-  readonly rules: string;
-  readonly initial_setup?: string;
-  readonly white: ChesscomPlayer;
-  readonly black: ChesscomPlayer;
-}
+const ChesscomGame = z.object({
+  url: z.string(),
+  pgn: z.string().optional(),
+  end_time: z.number(),
+  time_class: z.string(),
+  rules: z.string(),
+  initial_setup: z.string().optional(),
+  white: ChesscomPlayer,
+  black: ChesscomPlayer,
+});
+type ChesscomGame = z.infer<typeof ChesscomGame>;
 
-interface ChesscomStats {
-  readonly [key: string]: { readonly last?: { readonly rating?: number } } | undefined;
-}
+const ChesscomArchives = z.object({ archives: z.array(z.string()) });
+
+const ChesscomMonth = z.object({ games: z.array(ChesscomGame) });
+
+const ChesscomRecord = z.object({ last: z.object({ rating: z.number().int().optional() }).optional() }).optional();
+
+const ChesscomStats = z.object({
+  chess_bullet: ChesscomRecord,
+  chess_blitz: ChesscomRecord,
+  chess_rapid: ChesscomRecord,
+  chess_daily: ChesscomRecord,
+});
+type ChesscomStats = z.infer<typeof ChesscomStats>;
 
 const USER_AGENT = 'chessbook-local (personal use)';
 const FIRST_SYNC_ARCHIVES = 3;
@@ -42,13 +54,13 @@ export function createChesscomGameSource(options: ChesscomGameSourceOptions = {}
     name: 'chesscom',
     recentGames: async (username, { since, max }) => {
       const player = `${baseUrl}/pub/player/${encodeURIComponent(username.toLowerCase())}`;
-      const archives = await fetchJson<{ archives: string[] }>(`${player}/games/archives`);
+      const archives = await fetchJson(`${player}/games/archives`, ChesscomArchives);
       if (!archives) throw new Error(`Chess.com player ${username} not found`);
       // first sync: newest games; incremental: oldest games after `since`, so a backlog over `max` is caught up later
       const toFetch = archivesToFetch(archives.archives, since);
       const games: ImportedGame[] = [];
       for (const archive of since ? toFetch : toFetch.toReversed()) {
-        const month = await fetchJson<{ games: ChesscomGame[] }>(archive);
+        const month = await fetchJson(archive, ChesscomMonth);
         const imported = (month?.games ?? []).flatMap((game) => toImportedGame(game) ?? []);
         games.push(...imported.filter((game) => !since || new Date(game.playedAt) > since));
         if (games.length >= max) break;
@@ -58,21 +70,22 @@ export function createChesscomGameSource(options: ChesscomGameSourceOptions = {}
         .slice(0, max);
     },
     ratings: async (username) => {
-      const stats = await fetchJson<ChesscomStats>(
+      const stats = await fetchJson(
         `${baseUrl}/pub/player/${encodeURIComponent(username.toLowerCase())}/stats`,
+        ChesscomStats,
       );
       return stats && toRatings(stats);
     },
   };
 }
 
-/** Undefined on 404, throws on other failures. */
+/** Parsed with `schema`; undefined on 404, throws on other failures and on an unexpected body. */
 function jsonFetcher(fetcher: typeof fetch) {
-  return async <T>(url: string): Promise<T | undefined> => {
+  return async <T>(url: string, schema: z.ZodType<T>): Promise<T | undefined> => {
     const response = await fetcher(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
     if (response.status === 404) return undefined;
     if (!response.ok) throw new Error(`Chess.com responded ${response.status} for ${new URL(url).pathname}`);
-    return (await response.json()) as T;
+    return schema.parse(await response.json());
   };
 }
 

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { epdToFen, type Epd } from '@chessbook/domain/chess/epd';
 import { toStandardUci } from '@chessbook/domain/chess/position';
-import type { San } from '@chessbook/domain/chess/san';
+import { San } from '@chessbook/domain/chess/san';
 import type { ExplorerMove, ExplorerPosition, ExplorerTopGame } from '../../domain/explorer/explorer-position';
 import type { RatingBand } from '../../domain/explorer/rating-band';
 import { systemClock, type Clock } from '../shared/clock';
@@ -215,7 +215,7 @@ const RawOpening = z.object({ eco: z.string(), name: z.string() }).nullish();
 const RawPlayer = z.object({ name: z.string(), rating: z.number().nullish() });
 const RawMove = z.object({
   uci: z.string(),
-  san: z.string(),
+  san: San,
   white: z.number(),
   draws: z.number(),
   black: z.number(),
@@ -244,7 +244,7 @@ function toExplorerMove(epd: Epd, move: z.infer<typeof RawMove>): ExplorerMove[]
   return [
     {
       uci,
-      san: move.san as San,
+      san: move.san,
       results: { white: move.white, draws: move.draws, black: move.black },
       openingName: move.opening?.name,
       eco: move.opening?.eco,

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { epdToFen, type Epd } from '@chessbook/domain/chess/epd';
 import { playUci, toStandardUci } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
-import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
+import { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import { systemClock, type Clock } from '../shared/clock';
 import type { Database } from '../shared/database';
 import type { DatabaseSchema } from '../shared/database-schema';
@@ -204,13 +204,13 @@ function mateAfterMove(mate: number, mover: Side): number {
 }
 
 function toEvaluation(row: DatabaseSchema['eval_cache']): Evaluation {
-  return {
+  return Evaluation.parse({
     cp: row.cp ?? undefined,
     mate: row.mate ?? undefined,
     depth: row.depth,
-    bestUci: (row.best_uci ?? undefined) as Evaluation['bestUci'],
-    source: row.source as Evaluation['source'],
-  };
+    bestUci: row.best_uci ?? undefined,
+    source: row.source,
+  });
 }
 
 function toRow(epd: Epd, evaluation: Evaluation, now: Date): DatabaseSchema['eval_cache'] {

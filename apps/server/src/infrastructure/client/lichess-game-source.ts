@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { GameId } from '../../domain/games/game-id';
 import type { ImportedGame } from '../../domain/games/imported-game';
 import type { PlayerRatings } from '../../domain/games/player-ratings';
@@ -10,27 +11,29 @@ export interface LichessGameSourceOptions {
   readonly fetch?: typeof fetch | undefined;
 }
 
-interface LichessPlayer {
-  readonly user?: { readonly name: string };
-  readonly rating?: number;
-}
+const LichessPlayer = z.object({
+  user: z.object({ name: z.string() }).optional(),
+  rating: z.number().int().optional(),
+});
 
-interface LichessGame {
-  readonly id: string;
-  readonly variant: string;
-  readonly speed: string;
-  readonly status: string;
-  readonly createdAt: number;
-  readonly lastMoveAt?: number;
-  readonly initialFen?: string;
-  readonly winner?: 'white' | 'black';
-  readonly players: { readonly white: LichessPlayer; readonly black: LichessPlayer };
-  readonly pgn?: string;
-}
+const LichessGame = z.object({
+  id: z.string(),
+  variant: z.string(),
+  speed: z.string(),
+  status: z.string(),
+  createdAt: z.number(),
+  lastMoveAt: z.number().optional(),
+  initialFen: z.string().optional(),
+  winner: z.enum(['white', 'black']).optional(),
+  players: z.object({ white: LichessPlayer, black: LichessPlayer }),
+  pgn: z.string().optional(),
+});
+type LichessGame = z.infer<typeof LichessGame>;
 
-interface LichessUser {
-  readonly perfs?: Record<string, { readonly rating?: number } | undefined>;
-}
+const LichessUser = z.object({
+  perfs: z.record(z.string(), z.object({ rating: z.number().int().optional() }).optional()).optional(),
+});
+type LichessUser = z.infer<typeof LichessUser>;
 
 /** Games that were never played to a result: still running, aborted or never started. */
 const NOT_PLAYED = new Set(['created', 'started', 'aborted', 'noStart']);
@@ -64,7 +67,7 @@ export function createLichessGameSource(options: LichessGameSourceOptions = {}):
         });
         if (response.status === 404) throw new Error(`Lichess player ${username} not found`);
         if (!response.ok) throw new Error(`Lichess responded ${response.status}`);
-        return parseNdjson<LichessGame>(await response.text());
+        return parseNdjson(await response.text(), LichessGame);
       };
       if (!since) return (await exportGames()).flatMap((game) => toImportedGame(game) ?? []);
 
@@ -94,17 +97,17 @@ export function createLichessGameSource(options: LichessGameSourceOptions = {}):
       });
       if (response.status === 404) return undefined;
       if (!response.ok) throw new Error(`Lichess responded ${response.status}`);
-      return toRatings((await response.json()) as LichessUser);
+      return toRatings(LichessUser.parse(await response.json()));
     },
   };
 }
 
-function parseNdjson<T>(text: string): T[] {
+function parseNdjson<T>(text: string, schema: z.ZodType<T>): T[] {
   return text
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '')
-    .map((line) => JSON.parse(line) as T);
+    .map((line) => schema.parse(JSON.parse(line)));
 }
 
 function toImportedGame(game: LichessGame): ImportedGame | undefined {
