@@ -16,7 +16,7 @@ describe('NotFoundScreen', () => {
       title: (await screen.findByRole('heading', { name: 'Page not found' })).textContent,
       nav: screen.getByRole('navigation', { name: 'Main' }).textContent,
       home: screen.getByRole('button', { name: 'Back to home' }).textContent,
-    }).toEqual({ title: 'Page not found', nav: 'PracticeGamesSettings', home: 'Back to home' });
+    }).toEqual({ title: 'Page not found', nav: 'PracticeMy gamesSettings', home: 'Back to home' });
   });
 
   it('should show the message of an error thrown while rendering a screen', async () => {

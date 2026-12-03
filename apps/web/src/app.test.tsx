@@ -67,7 +67,7 @@ describe('App', () => {
     await view.user.click(within(nav).getByRole('link', { name: 'Settings' }));
     const settings = await screen.findByRole('heading', { name: 'Settings', level: 1 });
     const active = within(nav).getByRole('link', { name: 'Settings' }).getAttribute('aria-current');
-    await view.user.click(within(nav).getByRole('link', { name: 'Games' }));
+    await view.user.click(within(nav).getByRole('link', { name: 'My games' }));
     await waitFor(() => expect(view.location().pathname).toBe(routes.games()));
     await view.user.click(screen.getByRole('link', { name: 'Chessbook home' }));
 
@@ -75,6 +75,36 @@ describe('App', () => {
       settings: 'Settings',
       active: 'page',
       location: routes.home(),
+    });
+  });
+
+  it('should open my games from the top bar', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true });
+    const view = renderApp(routes.home());
+    await screen.findByRole('heading', { name: 'Your repertoires' });
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Practice', 'My games', 'Settings']);
+
+    await view.user.click(within(nav).getByRole('link', { name: 'My games' }));
+    await waitFor(() => expect(view.location().pathname).toBe(routes.games()));
+    const breadcrumb = await screen.findByRole('navigation', { name: 'Breadcrumb' });
+
+    expect({
+      active: within(nav).getByRole('link', { name: 'My games' }).getAttribute('aria-current'),
+      crumbs: within(breadcrumb)
+        .getAllByText(/./)
+        .map((crumb) => [crumb.textContent, crumb.getAttribute('aria-current')]),
+    }).toEqual({
+      active: 'page',
+      crumbs: [
+        ['Home', null],
+        ['My games', 'page'],
+      ],
     });
   });
 

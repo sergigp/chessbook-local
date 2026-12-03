@@ -2,7 +2,7 @@
 
 ## Behaviour
 
-- [ ] `apps/web/src/app.test.tsx` › `it('should open my games from the top bar')`: rename the Main nav link to "My games" in `apps/web/src/components/app-layout.tsx` (and its doc comment) and the games screen breadcrumb to "My games" in `apps/web/src/screens/games-screen.tsx`; update `it('should open each section from the top bar and mark it active')` to click "My games"; `pnpm check` green.
+- [x] `apps/web/src/app.test.tsx` › `it('should open my games from the top bar')`: rename the Main nav link to "My games" in `apps/web/src/components/app-layout.tsx` (and its doc comment) and the games screen breadcrumb to "My games" in `apps/web/src/screens/games-screen.tsx`; update `it('should open each section from the top bar and mark it active')` to click "My games"; `pnpm check` green.
 
 ## End to end
 
