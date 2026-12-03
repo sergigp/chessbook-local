@@ -37,6 +37,20 @@ test('should keep settings across a reload', async ({ page, request }) => {
   await expect(page.getByRole('textbox', { name: 'Lichess username' })).toHaveValue('hero');
 });
 
+test('should keep the theme chosen in the top bar across a reload', async ({ page, request }) => {
+  await page.goto('/settings');
+
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await expect
+    .poll(async () => ((await (await request.get('/api/settings')).json()) as Record<string, unknown>).theme)
+    .toBe('light');
+
+  await page.reload();
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
+});
+
 test('should export a repertoire as a PGN download', async ({ page, api }) => {
   const name = uniqueName('Exported');
   await api.importPgn(await api.createRepertoire(name, 'white'), '1. e4 e5 2. Nf3 Nc6 3. Bc4 *');

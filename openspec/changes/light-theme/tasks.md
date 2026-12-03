@@ -31,7 +31,7 @@
 
 ## End to end
 
-- [ ] `should keep the theme chosen in the top bar across a reload` (`smoke-tests/specs/settings.spec.ts`): toggle,
+- [x] `should keep the theme chosen in the top bar across a reload` (`smoke-tests/specs/settings.spec.ts`): toggle,
   wait for the saved `theme`, reload, still light. `pnpm smoke settings` passes.
 
 ## Verification
