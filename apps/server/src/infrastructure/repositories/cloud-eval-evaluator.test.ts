@@ -6,7 +6,8 @@ import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import { fixedClock } from '../shared/clock';
 import { createRateLimiter } from '../shared/rate-limiter';
 import { testDatabase } from '../shared/test-database';
-import { startFakeHttpServer, virtualTime, type FakeResponse } from '../testing/fake-http-server';
+import { startFakeHttpServer, type FakeResponse } from '../testing/fake-http-server';
+import { virtualTime } from '../testing/virtual-time';
 import { createCloudEvalEvaluator, UNKNOWN_EVALUATION_TTL_MS } from './cloud-eval-evaluator';
 import type { LocalEngine } from './uci-local-engine';
 
@@ -259,7 +260,7 @@ async function createEvaluator(
   const time = virtualTime();
   return createCloudEvalEvaluator({
     db: options.db ?? (await testDatabase()),
-    rateLimiter: createRateLimiter(300, time.sleep, time.now),
+    rateLimiter: createRateLimiter(300, time),
     baseUrl,
     clock: options.clock ?? fixedClock('2026-11-30T10:00:00.000Z'),
     localEngine: options.localEngine,

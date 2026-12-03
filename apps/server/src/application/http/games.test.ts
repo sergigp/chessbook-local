@@ -20,8 +20,8 @@ import { createGameRepertoireImporter } from '../../domain/services/game-reperto
 import { createGameReviewer } from '../../domain/services/game-reviewer';
 import { createGameSynchronizer } from '../../domain/services/game-synchronizer';
 import type { ImportedGame } from '../../domain/games/imported-game';
-import type { GameSource } from '../../infrastructure/client/game-source';
-import { createLichessGameSource } from '../../infrastructure/client/lichess-game-source';
+import type { GameSource } from '../../infrastructure/repositories/game-source';
+import { createLichessGameSource } from '../../infrastructure/repositories/lichess-game-source';
 import type { ExplorerClient } from '../../infrastructure/repositories/lichess-explorer-client';
 import { createSqliteGameRepository } from '../../infrastructure/repositories/sqlite-game-repository';
 import { createSqliteRepertoireMoveRepository } from '../../infrastructure/repositories/sqlite-repertoire-move-repository';

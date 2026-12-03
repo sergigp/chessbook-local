@@ -7,7 +7,8 @@ import { ratingBandFor } from '../../domain/explorer/rating-band';
 import { fixedClock } from '../shared/clock';
 import { createRateLimiter } from '../shared/rate-limiter';
 import { testDatabase } from '../shared/test-database';
-import { startFakeHttpServer, virtualTime, type FakeResponse } from '../testing/fake-http-server';
+import { startFakeHttpServer, type FakeResponse } from '../testing/fake-http-server';
+import { virtualTime } from '../testing/virtual-time';
 import { createLichessExplorerClient, EXPLORER_RETRY_AFTER_MS } from './lichess-explorer-client';
 
 const TOKEN = 'lip_secret_token';
@@ -192,7 +193,7 @@ describe('lichess explorer client', () => {
   it('should space requests', async () => {
     const server = await start(() => ({ body: explorerResponse() }));
     const time = virtualTime();
-    const client = await createClient(server.baseUrl, { limiter: createRateLimiter(300, time.sleep, time.now) });
+    const client = await createClient(server.baseUrl, { limiter: createRateLimiter(300, time) });
 
     await client.lichess(START_EPD, BAND);
     await client.masters(START_EPD);
@@ -205,7 +206,7 @@ describe('lichess explorer client', () => {
     let calls = 0;
     const server = await start(() => (++calls === 1 ? { status: 429 } : { body: explorerResponse() }));
     const time = virtualTime();
-    const client = await createClient(server.baseUrl, { limiter: createRateLimiter(300, time.sleep, time.now) });
+    const client = await createClient(server.baseUrl, { limiter: createRateLimiter(300, time) });
 
     const position = await client.lichess(START_EPD, BAND);
 
@@ -375,7 +376,7 @@ async function createClient(
   const time = virtualTime();
   return createLichessExplorerClient({
     db: options.db ?? (await testDatabase()),
-    rateLimiter: options.limiter ?? createRateLimiter(300, time.sleep, time.now),
+    rateLimiter: options.limiter ?? createRateLimiter(300, time),
     token: TOKEN,
     baseUrl,
     clock: options.clock ?? fixedClock('2026-11-30T10:00:00.000Z'),

@@ -5,7 +5,7 @@ import type { Settings } from '@chessbook/domain/settings/settings';
 import type { GameId } from '../games/game-id';
 import { createGame, usernameFor, type Game } from '../games/game';
 import type { GameReviewer } from './game-reviewer';
-import type { GameSource } from '../../infrastructure/client/game-source';
+import type { GameSource } from '../../infrastructure/repositories/game-source';
 import type { GameRepository } from '../../infrastructure/repositories/sqlite-game-repository';
 import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';

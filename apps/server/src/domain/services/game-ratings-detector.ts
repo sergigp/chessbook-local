@@ -2,7 +2,7 @@ import { Result } from 'better-result';
 import { NoUsernameConfigured, PlayerNotFound } from '../games/errors';
 import type { GameSourceName } from '@chessbook/domain/games/game-source';
 import { usernameFor } from '../games/game';
-import type { GameSource } from '../../infrastructure/client/game-source';
+import type { GameSource } from '../../infrastructure/repositories/game-source';
 import type { PlayerRatings } from '../games/player-ratings';
 import { settingsOrDefaults } from '../settings/stored-settings';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';

@@ -2,7 +2,7 @@ import type { GameSourceName } from '@chessbook/domain/games/game-source';
 import type { z } from 'zod';
 import { ImportedGame } from '../../domain/games/imported-game';
 import type { PlayerRatings } from '../../domain/games/player-ratings';
-import type { GameSource } from '../client/game-source';
+import type { GameSource } from '../repositories/game-source';
 
 /** Serves `games` (parsed like a real source's answer, so plain ids are accepted) and `ratings`. */
 export function fakeGameSource(

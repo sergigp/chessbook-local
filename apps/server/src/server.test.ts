@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DEFAULT_SETTINGS, type Settings } from '@chessbook/domain/settings/settings';
-import chesscomStats from './infrastructure/client/__fixtures__/chesscom-stats.json';
+import chesscomStats from './infrastructure/repositories/__fixtures__/chesscom-stats.json';
 import { createSqliteSettingsRepository } from './infrastructure/repositories/sqlite-settings-repository';
 import { openDatabase } from './infrastructure/shared/database';
 import { startFakeHttpServer, type FakeResponse } from './infrastructure/testing/fake-http-server';

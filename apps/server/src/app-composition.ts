@@ -27,8 +27,8 @@ import { createRepertoireOverviewer } from './domain/services/repertoire-overvie
 import { createSettingsManager } from './domain/services/settings-manager';
 import { createTreeBuilder } from './domain/services/tree-builder';
 import { createTrimmer } from './domain/services/trimmer';
-import type { GameSource } from './infrastructure/client/game-source';
-import type { StudyClient } from './infrastructure/client/lichess-study-client';
+import type { GameSource } from './infrastructure/repositories/game-source';
+import type { StudyClient } from './infrastructure/repositories/lichess-study-client';
 import type { Evaluator } from './infrastructure/repositories/cloud-eval-evaluator';
 import { createInMemoryRemovedMoveStash } from './infrastructure/repositories/in-memory-removed-move-stash';
 import type { ExplorerClient } from './infrastructure/repositories/lichess-explorer-client';

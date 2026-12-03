@@ -9,7 +9,7 @@ import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-mov
 import type { LichessStudy } from '../pgn/lichess-study';
 import { parsePgnGames } from '../pgn/parse-pgn-games';
 import { pgnGameMoves, type PgnPlayedMove } from '../pgn/pgn-game-moves';
-import type { StudyClient } from '../../infrastructure/client/lichess-study-client';
+import type { StudyClient } from '../../infrastructure/repositories/lichess-study-client';
 import type { RepertoireRepository } from '../../infrastructure/repositories/sqlite-repertoire-repository';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { IdGenerator } from '../../infrastructure/shared/id-generator';

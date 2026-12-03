@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bearer, RATE_LIMIT_PAUSE_MS, rateLimitedGet, type Fetch } from './rate-limited-fetch';
-import { virtualTime } from '../testing/fake-http-server';
+import { virtualTime } from '../testing/virtual-time';
 import { createRateLimiter } from './rate-limiter';
 
 const URL = 'https://lichess.test/api/x';
@@ -84,7 +84,7 @@ describe('bearer', () => {
 });
 
 function limiterOn(time: ReturnType<typeof virtualTime>) {
-  return createRateLimiter(SPACING_MS, time.sleep, time.now);
+  return createRateLimiter(SPACING_MS, time);
 }
 
 /** Answers each call with the next status in `statuses`, recording what was requested. */
