@@ -11,9 +11,9 @@
 
 ## Behaviour
 
-- [ ] `should update the theme` (`apps/server/src/application/http/settings.test.ts`): PATCH `{"theme":"light"}` is
+- [x] `should update the theme` (`apps/server/src/application/http/settings.test.ts`): PATCH `{"theme":"light"}` is
   stored and returned.
-- [ ] `should fail to update with an unknown theme` (`settings.test.ts`): PATCH `{"theme":"sepia"}` → 400 with the
+- [x] `should fail to update with an unknown theme` (`settings.test.ts`): PATCH `{"theme":"sepia"}` → 400 with the
   Zod enum message, over an unmigrated database.
 - [ ] `should fill a missing theme with the dark default` (`apps/server/src/domain/settings/stored-settings.test.ts`):
   settings stored before the change read as `dark`.
