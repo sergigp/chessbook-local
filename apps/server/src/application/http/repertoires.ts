@@ -14,7 +14,7 @@ import type {
   RepertoireNotFound,
   UndoUnavailable,
 } from '../../domain/repertoire/errors';
-import { NoteText } from '@chessbook/domain/repertoire/note';
+import { NoteText } from '@chessbook/domain/repertoire/note-text';
 import type { RemoveMoveResponse } from '@chessbook/domain/repertoire/remove-move-response';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';

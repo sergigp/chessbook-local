@@ -3,7 +3,7 @@ import type { Uci } from '@chessbook/domain/chess/uci';
 import type { AutofillWeights } from '@chessbook/domain/repertoire/autofill-weights';
 import { Gap } from '@chessbook/domain/repertoire/gap';
 import { ImportReport } from '@chessbook/domain/repertoire/import-report';
-import { RemoveMoveResult } from '@chessbook/domain/repertoire/remove-move-result';
+import { RemoveMoveResponse } from '@chessbook/domain/repertoire/remove-move-response';
 import { Repertoire } from '@chessbook/domain/repertoire/repertoire';
 import { RepertoireDelta } from '@chessbook/domain/repertoire/repertoire-delta';
 import { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
@@ -63,8 +63,8 @@ export function addLine(id: string, line: readonly Uci[]): Promise<RepertoireDel
   );
 }
 
-export function removeMove(id: string, move: MoveRef): Promise<RemoveMoveResult> {
-  return parsed(client.api.repertoires[':id'].moves.$delete({ param: { id }, json: move }), RemoveMoveResult);
+export function removeMove(id: string, move: MoveRef): Promise<RemoveMoveResponse> {
+  return parsed(client.api.repertoires[':id'].moves.$delete({ param: { id }, json: move }), RemoveMoveResponse);
 }
 
 export function setMoveDisabled(id: string, move: MoveRef, disabled: boolean): Promise<RepertoireMove> {

@@ -2,7 +2,7 @@ import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Hint } from '@chessbook/domain/practice/hint';
 import type { PracticeStep } from '@chessbook/domain/practice/practice-step';
-import type { PauseAfterMove } from '@chessbook/domain/settings/settings';
+import type { PauseAfterMove } from '@chessbook/domain/settings/pause-after-move';
 
 /**
  * Where the session UI is:

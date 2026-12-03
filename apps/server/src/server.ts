@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import type { Hono } from 'hono';
 import { composeApp } from './app-composition';
 import { createRootApp } from './application/http/web-serving';
-import { Username } from '@chessbook/domain/settings/settings';
+import { Username } from '@chessbook/domain/settings/username';
 import type { SettingsManager } from './domain/services/settings-manager';
 import { createChesscomGameSource } from './infrastructure/client/chesscom-game-source';
 import { createLichessGameSource } from './infrastructure/client/lichess-game-source';

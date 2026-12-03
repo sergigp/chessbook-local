@@ -1,4 +1,5 @@
-import type { Settings, Username } from '@chessbook/domain/settings/settings';
+import type { Settings } from '@chessbook/domain/settings/settings';
+import type { Username } from '@chessbook/domain/settings/username';
 import { applyFieldUpdate, type FieldUpdate } from '../shared/field-update';
 
 type UsernameField = 'lichessUsername' | 'chesscomUsername';

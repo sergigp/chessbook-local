@@ -4,7 +4,8 @@ import type { Line } from '@chessbook/domain/chess/line';
 import { epdAfterLine, playSan, playUci } from '@chessbook/domain/chess/position';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { RepertoireSummary } from '@chessbook/domain/repertoire/repertoire-summary';
-import type { Settings, SettingsPatch } from '@chessbook/domain/settings/settings';
+import type { Settings } from '@chessbook/domain/settings/settings';
+import type { SettingsPatch } from '@chessbook/domain/settings/settings-patch';
 import { recordedEvaluator, recordedExplorerClient } from '@chessbook/server/testing/recorded-explorer';
 import { createTestApp, type TestApp, type TestAppOptions } from '@chessbook/server/testing/test-app';
 

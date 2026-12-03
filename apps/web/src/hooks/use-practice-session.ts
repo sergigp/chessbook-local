@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { Uci } from '@chessbook/domain/chess/uci';
-import type { PauseAfterMove } from '@chessbook/domain/settings/settings';
+import type { PauseAfterMove } from '@chessbook/domain/settings/pause-after-move';
 import { playSound } from '../adapters/sounds';
 import type { StartPracticeRequest } from '../api/practice';
 import { useAnswerPractice, useLoadPractice, usePracticeHint } from '../queries/practice';

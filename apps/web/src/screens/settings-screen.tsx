@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { PracticeMode } from '@chessbook/domain/practice/practice-mode';
-import { Username, type AnimationSpeed, type PauseAfterMove } from '@chessbook/domain/settings/settings';
+import { Username } from '@chessbook/domain/settings/username';
+import type { AnimationSpeed } from '@chessbook/domain/settings/animation-speed';
+import type { PauseAfterMove } from '@chessbook/domain/settings/pause-after-move';
 import { Breadcrumb } from '../components/breadcrumb';
 import { useResetPractice } from '../queries/practice';
 import { useSettings, useUpdateSettings } from '../queries/settings';

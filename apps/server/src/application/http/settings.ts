@@ -1,6 +1,7 @@
 import { validator } from './validator';
 import { Hono } from 'hono';
-import { SettingsPatch, type Username } from '@chessbook/domain/settings/settings';
+import { SettingsPatch } from '@chessbook/domain/settings/settings-patch';
+import type { Username } from '@chessbook/domain/settings/username';
 import type { SettingsManager } from '../../domain/services/settings-manager';
 import type { SettingsUpdate } from '../../domain/settings/settings-update';
 import type { FieldUpdate } from '../../domain/shared/field-update';

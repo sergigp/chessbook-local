@@ -1,4 +1,5 @@
-import type { Settings, Username } from '@chessbook/domain/settings/settings';
+import type { Settings } from '@chessbook/domain/settings/settings';
+import type { Username } from '@chessbook/domain/settings/username';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { Transactor } from '../../infrastructure/shared/transactor';
 import { applySettingsUpdate, type SettingsUpdate } from '../settings/settings-update';

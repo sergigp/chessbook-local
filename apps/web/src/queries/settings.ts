@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_SETTINGS, type Settings, type SettingsPatch } from '@chessbook/domain/settings/settings';
+import { DEFAULT_SETTINGS, type Settings } from '@chessbook/domain/settings/settings';
+import type { SettingsPatch } from '@chessbook/domain/settings/settings-patch';
 import { getSettings, updateSettings } from '../api/settings';
 
 export const settingsKeys = {
