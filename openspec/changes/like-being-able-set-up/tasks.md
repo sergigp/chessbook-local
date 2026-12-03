@@ -10,5 +10,5 @@
 
 ## Verification
 
-- [ ] Run `pnpm build`, `scripts/run-tests.sh --lint` and `scripts/run-tests.sh --coverage --e2e`; all green.
-- [ ] Run the real app isolated (CLAUDE.md "Running the real app isolated"), `PATCH /api/settings {"onboarded":true}`, open `/` in a headless browser: the Main navigation lists "Practice", "My games", "Settings" and no "Games"; click "My games": URL is `/games`, the link has `aria-current="page"`, the Breadcrumb navigation reads "Home › My games". Stop the app and remove its temp dir.
+- [x] Run `pnpm build`, `scripts/run-tests.sh --lint` and `scripts/run-tests.sh --coverage --e2e`; all green.
+- [x] Run the real app isolated (CLAUDE.md "Running the real app isolated"), `PATCH /api/settings {"onboarded":true}`, open `/` in a headless browser: the Main navigation lists "Practice", "My games", "Settings" and no "Games"; click "My games": URL is `/games`, the link has `aria-current="page"`, the Breadcrumb navigation reads "Home › My games". Stop the app and remove its temp dir.
