@@ -1,18 +1,18 @@
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 14px;
+  gap: var(--space-14);
   align-items: start;
 }
 
 .metric {
-  gap: 14px;
+  gap: var(--space-14);
 }
 
 .metricHead {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .metricValue {
@@ -55,8 +55,8 @@
 .metricActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
 }
 
 .primaryLink,
@@ -64,7 +64,7 @@
   display: inline-flex;
   align-items: center;
   height: 38px;
-  padding: 0 16px;
+  padding: 0 var(--space-16);
   border-radius: var(--radius);
   font-weight: 600;
   text-decoration: none;
@@ -97,7 +97,7 @@
 .stats {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-14);
 }
 
 .stat {
@@ -134,7 +134,7 @@
 .settings {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-14);
   max-width: 720px;
 }
 
@@ -142,14 +142,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-16);
   flex-wrap: wrap;
 }
 
 .settingText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   flex: 1;
   min-width: 220px;
 }
@@ -159,7 +159,7 @@
 }
 
 .danger {
-  border-color: rgb(229 83 75 / 35%);
+  border-color: var(--danger-border);
 }
 
 .danger + .danger {
@@ -167,12 +167,12 @@
 }
 
 .dangerRows > * + * {
-  padding-top: 14px;
+  padding-top: var(--space-14);
   border-top: 1px solid var(--border);
 }
 
 .dangerRows {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-14);
 }

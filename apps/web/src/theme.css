@@ -29,6 +29,21 @@
   --info-soft: rgb(91 156 245 / 14%);
   --gem: #4fd1c5;
   --gem-soft: rgb(79 209 197 / 14%);
+  --accent-faint: rgb(245 165 36 / 8%);
+  --accent-wash: rgb(245 165 36 / 20%);
+  --accent-glow: rgb(245 165 36 / 25%);
+  --accent-highlight: rgb(245 165 36 / 28%);
+  --success-border: rgb(79 191 106 / 35%);
+  --success-glow: rgb(79 191 106 / 45%);
+  --success-contrast: #0c1f10;
+  --danger-border: rgb(229 83 75 / 35%);
+  --danger-wash: rgb(229 83 75 / 22%);
+  --danger-glow: rgb(229 83 75 / 45%);
+  --engine-line: #4a8fe7;
+
+  /* overlays */
+  --backdrop: rgb(8 8 10 / 62%);
+  --glass: rgb(21 21 23 / 72%);
 
   /* results bars (White / draw / Black) */
   --white-bar: #ededf0;
@@ -51,6 +66,19 @@
   --radius-lg: 10px;
   --radius-pill: 999px;
   --gap: 12px;
+
+  /* spacing scale, named by pixels */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
   --shadow: 0 8px 24px rgb(0 0 0 / 35%);
   --shadow-pop: 0 16px 48px rgb(0 0 0 / 50%);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
@@ -61,6 +89,7 @@
   --text-xs: 11px;
   --text-sm: 12.5px;
   --text-md: 14px;
+  --text-base: 15px;
   --text-lg: 17px;
   --text-xl: 22px;
   --text-2xl: 30px;

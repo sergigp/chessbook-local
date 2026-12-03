@@ -22,10 +22,8 @@ export function PromotionPicker({ square, color, orientation, onChoose }: Promot
     <div className={styles.promotionBackdrop} onClick={() => onChoose(undefined)} role="presentation">
       <div
         className={`cg-wrap ${styles.promotion}`}
-        style={{
-          left: `${column * 12.5}%`,
-          ...(atTop ? { top: 0 } : { bottom: 0, flexDirection: 'column-reverse' }),
-        }}
+        data-edge={atTop ? 'top' : 'bottom'}
+        style={{ left: `${column * 12.5}%` }}
         role="dialog"
         aria-label="Choose promotion piece"
       >

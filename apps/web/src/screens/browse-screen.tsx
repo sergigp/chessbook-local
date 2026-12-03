@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { TreeBranch } from '../components/browse/tree-branch';
+import { TreeLegend } from '../components/browse/tree-legend';
 import { Breadcrumb } from '../components/breadcrumb';
 import { routes } from '../routes';
 import { useRepertoireOverview, useRepertoireTree } from '../queries/repertoires';
@@ -56,26 +57,7 @@ export function BrowseScreen() {
           onChange={setFilter}
         />
       </header>
-      <div className={styles.legend} aria-hidden>
-        <span>
-          <i className={styles.dot} data-level="strong" /> Mastered
-        </span>
-        <span>
-          <i className={styles.dot} data-level="learning" /> Learning
-        </span>
-        <span>
-          <i className={styles.dot} data-level="weak" /> Weak
-        </span>
-        <span>
-          <i className={styles.dot} data-level="new" /> New
-        </span>
-        <span>
-          <span className={styles.dueMark} /> Due for practice
-        </span>
-        <span>
-          <span className={styles.gapTag}>Gap</span> needs an answer
-        </span>
-      </div>
+      <TreeLegend />
       {tree.isLoading ? (
         <div className={styles.tree}>
           {[70, 55, 62, 40].map((width) => (

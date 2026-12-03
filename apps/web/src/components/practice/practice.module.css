@@ -16,13 +16,13 @@
 .flashCorrect {
   box-shadow:
     0 0 0 3px var(--success),
-    0 0 28px 4px rgb(79 191 106 / 45%);
+    0 0 28px 4px var(--success-glow);
 }
 
 .flashWrong {
   box-shadow:
     0 0 0 3px var(--danger),
-    0 0 28px 4px rgb(229 83 75 / 45%);
+    0 0 28px 4px var(--danger-glow);
 }
 
 @keyframes flash {
@@ -41,13 +41,13 @@
 .counters {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
 }
 
 .counter {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
   height: 28px;
   padding: 0 9px;
   border-radius: var(--radius-pill);
@@ -94,13 +94,13 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-20);
 }
 
 .status {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   font-family: var(--font-heading);
   font-size: var(--text-lg);
   font-weight: 500;
@@ -139,16 +139,16 @@
 .moves {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: var(--space-12);
+  padding: var(--space-14) var(--space-16);
   border-radius: var(--radius-lg);
   background: var(--panel-raised);
 }
 
 .hint {
   display: flex;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: var(--space-10);
+  padding: var(--space-10) var(--space-12);
   border-radius: var(--radius);
   background: var(--accent-soft);
   color: var(--accent-strong);
@@ -158,7 +158,7 @@
 .hintText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -203,7 +203,7 @@
   min-width: 20px;
   height: 18px;
   padding: 0 5px;
-  margin-left: 6px;
+  margin-left: var(--space-6);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
@@ -223,7 +223,7 @@
 }
 
 .shortcuts .kbd {
-  margin: 0 4px 0 0;
+  margin: 0 var(--space-4) 0 0;
 }
 
 /* ---------- end screen ---------- */
@@ -231,7 +231,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding-top: 8px;
+  padding-top: var(--space-8);
   animation: reveal 320ms var(--ease);
 }
 
@@ -242,7 +242,7 @@
 .mastery {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .masteryValue {
@@ -266,12 +266,12 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-8);
   color: var(--text-muted);
 }
 
 .summaryList li {
-  padding-left: 14px;
+  padding-left: var(--space-14);
   border-left: 2px solid var(--border-strong);
 }
 
@@ -282,6 +282,6 @@
 .summaryActions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
 }

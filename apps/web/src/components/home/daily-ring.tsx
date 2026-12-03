@@ -1,4 +1,4 @@
-import styles from '../../screens/home-screen.module.css';
+import styles from './daily-ring.module.css';
 
 const RADIUS = 34;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;

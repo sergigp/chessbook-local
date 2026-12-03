@@ -6,7 +6,7 @@ import { moveLabel } from '../../lib/move-notation';
 import { formatIncidence } from '../../lib/percent';
 import { chainFrom, masteryLevel } from '../../lib/tree-filter';
 import { Icon } from '../ui/icon';
-import styles from '../../screens/browse-screen.module.css';
+import styles from './tree.module.css';
 
 /** Which forks are open and how to toggle one; absent, every fork is open and has no caret (a filter is active). */
 export interface TreeExpansion {

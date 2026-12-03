@@ -5,8 +5,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 32px;
-  padding: 32px 34px;
+  gap: var(--space-32);
+  padding: var(--space-32) 34px;
   border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--panel);
@@ -27,7 +27,7 @@
 .heroText {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-8);
   min-width: 0;
 }
 
@@ -43,9 +43,9 @@
 }
 
 .heroActions {
-  margin-top: 14px;
+  margin-top: var(--space-14);
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .heroButton,
@@ -56,7 +56,7 @@
   padding: 0 22px;
   border-radius: var(--radius-lg);
   font-weight: 650;
-  font-size: 15px;
+  font-size: var(--text-base);
   text-decoration: none;
   transition:
     background var(--duration-fast) var(--ease),
@@ -66,7 +66,7 @@
 .heroButton {
   background: var(--accent);
   color: var(--accent-contrast);
-  box-shadow: 0 6px 20px rgb(245 165 36 / 25%);
+  box-shadow: 0 6px 20px var(--accent-glow);
 }
 
 .heroButton:hover {
@@ -88,72 +88,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 16px 22px;
+  gap: var(--space-12);
+  padding: var(--space-16) 22px;
   border-radius: var(--radius-lg);
-  background: rgb(21 21 23 / 72%);
+  background: var(--glass);
   backdrop-filter: blur(6px);
-}
-
-.ring {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.ringTrack {
-  fill: none;
-  stroke: var(--panel-hover);
-  stroke-width: 7;
-}
-
-.ringFill {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 7;
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: center;
-  transition: stroke-dashoffset 600ms var(--ease);
-}
-
-.ring[data-complete] .ringFill {
-  stroke: var(--success);
-}
-
-.ringLabel {
-  position: absolute;
-  top: 0;
-  height: 84px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.1;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.ringLabel strong {
-  font-family: var(--font-heading);
-  font-size: 24px;
-  font-weight: 500;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.ringCaption {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  font-weight: 550;
 }
 
 .streak {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   color: var(--text-faint);
   font-size: var(--text-sm);
 }
@@ -171,13 +116,13 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 14px;
+  gap: var(--space-14);
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-16);
   padding: 18px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
@@ -196,7 +141,7 @@ a.card:hover {
 .cardTop {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-14);
 }
 
 .cardName {
@@ -217,7 +162,7 @@ a.card:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-8);
   min-height: 150px;
   border-radius: var(--radius-lg);
   border: 1.5px dashed var(--border-strong);
@@ -235,7 +180,7 @@ a.card:hover {
 .addForm {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-16);
   min-width: min(380px, 80vw);
 }
 
@@ -244,8 +189,8 @@ a.card:hover {
 .reviewCard {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
+  gap: var(--space-14);
+  padding: var(--space-16) 18px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--panel);
@@ -273,7 +218,7 @@ a.card:hover {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
 }
 
 .reviewTitle {

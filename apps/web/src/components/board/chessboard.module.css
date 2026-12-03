@@ -56,7 +56,7 @@
 }
 
 .board :global(cg-board square.check) {
-  background: radial-gradient(ellipse at center, var(--board-check) 0%, rgb(229 83 75 / 35%) 45%, transparent 72%);
+  background: radial-gradient(ellipse at center, var(--board-check) 0%, var(--danger-border) 45%, transparent 72%);
 }
 
 .board :global(cg-board square.wrong) {
@@ -97,7 +97,7 @@
 
 .board :global(coords.ranks coord) {
   transform: none;
-  padding: 3px 0 0 4px;
+  padding: 3px 0 0 var(--space-4);
 }
 
 .board :global(coords.files) {
@@ -109,7 +109,7 @@
 
 .board :global(coords.files coord) {
   text-align: right;
-  padding: 0 4px 2px 0;
+  padding: 0 var(--space-4) var(--space-2) 0;
   text-transform: lowercase;
 }
 
@@ -127,6 +127,15 @@
 }
 
 /* promotion picker */
+.promotion[data-edge='top'] {
+  top: 0;
+}
+
+.promotion[data-edge='bottom'] {
+  bottom: 0;
+  flex-direction: column-reverse;
+}
+
 .promotionBackdrop {
   position: absolute;
   inset: 0;

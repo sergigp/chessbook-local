@@ -35,19 +35,19 @@
 
 .sm {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--space-10);
   font-size: var(--text-sm);
 }
 
 .md {
   height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--space-14);
 }
 
 .lg {
   height: 46px;
-  padding: 0 20px;
-  font-size: 15px;
+  padding: 0 var(--space-20);
+  font-size: var(--text-base);
   border-radius: var(--radius-lg);
 }
 
@@ -87,10 +87,10 @@
 
 .danger {
   background: var(--danger-soft);
-  border-color: rgb(229 83 75 / 35%);
+  border-color: var(--danger-border);
   color: var(--danger);
 }
 
 .danger:hover:not(:disabled) {
-  background: rgb(229 83 75 / 22%);
+  background: var(--danger-wash);
 }

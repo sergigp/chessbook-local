@@ -1,6 +1,6 @@
 .tabs {
   display: flex;
-  gap: 20px;
+  gap: var(--space-20);
   border-bottom: 1px solid var(--border);
 }
 
@@ -8,8 +8,8 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 0;
+  gap: var(--space-6);
+  padding: var(--space-10) 0;
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -45,7 +45,7 @@
 .segmented {
   display: inline-flex;
   padding: 3px;
-  gap: 2px;
+  gap: var(--space-2);
   border-radius: var(--radius);
   background: var(--bg);
   border: 1px solid var(--border);
@@ -65,7 +65,7 @@
 
 .md .segment {
   height: 30px;
-  padding: 0 12px;
+  padding: 0 var(--space-12);
 }
 
 .sm .segment {
