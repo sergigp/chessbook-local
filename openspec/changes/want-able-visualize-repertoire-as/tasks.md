@@ -25,7 +25,7 @@
 - [x] `apps/web/src/lib/branch-trim.test.ts` › `it('should describe the move at a line')`.
 - [x] `apps/web/src/lib/branch-trim.test.ts` › `it('should count every move below it')`.
 - [x] `apps/web/src/lib/branch-trim.test.ts` › `it('should skip a line that is not in the tree')`.
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should ignore a selected line that is not in the tree')`.
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should ignore a selected line that is not in the tree')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should trim a branch and select its parent')`.
 - [ ] `apps/web/src/lib/branch-trim.test.ts` › `it('should word the confirmation by what follows')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should trim and open the builder before the trimmed move')`.

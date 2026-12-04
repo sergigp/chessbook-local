@@ -150,6 +150,24 @@ describe('TreeScreen', () => {
     });
   });
 
+  it('should ignore a selected line that is not in the tree', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id, line: parseMoves('1.d4') }),
+      path: paths.tree,
+    });
+
+    await screen.findByRole('tree', { name: 'Repertoire tree' });
+
+    expect({
+      hint: screen.queryByText('Select a move to see its position and trim it.') !== null,
+      current: screen.queryAllByRole('button', { current: true }),
+      trim: screen.queryByRole('button', { name: 'Trim branch…' }),
+    }).toEqual({ hint: true, current: [], trim: null });
+  });
+
   it('should collapse and expand a fork', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
