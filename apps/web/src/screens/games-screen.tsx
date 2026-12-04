@@ -45,7 +45,7 @@ export function GamesScreen() {
 
   return (
     <>
-      <Breadcrumb items={[{ label: 'Home', to: routes.home() }, { label: 'Games' }]} />
+      <Breadcrumb items={[{ label: 'Home', to: routes.home() }, { label: 'My games' }]} />
       <BoardLayout
         board={
           <Chessboard

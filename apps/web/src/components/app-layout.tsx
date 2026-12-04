@@ -8,7 +8,7 @@ import { useSettings } from '../queries/settings';
 import styles from './app-layout.module.css';
 
 /**
- * App shell: top bar (logo, breadcrumb slot filled by `<Breadcrumb>`, Practice / Games / Settings with the due
+ * App shell: top bar (logo, breadcrumb slot filled by `<Breadcrumb>`, Practice / My games / Settings with the due
  * count) and the routed screen below, filling the rest of the viewport.
  */
 export function AppLayout() {
@@ -39,7 +39,7 @@ export function AppLayout() {
             )}
           </NavLink>
           <NavLink to={routes.games()} className={navClass}>
-            Games
+            My games
           </NavLink>
           <NavLink to={routes.settings()} className={navClass}>
             Settings
