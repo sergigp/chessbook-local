@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { repertoireSummary } from '../test-support/factories';
-import { LIST_POLL_MS, LIST_POLL_STALL_MS, repertoireListPollDelay, sortRepertoires } from './repertoire-list';
+import { LIST_POLL_MS, LIST_POLL_STALL_MS, repertoireListPollDelay, sortRepertoires, treeRepertoire } from './repertoire-list';
 
 describe('repertoireListPollDelay', () => {
   it('should not poll when every coverage is known', () => {
@@ -38,6 +38,19 @@ describe('repertoireListPollDelay', () => {
     );
 
     expect(changed.delay).toBe(LIST_POLL_MS);
+  });
+});
+
+describe('treeRepertoire', () => {
+  it('should pick the chosen repertoire or the first', () => {
+    const repertoires = [{ id: 'w1' }, { id: 'b1' }];
+
+    expect([
+      treeRepertoire(repertoires, 'b1'),
+      treeRepertoire(repertoires, 'gone'),
+      treeRepertoire(repertoires, undefined),
+      treeRepertoire([], 'b1'),
+    ]).toEqual([{ id: 'b1' }, { id: 'w1' }, { id: 'w1' }, undefined]);
   });
 });
 

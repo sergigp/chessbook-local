@@ -10,7 +10,7 @@
 - [x] `apps/web/src/app.test.tsx` › `it('should redirect the old browse URL to the tree')`.
 - [x] `apps/web/src/routes.test.ts` › `it('should build the tree URL with its options')`.
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should show the first White repertoire when none is chosen')`.
-- [ ] `apps/web/src/lib/repertoire-list.test.ts` › `it('should pick the chosen repertoire or the first')`.
+- [x] `apps/web/src/lib/repertoire-list.test.ts` › `it('should pick the chosen repertoire or the first')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should switch repertoire from the picker')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should fall back to the first repertoire if the chosen one is gone')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should say there are no repertoires')`.
