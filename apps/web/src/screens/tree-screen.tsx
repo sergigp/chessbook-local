@@ -62,7 +62,10 @@ export function TreeScreen() {
                   label="Repertoire"
                   value={selected.id}
                   options={(repertoires.data ?? []).map((item) => ({ id: item.id, label: item.name }))}
-                  onChange={() => undefined}
+                  onChange={(next) => {
+                    setToggled(new Set());
+                    void navigate(routes.tree({ repertoireId: next }));
+                  }}
                 />
               )}
               <Segmented

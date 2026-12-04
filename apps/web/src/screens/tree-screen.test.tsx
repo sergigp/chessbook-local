@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { paths, routes } from '../routes';
-import { inProcessApi } from '../test-support/in-process-api';
+import { inProcessApi, parseMoves } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
 import { TreeScreen } from './tree-screen';
 
@@ -20,6 +20,32 @@ describe('TreeScreen', () => {
     const picker = screen.getByRole('combobox', { name: 'Repertoire' });
 
     expect({ rows: rowLabels(tree), picked: selectedLabel(picker) }).toEqual({ rows: ['1.e4'], picked: 'Italian' });
+  });
+
+  it('should switch repertoire from the picker', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const white = await api.seed.repertoire('white', 'Italian');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    const black = await api.seed.repertoire('black', 'Sicilian');
+    await api.seed.line(black.id, '1.e4 c5 2.Nf3 d6');
+    const view = renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4') }),
+      path: paths.tree,
+    });
+    await screen.findByRole('tree', { name: 'Repertoire tree' });
+
+    await view.user.selectOptions(screen.getByRole('combobox', { name: 'Repertoire' }), 'Sicilian');
+    await screen.findByRole('button', { name: /^d6/ });
+
+    expect({
+      location: `${view.location().pathname}${view.location().search}`,
+      moves: moveButtons(screen.getByRole('tree')).map((button) => button.textContent),
+      current: screen.queryAllByRole('button', { current: true }),
+    }).toEqual({
+      location: routes.tree({ repertoireId: black.id }),
+      moves: ['1.e4', 'c5', '2.Nf3', 'd6'],
+      current: [],
+    });
   });
 
   it('should say the repertoire could not be loaded instead of showing it empty', async () => {

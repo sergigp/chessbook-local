@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { repertoireSummary } from '../test-support/factories';
-import { LIST_POLL_MS, LIST_POLL_STALL_MS, repertoireListPollDelay, sortRepertoires, treeRepertoire } from './repertoire-list';
+import {
+  LIST_POLL_MS,
+  LIST_POLL_STALL_MS,
+  repertoireListPollDelay,
+  sortRepertoires,
+  treeRepertoire,
+} from './repertoire-list';
 
 describe('repertoireListPollDelay', () => {
   it('should not poll when every coverage is known', () => {
