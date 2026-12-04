@@ -39,5 +39,5 @@
 
 ## Verification
 
-- [ ] Run `pnpm build`, `scripts/run-tests.sh --lint` and `scripts/run-tests.sh --coverage --e2e`; all green.
-- [ ] Run the real app isolated (CLAUDE.md "Running the real app isolated"); `PATCH /api/settings {"onboarded":true}`, `POST /api/repertoires {"name":"Tree check","side":"white"}`, import `1. e4 e5 2. Nf3 (2. Nc3) *`. In a headless browser open `/tree?repertoire=<id>`, click `2.Nf3`: screenshot shows the board from White's side with the position after 2.Nf3 and f3 highlighted beside the tree, and the URL has `line=e2e4,e7e5,g1f3`. Open `/repertoires/<id>/browse`: URL becomes `/tree?repertoire=<id>`. At a 800 px wide viewport the board and tree stack and both are visible on scroll. Stop the app and remove its temp dir.
+- [x] Run `pnpm build`, `scripts/run-tests.sh --lint` and `scripts/run-tests.sh --coverage --e2e`; all green.
+- [x] Run the real app isolated (CLAUDE.md "Running the real app isolated"); `PATCH /api/settings {"onboarded":true}`, `POST /api/repertoires {"name":"Tree check","side":"white"}`, import `1. e4 e5 2. Nf3 (2. Nc3) *`. In a headless browser open `/tree?repertoire=<id>`, click `2.Nf3`: screenshot shows the board from White's side with the position after 2.Nf3 and f3 highlighted beside the tree, and the URL has `line=e2e4,e7e5,g1f3`. Open `/repertoires/<id>/browse`: URL becomes `/tree?repertoire=<id>`. At a 800 px wide viewport the board and tree stack and both are visible on scroll. Stop the app and remove its temp dir.
