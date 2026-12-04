@@ -229,6 +229,38 @@ describe('TreeScreen', () => {
     });
   });
 
+  it('should undo a single-move trim', async () => {
+    const api = await inProcessApi({
+      endpoints: [...ENDPOINTS, 'DELETE /api/repertoires/:id/moves', 'POST /api/repertoires/:id/moves/restore'],
+    });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    const view = renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4 e5 2.Nf3') }),
+      path: paths.tree,
+    });
+
+    await view.user.click(await screen.findByRole('button', { name: 'Trim branch…' }));
+    const description = within(screen.getByRole('dialog', { name: 'Trim 2.Nf3?' })).getByText(/^Removes/).textContent;
+    await view.user.click(screen.getByRole('button', { name: 'Trim' }));
+    const toast = (await screen.findByText('Removed Nf3')).textContent;
+    await waitFor(() => expect(screen.queryByText('2.Nf3')).toBeNull());
+    await view.user.click(screen.getByRole('button', { name: 'Undo' }));
+    await screen.findByText('2.Nf3');
+
+    expect({
+      description,
+      toast,
+      restores: api.requestsTo('POST', '/api/repertoires/:id/moves/restore').length,
+      moves: moveButtons(screen.getByRole('tree')).map((button) => button.textContent),
+    }).toEqual({
+      description: 'Removes 2.Nf3 and its practice history.',
+      toast: 'Removed Nf3',
+      restores: 1,
+      moves: ['1.e4', 'e5', '2.Nf3'],
+    });
+  });
+
   it('should collapse and expand a fork', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');

@@ -20,6 +20,7 @@ import { treeRepertoire } from '../lib/repertoire-list';
 import { countTree, filterTree, type TreeFilter } from '../lib/tree-filter';
 import { removedMovesMessage } from '../lib/move-removal';
 import { useRemoveBranch, useRepertoires, useRepertoireTree } from '../queries/repertoires';
+import { useRestoreMove } from '../queries/positions';
 import { useToast } from '../hooks/use-toast';
 import { routes } from '../routes';
 import styles from './tree-screen.module.css';
@@ -44,13 +45,24 @@ export function TreeScreen() {
 
   const [confirming, setConfirming] = useState(false);
   const removeBranch = useRemoveBranch(id);
+  const restoreMove = useRestoreMove(id);
   const toast = useToast();
 
   const trimBranch = (removal: BranchTrim, followUp: TrimFollowUp) =>
     removeBranch.mutate(removal.move, {
-      onSuccess: ({ removed }) => {
+      onSuccess: ({ removed, undoToken }) => {
         setConfirming(false);
-        toast.show(removedMovesMessage(removal.san, removed), { tone: 'success', duration: 6000 });
+        toast.show(removedMovesMessage(removal.san, removed), {
+          tone: 'success',
+          duration: 6000,
+          action: undoToken
+            ? {
+                label: 'Undo',
+                onClick: () =>
+                  restoreMove.mutate(undoToken, { onError: (error) => toast.show(error.message, { tone: 'danger' }) }),
+              }
+            : undefined,
+        });
         const parent = [...removal.parent];
         if (followUp === 'rebuild') void navigate(routes.build(id, parent));
         else void navigate(routes.tree({ repertoireId: id, line: parent }), { replace: true });
