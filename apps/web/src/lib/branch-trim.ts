@@ -34,7 +34,7 @@ export function branchTrim(roots: readonly TreeNode[], line: readonly Uci[]): Br
     parent,
     label: moveLabel(parent.length, node.san),
     san: node.san,
-    following: 0,
+    following: node.children.length,
   };
 }
 
