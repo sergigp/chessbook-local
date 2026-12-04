@@ -1,5 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { epdAfterLine } from '@chessbook/domain/chess/position';
 import { paths, routes } from '../routes';
 import { inProcessApi, parseMoves } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
@@ -166,6 +167,42 @@ describe('TreeScreen', () => {
       current: screen.queryAllByRole('button', { current: true }),
       trim: screen.queryByRole('button', { name: 'Trim branch…' }),
     }).toEqual({ hint: true, current: [], trim: null });
+  });
+
+  it('should trim a branch and select its parent', async () => {
+    const api = await inProcessApi({ endpoints: [...ENDPOINTS, 'DELETE /api/repertoires/:id/moves'] });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    await api.seed.line(white.id, '1.e4 c5 2.Nc3');
+    const view = renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
+    await view.user.click(await screen.findByRole('button', { name: '1…c5' }));
+
+    await view.user.click(screen.getByRole('button', { name: 'Trim branch…' }));
+    const dialog = screen.getByRole('dialog', { name: 'Trim 1…c5?' });
+    const description = within(dialog).getByText(/^Removes/).textContent;
+    await view.user.click(within(dialog).getByRole('button', { name: 'Trim' }));
+    await screen.findByText('Removed c5 and 1 move after it');
+    await waitFor(() => expect(screen.queryByRole('button', { name: '1…c5' })).toBeNull());
+
+    expect({
+      description,
+      requests: api.requestsTo('DELETE', '/api/repertoires/:id/moves').map((request) => request.body),
+      undo: screen.queryByRole('button', { name: 'Undo' }),
+      dialog: screen.queryByRole('dialog'),
+      moves: moveButtons(screen.getByRole('tree')).map((button) => button.textContent),
+      current: screen.getAllByRole('button', { current: true }).map((button) => button.textContent),
+      location: `${view.location().pathname}${view.location().search}`,
+      exported: (await api.read.exportPgn(white.id)).includes('c5'),
+    }).toEqual({
+      description: 'Removes 1…c5 and up to 1 move after it, with their practice history. This cannot be undone.',
+      requests: [{ epd: epdAfterLine(parseMoves('1.e4')), uci: 'c7c5' }],
+      undo: null,
+      dialog: null,
+      moves: ['1.e4', 'e5', '2.Nf3'],
+      current: ['1.e4'],
+      location: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4') }),
+      exported: false,
+    });
   });
 
   it('should collapse and expand a fork', async () => {

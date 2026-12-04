@@ -6,6 +6,7 @@ import { Chessboard } from '../components/board/chessboard';
 import { SidePanel } from '../components/board/side-panel';
 import { TreeBranch } from '../components/browse/tree-branch';
 import { TreeLegend } from '../components/browse/tree-legend';
+import { TrimBranchDialog } from '../components/browse/trim-branch-dialog';
 import { BackHomeButton } from '../components/back-home-button';
 import { Breadcrumb } from '../components/breadcrumb';
 import { Button } from '../components/ui/button';
@@ -13,11 +14,13 @@ import { EmptyState } from '../components/ui/empty-state';
 import { Segmented } from '../components/ui/segmented';
 import { SelectField } from '../components/ui/select-field';
 import { Skeleton } from '../components/ui/skeleton';
-import { branchTrim } from '../lib/branch-trim';
+import { branchTrim, type BranchTrim } from '../lib/branch-trim';
 import { lineKey, parseLineParam } from '../lib/line-param';
 import { treeRepertoire } from '../lib/repertoire-list';
 import { countTree, filterTree, type TreeFilter } from '../lib/tree-filter';
-import { useRepertoires, useRepertoireTree } from '../queries/repertoires';
+import { removedMovesMessage } from '../lib/move-removal';
+import { useRemoveBranch, useRepertoires, useRepertoireTree } from '../queries/repertoires';
+import { useToast } from '../hooks/use-toast';
 import { routes } from '../routes';
 import styles from './tree-screen.module.css';
 
@@ -38,6 +41,19 @@ export function TreeScreen() {
   const nodes = filterTree(tree.data ?? [], filter);
   const line = parseLineParam(searchParams.get('line') ?? undefined);
   const trim = branchTrim(tree.data ?? [], line);
+
+  const [confirming, setConfirming] = useState(false);
+  const removeBranch = useRemoveBranch(id);
+  const toast = useToast();
+
+  const trimBranch = (removal: BranchTrim) =>
+    removeBranch.mutate(removal.move, {
+      onSuccess: ({ removed }) => {
+        setConfirming(false);
+        toast.show(removedMovesMessage(removal.san, removed), { tone: 'success', duration: 6000 });
+        void navigate(routes.tree({ repertoireId: id, line: [...removal.parent] }), { replace: true });
+      },
+    });
 
   const toggle = (path: string) =>
     setToggled((current) => {
@@ -64,6 +80,12 @@ export function TreeScreen() {
   return (
     <>
       {breadcrumb}
+      <TrimBranchDialog
+        trim={confirming ? trim : undefined}
+        pending={removeBranch.isPending}
+        onCancel={() => setConfirming(false)}
+        onTrim={() => trim && trimBranch(trim)}
+      />
       <BoardLayout
         board={
           <Chessboard
@@ -84,7 +106,7 @@ export function TreeScreen() {
                   <Link className={styles.builderLink} to={routes.build(id, line)}>
                     Open in builder
                   </Link>
-                  <Button variant="danger" size="sm" onClick={() => undefined}>
+                  <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
                     Trim branch…
                   </Button>
                 </div>

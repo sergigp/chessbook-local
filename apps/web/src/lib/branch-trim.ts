@@ -3,6 +3,7 @@ import { epdAfterLine } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
 import { moveLabel } from './move-notation';
+import { plural } from './plural';
 
 /** What trimming the move at `line` removes, as the confirmation and the request need it. */
 export interface BranchTrim {
@@ -43,7 +44,13 @@ export function branchTrim(roots: readonly TreeNode[], line: readonly Uci[]): Br
  * be undone." or, with nothing after it, "Removes 1…c5 and its practice history."
  */
 export function trimConfirmCopy(trim: BranchTrim): TrimCopy {
-  return { title: '', description: '' };
+  return {
+    title: `Trim ${trim.label}?`,
+    description:
+      trim.following > 0
+        ? `Removes ${trim.label} and up to ${plural(trim.following, 'move')} after it, with their practice history. This cannot be undone.`
+        : `Removes ${trim.label} and its practice history.`,
+  };
 }
 
 /** Every node under `node`, at any depth. */
