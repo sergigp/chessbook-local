@@ -122,7 +122,7 @@ export function BuilderView(props: BuilderViewProps) {
   const prefetch = usePrefetchReport(repertoireId);
   const saveLine = useSaveLine(repertoireId);
   const moveAction = useMoveAction(repertoireId, line);
-  const restoreMove = useRestoreMove(repertoireId);
+  const restoreMove = useRestoreMove();
 
   const engine = useStockfish(epd, { enabled: engineOn });
   useRecordBrowserEvaluation(epd, report, engine);
@@ -200,9 +200,12 @@ export function BuilderView(props: BuilderViewProps) {
               ? {
                   label: 'Undo',
                   onClick: () =>
-                    restoreMove.mutate(undoToken, {
-                      onError: (error) => toast.show(error.message, { tone: 'danger' }),
-                    }),
+                    restoreMove.mutate(
+                      { repertoireId, token: undoToken },
+                      {
+                        onError: (error) => toast.show(error.message, { tone: 'danger' }),
+                      },
+                    ),
                 }
               : undefined,
           }),

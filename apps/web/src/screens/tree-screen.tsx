@@ -45,7 +45,7 @@ export function TreeScreen() {
 
   const [confirming, setConfirming] = useState(false);
   const removeBranch = useRemoveBranch(id);
-  const restoreMove = useRestoreMove(id);
+  const restoreMove = useRestoreMove();
   const toast = useToast();
 
   const trimBranch = (removal: BranchTrim, followUp: TrimFollowUp) =>
@@ -59,7 +59,10 @@ export function TreeScreen() {
             ? {
                 label: 'Undo',
                 onClick: () =>
-                  restoreMove.mutate(undoToken, { onError: (error) => toast.show(error.message, { tone: 'danger' }) }),
+                  restoreMove.mutate(
+                    { repertoireId: id, token: undoToken },
+                    { onError: (error) => toast.show(error.message, { tone: 'danger' }) },
+                  ),
               }
             : undefined,
         });

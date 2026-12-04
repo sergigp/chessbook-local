@@ -278,6 +278,32 @@ describe('TreeScreen', () => {
     });
   });
 
+  it('should undo a trim in its repertoire after switching repertoire', async () => {
+    const api = await inProcessApi({
+      endpoints: [...ENDPOINTS, 'DELETE /api/repertoires/:id/moves', 'POST /api/repertoires/:id/moves/restore'],
+    });
+    const white = await api.seed.repertoire('white', 'Italian');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    const black = await api.seed.repertoire('black', 'Sicilian');
+    await api.seed.line(black.id, '1.e4 c5 2.Nf3 d6');
+    const view = renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4 e5 2.Nf3') }),
+      path: paths.tree,
+    });
+
+    await view.user.click(await screen.findByRole('button', { name: 'Trim branch…' }));
+    await view.user.click(screen.getByRole('button', { name: 'Trim' }));
+    await screen.findByText('Removed Nf3');
+    await view.user.selectOptions(screen.getByRole('combobox', { name: 'Repertoire' }), 'Sicilian');
+    await screen.findByRole('button', { name: /^d6/ });
+    await view.user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await api.read.exportPgn(white.id)).toContain('Nf3'));
+
+    expect(api.requestsTo('POST', '/api/repertoires/:id/moves/restore').map((request) => request.path)).toEqual([
+      `/api/repertoires/${white.id}/moves/restore`,
+    ]);
+  });
+
   it('should fail to undo a trim if the server refuses', async () => {
     const api = await inProcessApi({ endpoints: [...ENDPOINTS, 'DELETE /api/repertoires/:id/moves'] });
     const white = await api.seed.repertoire('white');
