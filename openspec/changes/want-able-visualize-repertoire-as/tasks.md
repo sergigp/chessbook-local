@@ -8,7 +8,7 @@
 
 - [x] `apps/web/src/app.test.tsx` › `it('should open the tree from the top bar')`: Tree link active, breadcrumb Home › Tree.
 - [x] `apps/web/src/app.test.tsx` › `it('should redirect the old browse URL to the tree')`.
-- [ ] `apps/web/src/routes.test.ts` › `it('should build the tree URL with its options')`.
+- [x] `apps/web/src/routes.test.ts` › `it('should build the tree URL with its options')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should show the first White repertoire when none is chosen')`.
 - [ ] `apps/web/src/lib/repertoire-list.test.ts` › `it('should pick the chosen repertoire or the first')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should switch repertoire from the picker')`.
