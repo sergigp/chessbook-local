@@ -105,15 +105,21 @@ describe('TreeScreen', () => {
   });
 
   it('should show the saved lines as a tree', async () => {
-    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const api = await inProcessApi({ endpoints: [...ENDPOINTS, 'GET /api/settings', 'GET /api/practice/overview'] });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     await api.seed.line(white.id, '1.e4 c5 2.Nc3');
-    renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
+    renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree, shell: true });
 
     const tree = await screen.findByRole('tree', { name: 'Repertoire tree' });
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
 
-    expect({ rows: rowLabels(tree) }).toEqual({ rows: ['1.e4', '1…e5', '1…c5'] });
+    expect({
+      rows: rowLabels(tree),
+      crumbs: within(breadcrumb)
+        .getAllByText(/./)
+        .map((crumb) => crumb.textContent),
+    }).toEqual({ rows: ['1.e4', '1…e5', '1…c5'], crumbs: ['Home', 'Tree'] });
   });
 
   it('should collapse and expand a fork', async () => {

@@ -14,13 +14,13 @@
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should switch repertoire from the picker')`.
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should fall back to the first repertoire if the chosen one is gone')`.
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should say there are no repertoires')`.
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should invite to start building an empty repertoire')` (moved in the skeleton; keep green).
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should show the saved lines as a tree')`: add the Home › Tree breadcrumb assert.
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should collapse and expand a fork')` (moved; keep green).
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should keep every fork open while a filter is on')` (moved; keep green).
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should filter the tree to the due moves')` (moved; keep green).
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should say the repertoire could not be loaded instead of showing it empty')` (moved; keep green).
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should load the tree again after a failure')` (moved; keep green).
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should invite to start building an empty repertoire')` (moved in the skeleton; keep green).
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should show the saved lines as a tree')`: add the Home › Tree breadcrumb assert.
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should collapse and expand a fork')` (moved; keep green).
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should keep every fork open while a filter is on')` (moved; keep green).
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should filter the tree to the due moves')` (moved; keep green).
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should say the repertoire could not be loaded instead of showing it empty')` (moved; keep green).
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should load the tree again after a failure')` (moved; keep green).
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should select a move and show its position')`.
 - [ ] `apps/web/src/lib/branch-trim.test.ts` › `it('should describe the move at a line')`.
 - [ ] `apps/web/src/lib/branch-trim.test.ts` › `it('should count every move below it')`.
