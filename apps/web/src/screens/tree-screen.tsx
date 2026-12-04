@@ -10,6 +10,7 @@ import { Breadcrumb } from '../components/breadcrumb';
 import { Button } from '../components/ui/button';
 import { EmptyState } from '../components/ui/empty-state';
 import { Segmented } from '../components/ui/segmented';
+import { SelectField } from '../components/ui/select-field';
 import { Skeleton } from '../components/ui/skeleton';
 import { treeRepertoire } from '../lib/repertoire-list';
 import { countTree, filterTree, type TreeFilter } from '../lib/tree-filter';
@@ -56,6 +57,14 @@ export function TreeScreen() {
         panel={
           <SidePanel title="Repertoire tree">
             <div className={styles.body}>
+              {selected && (
+                <SelectField
+                  label="Repertoire"
+                  value={selected.id}
+                  options={(repertoires.data ?? []).map((item) => ({ id: item.id, label: item.name }))}
+                  onChange={() => undefined}
+                />
+              )}
               <Segmented
                 label="Show"
                 size="sm"

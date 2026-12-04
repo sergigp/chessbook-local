@@ -8,6 +8,20 @@ import { TreeScreen } from './tree-screen';
 const ENDPOINTS = ['GET /api/repertoires', 'GET /api/repertoires/:id/tree'];
 
 describe('TreeScreen', () => {
+  it('should show the first White repertoire when none is chosen', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const black = await api.seed.repertoire('black', 'Sicilian');
+    await api.seed.line(black.id, '1.e4 c5');
+    const white = await api.seed.repertoire('white', 'Italian');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    renderScreen(<TreeScreen />, { route: routes.tree(), path: paths.tree });
+
+    const tree = await screen.findByRole('tree', { name: 'Repertoire tree' });
+    const picker = screen.getByRole('combobox', { name: 'Repertoire' });
+
+    expect({ rows: rowLabels(tree), picked: selectedLabel(picker) }).toEqual({ rows: ['1.e4'], picked: 'Italian' });
+  });
+
   it('should say the repertoire could not be loaded instead of showing it empty', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
@@ -122,6 +136,13 @@ function rowLabels(tree: HTMLElement): (string | null | undefined)[] {
   return within(tree)
     .getAllByRole('treeitem')
     .map((item) => moveButtons(item)[0]?.textContent);
+}
+
+/** The label of the chosen option of a `<select>`. */
+function selectedLabel(select: HTMLElement): string | undefined {
+  return within(select)
+    .getAllByRole<HTMLOptionElement>('option')
+    .find((option) => option.selected)?.textContent;
 }
 
 /** The move buttons inside `element`, without the fork carets. */
