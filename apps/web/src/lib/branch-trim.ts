@@ -1,6 +1,8 @@
 import type { Epd } from '@chessbook/domain/chess/epd';
+import { epdAfterLine } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
+import { moveLabel } from './move-notation';
 
 /** What trimming the move at `line` removes, as the confirmation and the request need it. */
 export interface BranchTrim {
@@ -23,7 +25,17 @@ export interface TrimCopy {
 
 /** Undefined when `line` is empty or not a path of the tree. */
 export function branchTrim(roots: readonly TreeNode[], line: readonly Uci[]): BranchTrim | undefined {
-  return undefined;
+  const parent = line.slice(0, -1);
+  const node = nodeAt(roots, line);
+  const epd = epdAfterLine(parent);
+  if (!node || !epd) return undefined;
+  return {
+    move: { epd, uci: node.uci },
+    parent,
+    label: moveLabel(parent.length, node.san),
+    san: node.san,
+    following: 0,
+  };
 }
 
 /**
@@ -32,4 +44,15 @@ export function branchTrim(roots: readonly TreeNode[], line: readonly Uci[]): Br
  */
 export function trimConfirmCopy(trim: BranchTrim): TrimCopy {
   return { title: '', description: '' };
+}
+
+/** The node reached by following `line` move by move from the roots; undefined for the empty line or off the tree. */
+function nodeAt(roots: readonly TreeNode[], line: readonly Uci[]): TreeNode | undefined {
+  return line.reduce<{ readonly node?: TreeNode | undefined; readonly children: readonly TreeNode[] } | undefined>(
+    (current, uci) => {
+      const node = current?.children.find((child) => child.uci === uci);
+      return node && { node, children: node.children };
+    },
+    { children: roots },
+  )?.node;
 }

@@ -81,6 +81,15 @@
   color: var(--accent-strong);
 }
 
+.move[aria-current='true'] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.move[aria-current='true'] .san {
+  color: var(--accent-strong);
+}
+
 .san {
   font-weight: 500;
   color: var(--text-muted);

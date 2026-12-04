@@ -122,6 +122,34 @@ describe('TreeScreen', () => {
     }).toEqual({ rows: ['1.e4', '1…e5', '1…c5'], crumbs: ['Home', 'Tree'] });
   });
 
+  it('should select a move and show its position', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const white = await api.seed.repertoire('white', 'Italian');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    await api.seed.line(white.id, '1.e4 c5 2.Nc3');
+    const view = renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
+    const tree = await screen.findByRole('tree', { name: 'Repertoire tree' });
+    const hint = screen.getByText('Select a move to see its position and trim it.').textContent;
+
+    await view.user.click(within(tree).getByRole('button', { name: '1…c5' }));
+
+    expect({
+      hint,
+      location: `${view.location().pathname}${view.location().search}`,
+      current: screen.getAllByRole('button', { current: true }).map((button) => button.textContent),
+      builder: screen.getByRole('link', { name: 'Open in builder' }).getAttribute('href'),
+      trim: screen.queryByRole('button', { name: 'Trim branch…' }) !== null,
+      hintAfter: screen.queryByText('Select a move to see its position and trim it.'),
+    }).toEqual({
+      hint: 'Select a move to see its position and trim it.',
+      location: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4 c5') }),
+      current: ['1…c5'],
+      builder: routes.build(white.id, parseMoves('1.e4 c5')),
+      trim: true,
+      hintAfter: null,
+    });
+  });
+
   it('should collapse and expand a fork', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');

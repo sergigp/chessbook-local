@@ -1,5 +1,6 @@
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
+import { lineKey } from '../../lib/line-param';
 import { moveLabel } from '../../lib/move-notation';
 import { formatIncidence } from '../../lib/percent';
 import { chainFrom, masteryLevel } from '../../lib/tree-filter';
@@ -58,6 +59,7 @@ export function TreeBranch({ nodes, path, indent, selected, onSelect, expansion 
                   type="button"
                   key={node.uci + index}
                   onClick={() => onSelect(lines[index] ?? [])}
+                  aria-current={selected !== undefined && lineKey(lines[index] ?? []) === selected ? true : undefined}
                   className={styles.move}
                   data-mine={node.mine || undefined}
                   data-disabled={node.disabled || undefined}

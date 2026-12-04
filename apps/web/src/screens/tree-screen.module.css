@@ -4,6 +4,36 @@
   gap: var(--space-14);
 }
 
+.selection {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+
+.selectionLabel {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+
+.builderLink {
+  color: var(--accent-strong);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.builderLink:hover {
+  text-decoration: underline;
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
 .tree {
   padding: var(--space-6);
   border-radius: var(--radius-lg);

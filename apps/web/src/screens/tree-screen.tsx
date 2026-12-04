@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { epdAfterLine } from '@chessbook/domain/chess/position';
 import { BoardLayout } from '../components/board/board-layout';
 import { Chessboard } from '../components/board/chessboard';
@@ -13,6 +13,8 @@ import { EmptyState } from '../components/ui/empty-state';
 import { Segmented } from '../components/ui/segmented';
 import { SelectField } from '../components/ui/select-field';
 import { Skeleton } from '../components/ui/skeleton';
+import { branchTrim } from '../lib/branch-trim';
+import { lineKey, parseLineParam } from '../lib/line-param';
 import { treeRepertoire } from '../lib/repertoire-list';
 import { countTree, filterTree, type TreeFilter } from '../lib/tree-filter';
 import { useRepertoires, useRepertoireTree } from '../queries/repertoires';
@@ -34,6 +36,8 @@ export function TreeScreen() {
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   const counts = countTree(tree.data ?? []);
   const nodes = filterTree(tree.data ?? [], filter);
+  const line = parseLineParam(searchParams.get('line') ?? undefined);
+  const trim = branchTrim(tree.data ?? [], line);
 
   const toggle = (path: string) =>
     setToggled((current) => {
@@ -63,14 +67,32 @@ export function TreeScreen() {
       <BoardLayout
         board={
           <Chessboard
-            epd={epdAfterLine([]) ?? ''}
+            epd={epdAfterLine(trim ? line : []) ?? ''}
             orientation={selected?.side ?? 'white'}
             movableColor="none"
+            lastMove={trim ? line.at(-1) : undefined}
             sound={false}
           />
         }
         panel={
-          <SidePanel title="Repertoire tree">
+          <SidePanel
+            title="Repertoire tree"
+            footer={
+              trim ? (
+                <div className={styles.selection}>
+                  <span className={styles.selectionLabel}>{trim.label}</span>
+                  <Link className={styles.builderLink} to={routes.build(id, line)}>
+                    Open in builder
+                  </Link>
+                  <Button variant="danger" size="sm" onClick={() => undefined}>
+                    Trim branch…
+                  </Button>
+                </div>
+              ) : (
+                <p className={styles.hint}>Select a move to see its position and trim it.</p>
+              )
+            }
+          >
             <div className={styles.body}>
               {selected && (
                 <SelectField
@@ -135,7 +157,8 @@ export function TreeScreen() {
                     nodes={nodes}
                     path={[]}
                     indent={0}
-                    onSelect={() => undefined}
+                    selected={trim ? lineKey(line) : undefined}
+                    onSelect={(next) => void navigate(routes.tree({ repertoireId: id, line: next }), { replace: true })}
                     expansion={
                       filter === 'all'
                         ? { isOpen: (path, indent) => indent < OPEN_INDENT !== toggled.has(path), onToggle: toggle }
