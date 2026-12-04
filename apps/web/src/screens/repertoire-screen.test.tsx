@@ -120,7 +120,7 @@ describe('RepertoireScreen', () => {
     const view = renderScreen(<RepertoireScreen />, {
       route: routes.repertoire(white.id),
       path: OVERVIEW,
-      routes: { '/repertoires/:id/build': <p>Builder</p>, '/repertoires/:id/browse': <p>Browse</p> },
+      routes: { '/repertoires/:id/build': <p>Builder</p>, '/tree': <p>Tree</p> },
     });
     await screen.findByRole('heading', { name: 'Italian' });
 
@@ -130,14 +130,14 @@ describe('RepertoireScreen', () => {
     const again = renderScreen(<RepertoireScreen />, {
       route: routes.repertoire(white.id),
       path: OVERVIEW,
-      routes: { '/repertoires/:id/browse': <p>Browse</p> },
+      routes: { '/tree': <p>Tree</p> },
     });
     await screen.findByRole('heading', { name: 'Italian' });
     await again.user.click(screen.getByRole('tab', { name: 'Browse' }));
 
-    expect({ build, browse: again.location().pathname }).toEqual({
+    expect({ build, browse: `${again.location().pathname}${again.location().search}` }).toEqual({
       build: routes.build(white.id),
-      browse: routes.browse(white.id),
+      browse: routes.tree({ repertoireId: white.id }),
     });
   });
 

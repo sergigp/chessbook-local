@@ -12,7 +12,7 @@ import { useSettings, useUpdateSettings } from '../queries/settings';
 import styles from './app-layout.module.css';
 
 /**
- * App shell: top bar (logo, breadcrumb slot filled by `<Breadcrumb>`, Practice / My games / Settings with the due
+ * App shell: top bar (logo, breadcrumb slot filled by `<Breadcrumb>`, Practice / Tree / My games / Settings with the due
  * count) and the routed screen below, filling the rest of the viewport.
  */
 export function AppLayout() {
@@ -46,6 +46,9 @@ export function AppLayout() {
                 {due > 99 ? '99+' : due}
               </span>
             )}
+          </NavLink>
+          <NavLink to={routes.tree()} className={navClass}>
+            Tree
           </NavLink>
           <NavLink to={routes.games()} className={navClass}>
             My games

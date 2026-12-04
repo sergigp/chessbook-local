@@ -9,6 +9,7 @@ const ENDPOINTS = [
   'GET /api/games/review',
   'GET /api/practice/overview',
   'GET /api/repertoires',
+  'GET /api/repertoires/:id/tree',
   'GET /api/settings',
 ];
 
@@ -88,7 +89,7 @@ describe('App', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Practice', 'My games', 'Settings']);
+    ).toEqual(['Practice', 'Tree', 'My games', 'Settings']);
 
     await view.user.click(within(nav).getByRole('link', { name: 'My games' }));
     await waitFor(() => expect(view.location().pathname).toBe(routes.games()));
@@ -106,6 +107,54 @@ describe('App', () => {
         ['My games', 'page'],
       ],
     });
+  });
+
+  it('should open the tree from the top bar', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true });
+    const view = renderApp(routes.home());
+    await screen.findByRole('heading', { name: 'Your repertoires' });
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+
+    await view.user.click(within(nav).getByRole('link', { name: 'Tree' }));
+    await waitFor(() => expect(view.location().pathname).toBe(routes.tree()));
+    const breadcrumb = await screen.findByRole('navigation', { name: 'Breadcrumb' });
+
+    expect({
+      nav: within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+      active: within(nav).getByRole('link', { name: 'Tree' }).getAttribute('aria-current'),
+      crumbs: within(breadcrumb)
+        .getAllByText(/./)
+        .map((crumb) => [crumb.textContent, crumb.getAttribute('aria-current')]),
+    }).toEqual({
+      nav: ['Practice', 'Tree', 'My games', 'Settings'],
+      active: 'page',
+      crumbs: [
+        ['Home', null],
+        ['Tree', 'page'],
+      ],
+    });
+  });
+
+  it('should redirect the old browse URL to the tree', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4');
+    const black = await api.seed.repertoire('black');
+    await api.seed.line(black.id, '1.d4 d5');
+
+    const view = renderApp(routes.browse(black.id));
+
+    const tree = await screen.findByRole('tree', { name: 'Repertoire tree' });
+    expect({
+      location: `${view.location().pathname}${view.location().search}`,
+      moves: within(tree)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    }).toEqual({ location: routes.tree({ repertoireId: black.id }), moves: ['1.d4', 'd5'] });
   });
 
   it('should show a screen breadcrumb in the top bar', async () => {

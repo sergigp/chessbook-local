@@ -89,12 +89,20 @@ export function useMoveAction(repertoireId: string, line: readonly Uci[]) {
   });
 }
 
-/** Undo of a single removal: puts the move back with its source, disabled flag, practice history and note. */
-export function useRestoreMove(repertoireId: string) {
+export interface RestoreRequest {
+  readonly repertoireId: string;
+  readonly token: string;
+}
+
+/**
+ * Undo of a single removal: puts the move back with its source, disabled flag, practice history and note. The
+ * repertoire travels with the token, so an undo lands in the repertoire the move was removed from.
+ */
+export function useRestoreMove() {
   const invalidate = useInvalidateRepertoire();
   return useMutation({
-    mutationFn: (token: string) => restoreMove(repertoireId, token),
-    onSettled: () => invalidate(repertoireId),
+    mutationFn: ({ repertoireId, token }: RestoreRequest) => restoreMove(repertoireId, token),
+    onSettled: (_data, _error, { repertoireId }) => invalidate(repertoireId),
   });
 }
 

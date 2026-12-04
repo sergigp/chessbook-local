@@ -1,7 +1,6 @@
-import { Link } from 'react-router';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
-import { routes } from '../../routes';
+import { lineKey } from '../../lib/line-param';
 import { moveLabel } from '../../lib/move-notation';
 import { formatIncidence } from '../../lib/percent';
 import { chainFrom, masteryLevel } from '../../lib/tree-filter';
@@ -18,12 +17,15 @@ interface BranchProps {
   readonly nodes: readonly TreeNode[];
   readonly path: readonly Uci[];
   readonly indent: number;
-  readonly repertoireId: string;
+  /** `lineKey` of the selected move; that move button gets `aria-current="true"` */
+  readonly selected?: string | undefined;
+  /** a move button was clicked: its line from the start position */
+  readonly onSelect: (line: Uci[]) => void;
   readonly expansion?: TreeExpansion | undefined;
 }
 
 /** Sibling rows; each row is a chain of single-child moves, a fork nests its replies one level deeper. */
-export function TreeBranch({ nodes, path, indent, repertoireId, expansion }: BranchProps) {
+export function TreeBranch({ nodes, path, indent, selected, onSelect, expansion }: BranchProps) {
   return nodes.map((first) => {
     const chain = chainFrom(first);
     const lines = chain.map((_, index): Uci[] => [...path, ...chain.slice(0, index + 1).map((node) => node.uci)]);
@@ -53,9 +55,11 @@ export function TreeBranch({ nodes, path, indent, repertoireId, expansion }: Bra
               const ply = path.length + index;
               const level = masteryLevel(node);
               return (
-                <Link
+                <button
+                  type="button"
                   key={node.uci + index}
-                  to={routes.build(repertoireId, lines[index] ?? [])}
+                  onClick={() => onSelect(lines[index] ?? [])}
+                  aria-current={selected !== undefined && lineKey(lines[index] ?? []) === selected ? true : undefined}
                   className={styles.move}
                   data-mine={node.mine || undefined}
                   data-disabled={node.disabled || undefined}
@@ -69,7 +73,7 @@ export function TreeBranch({ nodes, path, indent, repertoireId, expansion }: Bra
                     <span className={styles.dueMark} title="Due for practice" aria-label="due" />
                   )}
                   {node.gap && <span className={styles.gapTag}>Gap</span>}
-                </Link>
+                </button>
               );
             })}
           </span>
@@ -83,7 +87,8 @@ export function TreeBranch({ nodes, path, indent, repertoireId, expansion }: Bra
               nodes={end.children}
               path={endLine}
               indent={indent + 1}
-              repertoireId={repertoireId}
+              selected={selected}
+              onSelect={onSelect}
               expansion={expansion}
             />
           </ul>

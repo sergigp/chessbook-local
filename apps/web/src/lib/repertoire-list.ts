@@ -39,3 +39,11 @@ export function sortRepertoires<T extends { readonly side: 'white' | 'black' }>(
     ...repertoires.filter((item) => item.side === 'black'),
   ];
 }
+
+/** The repertoire named by `id`, else the first one (list already White first); undefined for an empty list. */
+export function treeRepertoire<T extends { readonly id: string }>(
+  repertoires: readonly T[],
+  id: string | undefined,
+): T | undefined {
+  return repertoires.find((item) => item.id === id) ?? repertoires[0];
+}

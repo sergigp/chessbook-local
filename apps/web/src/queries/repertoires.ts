@@ -11,8 +11,10 @@ import {
   getRepertoireTree,
   listRepertoires,
   removeAutofilled,
+  removeMove,
   trimRepertoire,
   updateRepertoire,
+  type MoveRef,
   type RepertoirePatch,
 } from '../api/repertoires';
 import { repertoireListPollDelay, sortRepertoires, UPDATING_POLL_MS, type ListPollWatch } from '../lib/repertoire-list';
@@ -59,9 +61,9 @@ export function useRepertoireOverview(id: string) {
   });
 }
 
-/** The repertoire tree (browse screen, answered replies in the builder). */
+/** The repertoire tree (tree screen, answered replies in the builder); disabled while `id` is empty. */
 export function useRepertoireTree(id: string) {
-  return useQuery({ queryKey: repertoireKeys.tree(id), queryFn: () => getRepertoireTree(id) });
+  return useQuery({ queryKey: repertoireKeys.tree(id), queryFn: () => getRepertoireTree(id), enabled: id !== '' });
 }
 
 /** The `limit` biggest gaps, polled while the overview says coverage is `updating`. */
@@ -123,6 +125,12 @@ export function useDeleteRepertoire(id: string) {
 export function useRemoveAutofilled(id: string) {
   const invalidate = useInvalidateRepertoire();
   return useMutation({ mutationFn: () => removeAutofilled(id), onSuccess: () => invalidate(id) });
+}
+
+/** Removes a saved move and every move only reachable through it; invalidates the repertoire's queries when settled. */
+export function useRemoveBranch(id: string) {
+  const invalidate = useInvalidateRepertoire();
+  return useMutation({ mutationFn: (move: MoveRef) => removeMove(id, move), onSettled: () => invalidate(id) });
 }
 
 /** `dryRun` only counts the moves a trim would remove, so it changes nothing. */

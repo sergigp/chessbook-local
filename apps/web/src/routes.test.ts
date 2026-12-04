@@ -10,4 +10,13 @@ describe('routes', () => {
   it('should build a practice url with options', () => {
     expect(routes.practice({ repertoireId: 'r1', all: true })).toEqual('/practice?repertoireId=r1&all=true');
   });
+
+  it('should build the tree URL with its options', () => {
+    expect([
+      routes.tree(),
+      routes.tree({ repertoireId: 'r1', line: ['e2e4', 'c7c5'] as Uci[] }),
+      routes.tree({ repertoireId: 'r1', line: [] }),
+      routes.tree({ line: ['e2e4'] as Uci[] }),
+    ]).toEqual(['/tree', '/tree?repertoire=r1&line=e2e4,c7c5', '/tree?repertoire=r1', '/tree?line=e2e4']);
+  });
 });

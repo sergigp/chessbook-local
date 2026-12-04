@@ -38,7 +38,7 @@ export interface RenderedScreen extends RenderResult {
  * Pair with `inProcessApi()` for data. Navigation: `expect(view.location().pathname).toBe(routes.home())`.
  *
  * @example
- * const view = renderScreen(<BrowseScreen />, { route: routes.browse(id), path: '/repertoires/:id/browse' });
+ * const view = renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: id }), path: paths.tree });
  * await view.user.click(await screen.findByRole('button', { name: 'Practice' }));
  */
 export function renderScreen(element: ReactElement, options: RenderScreenOptions = {}): RenderedScreen {
