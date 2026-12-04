@@ -34,6 +34,17 @@ describe('branchTrim', () => {
       branchTrim(tree, line('e2e4', 'e7e5', 'g1f3', 'd7d6'))?.following,
     ]).toEqual([5, 3, 0]);
   });
+
+  it('should skip a line that is not in the tree', () => {
+    const tree = [move('e2e4', 'e4', [move('e7e5', 'e5')])];
+
+    expect([
+      branchTrim(tree, []),
+      branchTrim(tree, line('d2d4')),
+      branchTrim(tree, line('e2e4', 'c7c5')),
+      branchTrim(tree, line('e2e4', 'e7e5', 'g1f3')),
+    ]).toEqual([undefined, undefined, undefined, undefined]);
+  });
 });
 
 function line(...moves: string[]): Uci[] {
