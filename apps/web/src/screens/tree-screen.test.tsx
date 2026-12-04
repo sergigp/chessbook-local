@@ -151,6 +151,23 @@ describe('TreeScreen', () => {
     });
   });
 
+  it('should not ask to trim a selected move until asked', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4 e5') }),
+      path: paths.tree,
+    });
+
+    const trim = await screen.findByRole('button', { name: 'Trim branch…' });
+
+    expect({ trim: trim.textContent, dialog: screen.queryByRole('dialog') }).toEqual({
+      trim: 'Trim branch…',
+      dialog: null,
+    });
+  });
+
   it('should ignore a selected line that is not in the tree', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
@@ -261,6 +278,29 @@ describe('TreeScreen', () => {
     });
   });
 
+  it('should fail to undo a trim if the server refuses', async () => {
+    const api = await inProcessApi({ endpoints: [...ENDPOINTS, 'DELETE /api/repertoires/:id/moves'] });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    api.failRoute('POST', '/api/repertoires/:id/moves/restore', 500, { error: 'database is locked' });
+    const view = renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4 e5 2.Nf3') }),
+      path: paths.tree,
+    });
+
+    await view.user.click(await screen.findByRole('button', { name: 'Trim branch…' }));
+    await view.user.click(screen.getByRole('button', { name: 'Trim' }));
+    await screen.findByText('Removed Nf3');
+    await waitFor(() => expect(screen.queryByText('2.Nf3')).toBeNull());
+    await view.user.click(screen.getByRole('button', { name: 'Undo' }));
+    const toast = (await screen.findByText('database is locked')).textContent;
+
+    expect({
+      toast,
+      moves: moveButtons(screen.getByRole('tree')).map((button) => button.textContent),
+    }).toEqual({ toast: 'database is locked', moves: ['1.e4', 'e5'] });
+  });
+
   it('should keep the branch if trimming is cancelled', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
@@ -315,6 +355,27 @@ describe('TreeScreen', () => {
     await view.user.click(screen.getByRole('button', { name: 'Expand' }));
 
     expect({ collapsed, expanded: screen.getAllByRole('treeitem').length }).toEqual({ collapsed: 1, expanded: 3 });
+  });
+
+  it('should open the forks again after switching repertoire from the picker', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const white = await api.seed.repertoire('white', 'Italian');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    await api.seed.line(white.id, '1.e4 c5 2.Nc3');
+    const black = await api.seed.repertoire('black', 'Sicilian');
+    await api.seed.line(black.id, '1.e4 c5');
+    await api.seed.line(black.id, '1.e4 e6');
+    const view = renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
+
+    await view.user.click(await screen.findByRole('button', { name: 'Collapse' }));
+    await view.user.selectOptions(screen.getByRole('combobox', { name: 'Repertoire' }), 'Sicilian');
+    await screen.findByRole('button', { name: /^1…e6/ });
+
+    expect(screen.getAllByRole('treeitem').map((item) => item.getAttribute('aria-expanded'))).toEqual([
+      'true',
+      null,
+      null,
+    ]);
   });
 
   it('should keep every fork open while a filter is on', async () => {
