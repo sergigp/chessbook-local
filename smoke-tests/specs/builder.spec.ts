@@ -28,8 +28,8 @@ test('should build a line from explorer candidates and the board, then browse it
   await page.getByRole('tab', { name: 'Browse' }).click();
 
   const tree = page.getByRole('tree', { name: 'Repertoire tree' });
-  await expect(tree.getByRole('link', { name: /1\.e4/ })).toBeVisible();
-  await expect(tree.getByRole('link', { name: /2\.Nf3/ })).toBeVisible();
-  await expect(tree.getByRole('link', { name: /3\.Bc4/ })).toBeVisible();
+  await expect(tree.getByRole('button', { name: /1\.e4/ })).toBeVisible();
+  await expect(tree.getByRole('button', { name: /2\.Nf3/ })).toBeVisible();
+  await expect(tree.getByRole('button', { name: /3\.Bc4/ })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Due (3)' })).toBeVisible();
 });

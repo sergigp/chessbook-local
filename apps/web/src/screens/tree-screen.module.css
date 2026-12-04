@@ -1,5 +1,11 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}
+
 .tree {
-  padding: var(--space-10);
+  padding: var(--space-6);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--panel);

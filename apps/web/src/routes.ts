@@ -10,6 +10,7 @@ export const paths = {
   repertoireSettings: '/repertoires/:id/settings',
   importInto: '/repertoires/:id/import',
   practice: '/practice',
+  tree: '/tree',
   games: '/games',
   settings: '/settings',
   boardDemo: '/dev/board',
@@ -20,6 +21,12 @@ export interface PracticeOptions {
   readonly repertoireId?: string | undefined;
   readonly mode?: string | undefined;
   readonly all?: boolean | undefined;
+}
+
+/** Repertoire and selected move of the tree screen in its URL. */
+export interface TreeOptions {
+  readonly repertoireId?: string | undefined;
+  readonly line?: Line | undefined;
 }
 
 /** Every URL in the app is built here. */
@@ -37,6 +44,8 @@ export const routes = {
     ).toString();
     return `${paths.practice}${params ? `?${params}` : ''}`;
   },
+  /** `/tree?repertoire=r1&line=e2e4,c7c5`, unset options omitted */
+  tree: (options: TreeOptions = {}) => paths.tree,
   games: () => paths.games,
   settings: () => paths.settings,
   boardDemo: () => paths.boardDemo,

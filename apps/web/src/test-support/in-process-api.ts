@@ -100,7 +100,7 @@ export function assertOnlyDeclaredRequests(): void {
  * await api.seed.line(white.id, '1.e4 e5 2.Nf3');
  * api.failRoute('GET', '/api/repertoires/:id/tree', 500, undefined, { times: 1 });
  * const release = api.delayRoute('GET', '/api/positions/report'); // loading state, then `release()`
- * renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: '/repertoires/:id/browse' });
+ * renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
  * expect(api.requestsTo('POST', '/api/repertoires/:id/moves').map((r) => r.body)).toEqual([...]);
  * expect((await api.read.settings()).sound).toBe(false);
  *

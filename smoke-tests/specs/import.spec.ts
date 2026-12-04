@@ -25,6 +25,6 @@ test('should import a pasted PGN and a Lichess study into a repertoire', async (
   await page.getByRole('button', { name: 'Back to the repertoire' }).click();
   await page.getByRole('tab', { name: 'Browse' }).click();
   const tree = page.getByRole('tree', { name: 'Repertoire tree' });
-  await expect(tree.getByRole('link', { name: /3\.Bc4/ })).toBeVisible();
-  await expect(tree.getByRole('link', { name: /4\.c3/ })).toBeVisible();
+  await expect(tree.getByRole('button', { name: /3\.Bc4/ })).toBeVisible();
+  await expect(tree.getByRole('button', { name: /4\.c3/ })).toBeVisible();
 });

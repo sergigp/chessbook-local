@@ -1,19 +1,19 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { paths, routes } from '../routes';
-import { inProcessApi, parseMoves } from '../test-support/in-process-api';
+import { inProcessApi } from '../test-support/in-process-api';
 import { renderScreen } from '../test-support/render';
-import { BrowseScreen } from './browse-screen';
+import { TreeScreen } from './tree-screen';
 
-const ENDPOINTS = ['GET /api/repertoires/:id/overview', 'GET /api/repertoires/:id/tree'];
+const ENDPOINTS = ['GET /api/repertoires', 'GET /api/repertoires/:id/tree'];
 
-describe('BrowseScreen', () => {
+describe('TreeScreen', () => {
   it('should say the repertoire could not be loaded instead of showing it empty', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     api.failRoute('GET', '/api/repertoires/:id/tree', 500, { error: 'database is locked' });
 
-    renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
+    renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
 
     await screen.findByText('Could not load this repertoire');
     expect({
@@ -25,9 +25,9 @@ describe('BrowseScreen', () => {
   it('should invite to start building an empty repertoire', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
-    const view = renderScreen(<BrowseScreen />, {
-      route: routes.browse(white.id),
-      path: paths.browse,
+    const view = renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id }),
+      path: paths.tree,
       routes: { [paths.build]: <p>Builder</p> },
     });
 
@@ -36,34 +36,16 @@ describe('BrowseScreen', () => {
     expect(view.location().pathname).toBe(routes.build(white.id));
   });
 
-  it('should show the saved lines as a tree whose moves open the builder', async () => {
+  it('should show the saved lines as a tree', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white', 'Italian');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     await api.seed.line(white.id, '1.e4 c5 2.Nc3');
-    const view = renderScreen(<BrowseScreen />, {
-      route: routes.browse(white.id),
-      path: paths.browse,
-      routes: { [paths.build]: <p>Builder</p> },
-    });
+    renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
 
     const tree = await screen.findByRole('tree', { name: 'Repertoire tree' });
-    const rows = within(tree)
-      .getAllByRole('treeitem')
-      .map((item) => within(item).getAllByRole('link')[0]?.textContent);
-    await screen.findByRole('heading', { name: 'Browse Italian' });
-    const title = screen.getByRole('heading', { level: 1 }).textContent;
-    await view.user.click(within(tree).getByRole('link', { name: /Nc3/ }));
 
-    expect({
-      title,
-      rows,
-      location: `${view.location().pathname}${view.location().search}`,
-    }).toEqual({
-      title: 'Browse Italian',
-      rows: ['1.e4', '1…e5', '1…c5'],
-      location: routes.build(white.id, parseMoves('1.e4 c5 2.Nc3')),
-    });
+    expect({ rows: rowLabels(tree) }).toEqual({ rows: ['1.e4', '1…e5', '1…c5'] });
   });
 
   it('should collapse and expand a fork', async () => {
@@ -71,7 +53,7 @@ describe('BrowseScreen', () => {
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     await api.seed.line(white.id, '1.e4 c5 2.Nc3');
-    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
+    const view = renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
 
     await view.user.click(await screen.findByRole('button', { name: 'Collapse' }));
     const collapsed = screen.getAllByRole('treeitem').length;
@@ -85,7 +67,7 @@ describe('BrowseScreen', () => {
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
     await api.seed.line(white.id, '1.e4 c5 2.Nc3');
-    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
+    const view = renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
 
     await view.user.click(await screen.findByRole('button', { name: 'Collapse' }));
     await view.user.click(screen.getByRole('radio', { name: /^Due/ }));
@@ -100,7 +82,7 @@ describe('BrowseScreen', () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4 e5 2.Nf3');
-    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
+    const view = renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
 
     await screen.findByRole('tree');
     await view.user.click(screen.getByRole('radio', { name: 'Due (2)' }));
@@ -123,16 +105,28 @@ describe('BrowseScreen', () => {
     const white = await api.seed.repertoire('white');
     await api.seed.line(white.id, '1.e4');
     api.failRoute('GET', '/api/repertoires/:id/tree', 500, { error: 'database is locked' }, { times: 1 });
-    const view = renderScreen(<BrowseScreen />, { route: routes.browse(white.id), path: paths.browse });
+    const view = renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: white.id }), path: paths.tree });
 
     await view.user.click(await screen.findByRole('button', { name: 'Try again' }));
     const tree = await screen.findByRole('tree');
 
-    expect({
-      error: screen.queryByText('Could not load this repertoire'),
-      rows: within(tree)
-        .getAllByRole('treeitem')
-        .map((item) => within(item).getAllByRole('link')[0]?.textContent),
-    }).toEqual({ error: null, rows: ['1.e4'] });
+    expect({ error: screen.queryByText('Could not load this repertoire'), rows: rowLabels(tree) }).toEqual({
+      error: null,
+      rows: ['1.e4'],
+    });
   });
 });
+
+/** The first move of every row of the tree. */
+function rowLabels(tree: HTMLElement): (string | null | undefined)[] {
+  return within(tree)
+    .getAllByRole('treeitem')
+    .map((item) => moveButtons(item)[0]?.textContent);
+}
+
+/** The move buttons inside `element`, without the fork carets. */
+function moveButtons(element: HTMLElement): HTMLElement[] {
+  return within(element)
+    .getAllByRole('button')
+    .filter((button) => !['Collapse', 'Expand'].includes(button.getAttribute('aria-label') ?? ''));
+}

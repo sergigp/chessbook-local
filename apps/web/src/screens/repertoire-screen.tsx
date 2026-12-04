@@ -36,7 +36,7 @@ export function RepertoireScreen() {
     const target = {
       overview: routes.repertoire(id),
       build: routes.build(id, data?.biggestGap?.line ?? []),
-      browse: routes.browse(id),
+      browse: routes.tree({ repertoireId: id }),
       settings: routes.repertoireSettings(id),
     }[next];
     void navigate(target);

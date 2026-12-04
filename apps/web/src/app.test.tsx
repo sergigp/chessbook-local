@@ -88,7 +88,7 @@ describe('App', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Practice', 'My games', 'Settings']);
+    ).toEqual(['Practice', 'Tree', 'My games', 'Settings']);
 
     await view.user.click(within(nav).getByRole('link', { name: 'My games' }));
     await waitFor(() => expect(view.location().pathname).toBe(routes.games()));
