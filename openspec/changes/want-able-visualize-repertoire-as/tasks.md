@@ -12,8 +12,8 @@
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should show the first White repertoire when none is chosen')`.
 - [x] `apps/web/src/lib/repertoire-list.test.ts` › `it('should pick the chosen repertoire or the first')`.
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should switch repertoire from the picker')`.
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should fall back to the first repertoire if the chosen one is gone')`.
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should say there are no repertoires')`.
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should fall back to the first repertoire if the chosen one is gone')`.
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should say there are no repertoires')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should invite to start building an empty repertoire')` (moved in the skeleton; keep green).
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should show the saved lines as a tree')`: add the Home › Tree breadcrumb assert.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should collapse and expand a fork')` (moved; keep green).

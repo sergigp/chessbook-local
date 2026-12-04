@@ -48,6 +48,34 @@ describe('TreeScreen', () => {
     });
   });
 
+  it('should fall back to the first repertoire if the chosen one is gone', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const white = await api.seed.repertoire('white', 'Italian');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    renderScreen(<TreeScreen />, { route: routes.tree({ repertoireId: 'nope' }), path: paths.tree });
+
+    const tree = await screen.findByRole('tree', { name: 'Repertoire tree' });
+
+    expect({
+      rows: rowLabels(tree),
+      picked: selectedLabel(screen.getByRole('combobox', { name: 'Repertoire' })),
+    }).toEqual({ rows: ['1.e4'], picked: 'Italian' });
+  });
+
+  it('should say there are no repertoires', async () => {
+    await inProcessApi({ endpoints: ENDPOINTS });
+    const view = renderScreen(<TreeScreen />, {
+      route: routes.tree(),
+      path: paths.tree,
+      routes: { [paths.home]: <p>Home</p> },
+    });
+
+    await screen.findByText('No repertoires yet');
+    await view.user.click(screen.getByRole('button', { name: 'Back to home' }));
+
+    expect(view.location().pathname).toBe(routes.home());
+  });
+
   it('should say the repertoire could not be loaded instead of showing it empty', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');

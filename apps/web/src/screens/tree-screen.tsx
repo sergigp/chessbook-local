@@ -6,6 +6,7 @@ import { Chessboard } from '../components/board/chessboard';
 import { SidePanel } from '../components/board/side-panel';
 import { TreeBranch } from '../components/browse/tree-branch';
 import { TreeLegend } from '../components/browse/tree-legend';
+import { BackHomeButton } from '../components/back-home-button';
 import { Breadcrumb } from '../components/breadcrumb';
 import { Button } from '../components/ui/button';
 import { EmptyState } from '../components/ui/empty-state';
@@ -42,9 +43,23 @@ export function TreeScreen() {
       return next;
     });
 
+  const breadcrumb = <Breadcrumb items={[{ label: 'Home', to: routes.home() }, { label: 'Tree' }]} />;
+  if (repertoires.isSuccess && !selected) {
+    return (
+      <>
+        {breadcrumb}
+        <EmptyState
+          title="No repertoires yet"
+          description="Add a repertoire on the home screen to see its tree here."
+          action={<BackHomeButton />}
+        />
+      </>
+    );
+  }
+
   return (
     <>
-      <Breadcrumb items={[{ label: 'Home', to: routes.home() }, { label: 'Tree' }]} />
+      {breadcrumb}
       <BoardLayout
         board={
           <Chessboard
