@@ -45,7 +45,13 @@ export const routes = {
     return `${paths.practice}${params ? `?${params}` : ''}`;
   },
   /** `/tree?repertoire=r1&line=e2e4,c7c5`, unset options omitted */
-  tree: (options: TreeOptions = {}) => paths.tree,
+  tree: ({ repertoireId, line = [] }: TreeOptions = {}) => {
+    const params = [
+      ...(repertoireId === undefined ? [] : [`repertoire=${encodeURIComponent(repertoireId)}`]),
+      ...(line.length ? [`line=${line.join(',')}`] : []),
+    ].join('&');
+    return `${paths.tree}${params ? `?${params}` : ''}`;
+  },
   games: () => paths.games,
   settings: () => paths.settings,
   boardDemo: () => paths.boardDemo,

@@ -45,5 +45,5 @@ export function treeRepertoire<T extends { readonly id: string }>(
   repertoires: readonly T[],
   id: string | undefined,
 ): T | undefined {
-  return repertoires[0];
+  return repertoires.find((item) => item.id === id) ?? repertoires[0];
 }

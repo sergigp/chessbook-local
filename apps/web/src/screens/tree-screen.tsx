@@ -43,7 +43,7 @@ export function TreeScreen() {
 
   return (
     <>
-      <Breadcrumb items={[{ label: selected?.name ?? 'Repertoire', to: routes.repertoire(id) }, { label: 'Browse' }]} />
+      <Breadcrumb items={[{ label: 'Home', to: routes.home() }, { label: 'Tree' }]} />
       <BoardLayout
         board={
           <Chessboard
