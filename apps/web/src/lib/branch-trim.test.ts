@@ -4,7 +4,7 @@ import { epdAfterLine } from '@chessbook/domain/chess/position';
 import { San } from '@chessbook/domain/chess/san';
 import { Uci } from '@chessbook/domain/chess/uci';
 import type { TreeNode } from '@chessbook/domain/repertoire/tree-node';
-import { branchTrim } from './branch-trim';
+import { branchTrim, trimConfirmCopy } from './branch-trim';
 
 describe('branchTrim', () => {
   it('should describe the move at a line', () => {
@@ -44,6 +44,34 @@ describe('branchTrim', () => {
       branchTrim(tree, line('e2e4', 'c7c5')),
       branchTrim(tree, line('e2e4', 'e7e5', 'g1f3')),
     ]).toEqual([undefined, undefined, undefined, undefined]);
+  });
+});
+
+describe('trimConfirmCopy', () => {
+  it('should word the confirmation by what follows', () => {
+    const trim = {
+      move: { epd: START_EPD, uci: Uci.parse('c7c5') },
+      parent: line('e2e4'),
+      label: '1…c5',
+      san: 'c5',
+      following: 1,
+    };
+
+    expect([
+      trimConfirmCopy(trim),
+      trimConfirmCopy({ ...trim, following: 3 }),
+      trimConfirmCopy({ ...trim, following: 0 }),
+    ]).toEqual([
+      {
+        title: 'Trim 1…c5?',
+        description: 'Removes 1…c5 and up to 1 move after it, with their practice history. This cannot be undone.',
+      },
+      {
+        title: 'Trim 1…c5?',
+        description: 'Removes 1…c5 and up to 3 moves after it, with their practice history. This cannot be undone.',
+      },
+      { title: 'Trim 1…c5?', description: 'Removes 1…c5 and its practice history.' },
+    ]);
   });
 });
 
