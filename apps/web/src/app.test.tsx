@@ -118,6 +118,65 @@ describe('App', () => {
     expect(within(breadcrumb).getByText('Settings').getAttribute('aria-current')).toBe('page');
   });
 
+  it('should show the dark theme while settings load', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const release = api.delayRoute('GET', '/api/settings');
+
+    renderApp(routes.settings());
+
+    const toggle = await screen.findByRole('button', { name: 'Switch to light theme' });
+    expect({ theme: document.documentElement.dataset.theme, toggle: toggle.isConnected }).toEqual({
+      theme: 'dark',
+      toggle: true,
+    });
+    release();
+  });
+
+  it('should show the saved light theme', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true, theme: 'light' });
+
+    renderApp(routes.settings());
+
+    const toggle = await screen.findByRole('button', { name: 'Switch to dark theme' });
+    expect({ theme: document.documentElement.dataset.theme, toggle: toggle.isConnected }).toEqual({
+      theme: 'light',
+      toggle: true,
+    });
+  });
+
+  it('should switch the theme from the top bar', async () => {
+    const api = await inProcessApi({ endpoints: [...ENDPOINTS, 'PATCH /api/settings'] });
+    await api.seed.settings({ onboarded: true });
+    const view = renderApp(routes.settings());
+
+    await view.user.click(await screen.findByRole('button', { name: 'Switch to light theme' }));
+
+    const toggle = await screen.findByRole('button', { name: 'Switch to dark theme' });
+    await waitFor(async () => expect((await api.read.settings()).theme).toBe('light'));
+    expect({
+      theme: document.documentElement.dataset.theme,
+      toggle: toggle.isConnected,
+      sent: api.requestsTo('PATCH', '/api/settings').map((request) => request.body),
+    }).toEqual({ theme: 'light', toggle: true, sent: [{ theme: 'light' }] });
+  });
+
+  it('should restore the theme if saving it fails', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true });
+    api.failRoute('PATCH', '/api/settings', 500);
+    const view = renderApp(routes.settings());
+
+    await view.user.click(await screen.findByRole('button', { name: 'Switch to light theme' }));
+
+    const toast = await screen.findByText('Server error');
+    expect({
+      theme: document.documentElement.dataset.theme,
+      toggle: screen.getByRole('button', { name: 'Switch to light theme' }).isConnected,
+      toast: toast.isConnected,
+    }).toEqual({ theme: 'dark', toggle: true, toast: true });
+  });
+
   it('should show a not found page for an unknown repertoire section', async () => {
     await inProcessApi({ endpoints: ENDPOINTS });
 

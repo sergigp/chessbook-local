@@ -5,6 +5,7 @@ import { createSettingsManager } from '../../domain/services/settings-manager';
 import { createSqliteSettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import { createSqliteTransactor } from '../../infrastructure/shared/transactor';
 import { testDatabase } from '../../infrastructure/shared/test-database';
+import { openDatabaseUnmigrated } from '../../infrastructure/testing/unmigrated-database';
 import { settingsRouter } from './settings';
 
 describe('settings routes', () => {
@@ -57,6 +58,32 @@ describe('settings routes', () => {
     ]);
 
     expect(await repository.get()).toEqual({ ...DEFAULT_SETTINGS, sound: false, animation: 'slow' });
+  });
+
+  it('should update the theme', async () => {
+    const db = await testDatabase();
+    const repository = createSqliteSettingsRepository(db);
+    const app = settingsRouter(createSettingsManager({ settings: repository, transactor: createSqliteTransactor(db) }));
+
+    const response = await app.request('/', jsonPatch({ theme: 'light' }));
+
+    const expected = { ...DEFAULT_SETTINGS, theme: 'light' };
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: expected });
+    expect(await repository.get()).toEqual(expected);
+  });
+
+  it('should fail to update with an unknown theme', async () => {
+    const db = await openDatabaseUnmigrated();
+    const app = settingsRouter(
+      createSettingsManager({ settings: createSqliteSettingsRepository(db), transactor: createSqliteTransactor(db) }),
+    );
+
+    const response = await app.request('/', jsonPatch({ theme: 'sepia' }));
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid option: expected one of "dark"|"light"' },
+    });
   });
 
   it('should fail to update with an invalid rating', async () => {

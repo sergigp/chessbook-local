@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
+import type { Theme } from '@chessbook/domain/settings/theme';
+import { useToast } from '../hooks/use-toast';
+import { applyTheme } from '../adapters/document-theme';
 import { setSoundEnabled } from '../adapters/sounds';
 import { BreadcrumbSlot } from './breadcrumb-slot';
+import { ThemeToggle } from './theme-toggle';
 import { usePracticeOverview } from '../queries/practice';
 import { routes } from '../routes';
-import { useSettings } from '../queries/settings';
+import { useSettings, useUpdateSettings } from '../queries/settings';
 import styles from './app-layout.module.css';
 
 /**
@@ -14,10 +18,15 @@ import styles from './app-layout.module.css';
 export function AppLayout() {
   const [breadcrumbSlot, setBreadcrumbSlot] = useState<HTMLElement | null>(null);
   const { settings } = useSettings();
+  const update = useUpdateSettings();
+  const toast = useToast();
+  const switchTheme = (theme: Theme) =>
+    update.mutate({ theme }, { onError: (error) => toast.show(error.message, { tone: 'danger' }) });
   const overview = usePracticeOverview();
   const due = overview.data?.dueCount ?? 0;
 
   useEffect(() => setSoundEnabled(settings.sound), [settings.sound]);
+  useEffect(() => applyTheme(settings.theme), [settings.theme]);
 
   return (
     <div className={styles.shell}>
@@ -45,6 +54,7 @@ export function AppLayout() {
             Settings
           </NavLink>
         </nav>
+        <ThemeToggle theme={settings.theme} onToggle={switchTheme} />
       </header>
       <main className={styles.main}>
         <BreadcrumbSlot.Provider value={breadcrumbSlot}>
