@@ -30,8 +30,8 @@
 - [x] `apps/web/src/lib/branch-trim.test.ts` › `it('should word the confirmation by what follows')`.
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should trim and open the builder before the trimmed move')`.
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should undo a single-move trim')`.
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should keep the branch if trimming is cancelled')`.
-- [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should fail to trim if the server refuses')`.
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should keep the branch if trimming is cancelled')`.
+- [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should fail to trim if the server refuses')`.
 
 ## End to end
 

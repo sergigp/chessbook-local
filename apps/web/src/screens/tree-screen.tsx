@@ -67,6 +67,10 @@ export function TreeScreen() {
         if (followUp === 'rebuild') void navigate(routes.build(id, parent));
         else void navigate(routes.tree({ repertoireId: id, line: parent }), { replace: true });
       },
+      onError: (error) => {
+        setConfirming(false);
+        toast.show(error.message, { tone: 'danger' });
+      },
     });
 
   const toggle = (path: string) =>

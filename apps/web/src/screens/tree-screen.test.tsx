@@ -261,6 +261,48 @@ describe('TreeScreen', () => {
     });
   });
 
+  it('should keep the branch if trimming is cancelled', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    await api.seed.line(white.id, '1.e4 c5 2.Nc3');
+    const view = renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4 c5') }),
+      path: paths.tree,
+    });
+
+    await view.user.click(await screen.findByRole('button', { name: 'Trim branch…' }));
+    await view.user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+
+    expect({
+      dialog: screen.queryByRole('dialog'),
+      requests: api.requestsTo('DELETE', '/api/repertoires/:id/moves'),
+      current: screen.getAllByRole('button', { current: true }).map((button) => button.textContent),
+    }).toEqual({ dialog: null, requests: [], current: ['1…c5'] });
+  });
+
+  it('should fail to trim if the server refuses', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    await api.seed.line(white.id, '1.e4 c5 2.Nc3');
+    api.failRoute('DELETE', '/api/repertoires/:id/moves', 500, { error: 'database is locked' });
+    const view = renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4 c5') }),
+      path: paths.tree,
+    });
+
+    await view.user.click(await screen.findByRole('button', { name: 'Trim branch…' }));
+    await view.user.click(screen.getByRole('button', { name: 'Trim' }));
+    const toast = (await screen.findByText('database is locked')).textContent;
+
+    expect({
+      toast,
+      dialog: screen.queryByRole('dialog'),
+      kept: screen.queryByRole('button', { name: '1…c5' }) !== null,
+    }).toEqual({ toast: 'database is locked', dialog: null, kept: true });
+  });
+
   it('should collapse and expand a fork', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');
