@@ -35,7 +35,7 @@
 
 ## End to end
 
-- [ ] `smoke-tests/specs/tree.spec.ts` › `should trim a branch from the tree and rebuild it`; `pnpm smoke tree` passes.
+- [x] `smoke-tests/specs/tree.spec.ts` › `should trim a branch from the tree and rebuild it`; `pnpm smoke tree` passes.
 
 ## Verification
 
