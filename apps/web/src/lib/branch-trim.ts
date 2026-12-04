@@ -34,7 +34,7 @@ export function branchTrim(roots: readonly TreeNode[], line: readonly Uci[]): Br
     parent,
     label: moveLabel(parent.length, node.san),
     san: node.san,
-    following: node.children.length,
+    following: countBelow(node),
   };
 }
 
@@ -44,6 +44,11 @@ export function branchTrim(roots: readonly TreeNode[], line: readonly Uci[]): Br
  */
 export function trimConfirmCopy(trim: BranchTrim): TrimCopy {
   return { title: '', description: '' };
+}
+
+/** Every node under `node`, at any depth. */
+function countBelow(node: TreeNode): number {
+  return node.children.reduce((sum, child) => sum + 1 + countBelow(child), 0);
 }
 
 /** The node reached by following `line` move by move from the roots; undefined for the empty line or off the tree. */

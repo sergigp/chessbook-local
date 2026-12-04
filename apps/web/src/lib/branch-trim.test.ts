@@ -20,6 +20,20 @@ describe('branchTrim', () => {
       following: 1,
     });
   });
+
+  it('should count every move below it', () => {
+    const tree = [
+      move('e2e4', 'e4', [
+        move('e7e5', 'e5', [move('g1f3', 'Nf3', [move('b8c6', 'Nc6', [move('f1c4', 'Bc4')]), move('d7d6', 'd6')])]),
+      ]),
+    ];
+
+    expect([
+      branchTrim(tree, line('e2e4'))?.following,
+      branchTrim(tree, line('e2e4', 'e7e5', 'g1f3'))?.following,
+      branchTrim(tree, line('e2e4', 'e7e5', 'g1f3', 'd7d6'))?.following,
+    ]).toEqual([5, 3, 0]);
+  });
 });
 
 function line(...moves: string[]): Uci[] {

@@ -23,7 +23,7 @@
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should load the tree again after a failure')` (moved; keep green).
 - [x] `apps/web/src/screens/tree-screen.test.tsx` › `it('should select a move and show its position')`.
 - [x] `apps/web/src/lib/branch-trim.test.ts` › `it('should describe the move at a line')`.
-- [ ] `apps/web/src/lib/branch-trim.test.ts` › `it('should count every move below it')`.
+- [x] `apps/web/src/lib/branch-trim.test.ts` › `it('should count every move below it')`.
 - [ ] `apps/web/src/lib/branch-trim.test.ts` › `it('should skip a line that is not in the tree')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should ignore a selected line that is not in the tree')`.
 - [ ] `apps/web/src/screens/tree-screen.test.tsx` › `it('should trim a branch and select its parent')`.
