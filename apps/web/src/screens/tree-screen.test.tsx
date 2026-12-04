@@ -205,6 +205,30 @@ describe('TreeScreen', () => {
     });
   });
 
+  it('should trim and open the builder before the trimmed move', async () => {
+    const api = await inProcessApi({ endpoints: [...ENDPOINTS, 'DELETE /api/repertoires/:id/moves'] });
+    const white = await api.seed.repertoire('white');
+    await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+    await api.seed.line(white.id, '1.e4 c5 2.Nc3');
+    const view = renderScreen(<TreeScreen />, {
+      route: routes.tree({ repertoireId: white.id, line: parseMoves('1.e4 c5') }),
+      path: paths.tree,
+      routes: { [paths.build]: <p>Builder</p> },
+    });
+
+    await view.user.click(await screen.findByRole('button', { name: 'Trim branch…' }));
+    await view.user.click(screen.getByRole('button', { name: 'Trim and rebuild' }));
+    await screen.findByText('Builder');
+
+    expect({
+      location: `${view.location().pathname}${view.location().search}`,
+      requests: api.requestsTo('DELETE', '/api/repertoires/:id/moves').map((request) => request.body),
+    }).toEqual({
+      location: routes.build(white.id, parseMoves('1.e4')),
+      requests: [{ epd: epdAfterLine(parseMoves('1.e4')), uci: 'c7c5' }],
+    });
+  });
+
   it('should collapse and expand a fork', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     const white = await api.seed.repertoire('white');

@@ -6,7 +6,7 @@ import { Chessboard } from '../components/board/chessboard';
 import { SidePanel } from '../components/board/side-panel';
 import { TreeBranch } from '../components/browse/tree-branch';
 import { TreeLegend } from '../components/browse/tree-legend';
-import { TrimBranchDialog } from '../components/browse/trim-branch-dialog';
+import { TrimBranchDialog, type TrimFollowUp } from '../components/browse/trim-branch-dialog';
 import { BackHomeButton } from '../components/back-home-button';
 import { Breadcrumb } from '../components/breadcrumb';
 import { Button } from '../components/ui/button';
@@ -46,12 +46,14 @@ export function TreeScreen() {
   const removeBranch = useRemoveBranch(id);
   const toast = useToast();
 
-  const trimBranch = (removal: BranchTrim) =>
+  const trimBranch = (removal: BranchTrim, followUp: TrimFollowUp) =>
     removeBranch.mutate(removal.move, {
       onSuccess: ({ removed }) => {
         setConfirming(false);
         toast.show(removedMovesMessage(removal.san, removed), { tone: 'success', duration: 6000 });
-        void navigate(routes.tree({ repertoireId: id, line: [...removal.parent] }), { replace: true });
+        const parent = [...removal.parent];
+        if (followUp === 'rebuild') void navigate(routes.build(id, parent));
+        else void navigate(routes.tree({ repertoireId: id, line: parent }), { replace: true });
       },
     });
 
@@ -84,7 +86,7 @@ export function TreeScreen() {
         trim={confirming ? trim : undefined}
         pending={removeBranch.isPending}
         onCancel={() => setConfirming(false)}
-        onTrim={() => trim && trimBranch(trim)}
+        onTrim={(followUp) => trim && trimBranch(trim, followUp)}
       />
       <BoardLayout
         board={
