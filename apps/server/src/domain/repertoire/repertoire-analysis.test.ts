@@ -7,6 +7,7 @@ import { legalUcis, playLine, playUci, sideToMove, type PlayedMove } from '@ches
 import type { San } from '@chessbook/domain/chess/san';
 import type { Side } from '@chessbook/domain/chess/side';
 import type { Uci } from '@chessbook/domain/chess/uci';
+import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { RepertoireId } from '@chessbook/domain/repertoire/repertoire-id';
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 import type { ExplorerPosition } from '../explorer/explorer-position';
@@ -83,6 +84,97 @@ describe('analyseRepertoire', () => {
         [`${epdOf('e2e4')}|c7c5`]: 0.3,
       },
       gaps: [{ epd: epdOf('e2e4,c7c5'), line: ['e2e4', 'c7c5'], incidence: 0.3 }],
+    });
+  });
+
+  it('should count a winning position as covered and record no gap after it', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4,e7e5,g1f3']));
+    const evaluations = new Map<Epd, Evaluation | undefined>([
+      [START_EPD, undefined],
+      [epdOf('e2e4'), undefined],
+      [epdOf('e2e4,e7e5'), undefined],
+      [epdOf('e2e4,e7e5,g1f3'), undefined],
+      [epdOf('e2e4,c7c5'), cp(200)],
+    ]);
+
+    const { analysis, missing, missingEvaluations } = analyseRepertoire(graph, 0.3, neededRepliesSnapshot(), {
+      evaluations,
+      winningThreshold: 1.5,
+    });
+
+    expect({ missing, missingEvaluations, ...analysis, coverage: round(analysis.coverage) }).toEqual({
+      missing: [],
+      missingEvaluations: [],
+      complete: true,
+      coverage: 1,
+      positions: {
+        [START_EPD]: { incidence: 1, line: [] },
+        [epdOf('e2e4')]: { incidence: 1, line: ['e2e4'] },
+        [epdOf('e2e4,e7e5')]: { incidence: 0.6, line: ['e2e4', 'e7e5'] },
+        [epdOf('e2e4,e7e5,g1f3')]: { incidence: 0.6, line: ['e2e4', 'e7e5', 'g1f3'] },
+        [epdOf('e2e4,c7c5')]: { incidence: 0.3, line: ['e2e4', 'c7c5'] },
+      },
+      moveIncidence: {
+        [`${START_EPD}|e2e4`]: 1,
+        [`${epdOf('e2e4')}|e7e5`]: 0.6,
+        [`${epdOf('e2e4,e7e5')}|g1f3`]: 0.6,
+        [`${epdOf('e2e4')}|c7c5`]: 0.3,
+      },
+      gaps: [],
+      unevaluated: [START_EPD, epdOf('e2e4'), epdOf('e2e4,e7e5'), epdOf('e2e4,e7e5,g1f3')],
+    });
+  });
+
+  it('should walk only stored replies after a winning position', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4,e7e5,g1f3']));
+    const evaluations = new Map<Epd, Evaluation | undefined>([
+      [START_EPD, undefined],
+      [epdOf('e2e4'), cp(200)],
+    ]);
+
+    const { analysis, missing, missingEvaluations } = analyseRepertoire(graph, 0.3, neededRepliesSnapshot(), {
+      evaluations,
+      winningThreshold: 1.5,
+    });
+
+    expect({ missing, missingEvaluations, ...analysis }).toEqual({
+      missing: [],
+      missingEvaluations: [],
+      complete: true,
+      coverage: 1,
+      positions: {
+        [START_EPD]: { incidence: 1, line: [] },
+        [epdOf('e2e4')]: { incidence: 1, line: ['e2e4'] },
+        [epdOf('e2e4,e7e5')]: { incidence: 0.6, line: ['e2e4', 'e7e5'] },
+        [epdOf('e2e4,e7e5,g1f3')]: { incidence: 0.6, line: ['e2e4', 'e7e5', 'g1f3'] },
+      },
+      moveIncidence: {
+        [`${START_EPD}|e2e4`]: 1,
+        [`${epdOf('e2e4')}|e7e5`]: 0.6,
+        [`${epdOf('e2e4,e7e5')}|g1f3`]: 0.6,
+      },
+      gaps: [],
+      unevaluated: [START_EPD],
+    });
+  });
+
+  it('should ask for the evaluations of walked positions not in the snapshot', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4,e7e5,g1f3']));
+
+    const withLineEnds = analyseRepertoire(graph, 0.3, neededRepliesSnapshot(), {
+      evaluations: new Map(),
+      winningThreshold: 1.5,
+    });
+    const without = analyseRepertoire(graph, 0.3, neededRepliesSnapshot());
+
+    expect({
+      withLineEnds: withLineEnds.missingEvaluations,
+      without: without.missingEvaluations,
+      unevaluated: [withLineEnds.analysis.unevaluated, without.analysis.unevaluated],
+    }).toEqual({
+      withLineEnds: [START_EPD, epdOf('e2e4'), epdOf('e2e4,e7e5'), epdOf('e2e4,e7e5,g1f3'), epdOf('e2e4,c7c5')],
+      without: [],
+      unevaluated: [undefined, undefined],
     });
   });
 
@@ -263,6 +355,25 @@ function explorerPosition(moves: [string, number][], unlisted = 0): ExplorerPosi
     })),
     topGames: [],
   };
+}
+
+/** 1.e4: e5 60%, c5 30%, d5 10%; nothing is played after 1.e4 e5 2.Nf3. */
+function neededRepliesSnapshot(): Map<Epd, ExplorerPosition | undefined> {
+  return new Map<Epd, ExplorerPosition | undefined>([
+    [
+      epdOf('e2e4'),
+      explorerPosition([
+        ['e7e5', 600],
+        ['c7c5', 300],
+        ['d7d5', 100],
+      ]),
+    ],
+    [epdOf('e2e4,e7e5,g1f3'), explorerPosition([], 1000)],
+  ]);
+}
+
+function cp(value: number): Evaluation {
+  return { cp: value, depth: 30, source: 'cloud' };
 }
 
 function round(value: number | undefined): number | undefined {
