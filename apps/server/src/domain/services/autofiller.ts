@@ -12,6 +12,7 @@ import type { RatingBand } from '../explorer/rating-band';
 import { chooseAutofillMove, MIN_AUTOFILL_GAMES } from '../repertoire/autofill-choice';
 import { moveCharacteristics, type MoveCharacteristics } from '../repertoire/move-characteristics';
 import { newRepertoireMove } from '../repertoire/new-move';
+import { isWinningFor } from '../repertoire/line-end';
 import type { GapCandidate } from '../repertoire/gap-candidate';
 import { moveKey, replyProbabilities, type ReplyProbability } from '../repertoire/repertoire-analysis';
 import { buildRepertoireGraph, withOrphans } from '../repertoire/repertoire-graph';
@@ -98,7 +99,8 @@ interface FillOutcome {
 export interface Autofiller {
   /**
    * Fills gaps (PLAN §5.3): at each own-turn gap saves the best candidate for the weights (`source: 'autofill'`),
-   * walks opponent replies ≥ threshold (saved as `mine: false`) and recurses until below threshold or 24 plies.
+   * walks opponent replies ≥ threshold (saved as `mine: false`) and recurses until below threshold, 24 plies, or a
+   * position whose stored evaluation is winning for the repertoire side (the line ends there).
    * Network lookups are capped per call; `remaining` tells the client to call again.
    */
   autofill(id: RepertoireId, request: AutofillRequest): Promise<Result<RepertoireDelta, AutofillError>>;
@@ -216,6 +218,7 @@ async function fillGap(deps: Deps, fill: Fill, progress: FillProgress, gap: GapC
   if (!played) return progress;
   const saved = await save(deps, fill, progress, played);
   const answered = { ...saved, answered: saved.answered.add(gap.epd) };
+  if (await endsLine(deps.evaluator, fill, played.epdAfter)) return answered;
   const position = await fill.budget.lookup(played.epdAfter, fill.band);
   if (!position) return answered;
   const needed = replyProbabilities(played.epdAfter, position).filter(
@@ -239,8 +242,15 @@ async function fillReply(
   const answer = playUci(played.epdAfter, reply.uci);
   if (!answer) return progress;
   const saved = await save(deps, fill, progress, answer);
+  if (await endsLine(deps.evaluator, fill, reply.epdAfter)) return saved;
   const line = [...gap.line, played.uci, reply.uci];
   return fillGap(deps, fill, saved, { epd: reply.epdAfter, line, incidence: gap.incidence * reply.probability });
+}
+
+/** The position's stored evaluation is winning for the repertoire side: the line ends there. */
+async function endsLine(evaluator: Evaluator, fill: Fill, epd: Epd): Promise<boolean> {
+  const evaluation = await evaluator.evaluate(epd, { cacheOnly: true });
+  return evaluation !== undefined && isWinningFor(evaluation, fill.repertoire.side, fill.winningThreshold);
 }
 
 async function chooseMove(

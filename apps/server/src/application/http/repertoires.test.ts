@@ -1420,6 +1420,42 @@ describe('repertoire routes', () => {
     ]);
   });
 
+  it('should stop autofilling a line at a winning position', async () => {
+    const db = await testDatabase();
+    const repertoires = createSqliteRepertoireRepository(db);
+    const moves = createSqliteRepertoireMoveRepository(db);
+    await repertoires.insert({ ...white, coverageThreshold: CoverageThreshold.parse(0.05) });
+    await moves.insert(lineMoves(white, 'e2e4'));
+    const explorer = fakeExplorerClient({ lichess: autofillPositions() });
+    const evaluator = fakeEvaluator({ [epdOf('e2e4,e7e5,f1c4')]: cp(200) });
+    const autofiller = createAutofiller({
+      repertoires,
+      moves,
+      transactor: createSqliteTransactor(db),
+      coverage: coverageCalculator(db, { explorer, evaluator }),
+      explorer,
+      evaluator,
+      ids: sequentialIds(),
+      clock: fixedClock(NOW),
+    });
+    const app = repertoiresRouterWith(db, { autofiller });
+
+    const response = await app.request(
+      '/white-1/autofill',
+      json('POST', { weights: MOST_EFFECTIVE, gapEpd: epdOf('e2e4,e7e5') }),
+    );
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { added: 2, removed: 0, remaining: false },
+    });
+    expect(await moves.listByRepertoire(white.id)).toEqual([
+      ...lineMoves(white, 'e2e4'),
+      autofilled('e2e4,e7e5', 'id-1'),
+      autofilled('e2e4,e7e5,f1c4', 'id-2'),
+    ]);
+  });
+
   it('should request the masters and engine data it lacks for the positions it fills', async () => {
     const db = await testDatabase();
     const repertoires = createSqliteRepertoireRepository(db);

@@ -33,7 +33,7 @@
 - [x] `should ask for the evaluations of walked positions not in the snapshot` (repertoire-analysis.test.ts).
 - [x] `should recompute the memoised gaps once a gap's evaluation arrives` (repertoires.test.ts): version includes the
   winning threshold; cache hit re-checks `unevaluated`.
-- [ ] `should stop autofilling a line at a winning position` (repertoires.test.ts): `endsLine` in `fillGap` and
+- [x] `should stop autofilling a line at a winning position` (repertoires.test.ts): `endsLine` in `fillGap` and
   `fillReply`.
 - [ ] `should report the line end with an assessment at a winning position` (positions.test.ts): `findLineEnd` and
   `assessPosition` material.
