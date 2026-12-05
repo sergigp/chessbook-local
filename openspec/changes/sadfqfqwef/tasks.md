@@ -45,8 +45,8 @@
 - [x] `should flag a king still in the centre` (position-assessment.test.ts).
 - [x] `should flag a king with few shielding pawns` (position-assessment.test.ts).
 - [x] `should flag the side at least two minor pieces behind in development` (position-assessment.test.ts).
-- [ ] `should report where the line ended past the winning position` (positions.test.ts): no assessment past it.
-- [ ] `should report no line end below the winning threshold` (positions.test.ts).
+- [x] `should report where the line ended past the winning position` (positions.test.ts): no assessment past it.
+- [x] `should report no line end below the winning threshold` (positions.test.ts).
 - [ ] `should save the winning threshold` (settings-screen.test.tsx): the "Winning lines" card.
 - [ ] `should label each winning threshold and parse it back` (lib/winning-threshold.test.ts).
 - [ ] `should explain a winning position and end the line there` (builder-screen.test.tsx): `LineEndCallout` in the

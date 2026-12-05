@@ -798,6 +798,46 @@ describe('positions routes', () => {
       },
     });
   });
+
+  it('should report where the line ended past the winning position', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(repertoire('white'));
+    const evaluation: Evaluation = { cp: 180, depth: 30, bestUci: 'd8e7' as Uci, source: 'cloud' };
+    const after = cloud(170);
+    const reporter = positionReporterWith(db, {
+      explorer: nxe5Explorer(),
+      evaluator: fakeEvaluator({ [epd(NXE5)]: evaluation, [epd([...NXE5, 'd8e7'])]: after }),
+    });
+    const app = positionsRouterWith({ reporter });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=${[...NXE5, 'd8e7'].join(',')}`);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: {
+        ...emptyReport([...NXE5, 'd8e7'], [...NXE5_SANS, 'Qe7']),
+        evaluation: after,
+        lineEnd: { ply: 5, evaluation },
+      },
+    });
+  });
+
+  it('should report no line end below the winning threshold', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(repertoire('white'));
+    const reporter = positionReporterWith(db, {
+      explorer: nxe5Explorer(),
+      evaluator: fakeEvaluator({ [epd(NXE5)]: cloud(120) }),
+    });
+    const app = positionsRouterWith({ reporter });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=${NXE5.join(',')}`);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: { ...emptyReport(NXE5, NXE5_SANS), evaluation: cloud(120) },
+    });
+  });
 });
 
 const NXE5 = ['e2e4', 'e7e5', 'g1f3', 'f7f6', 'f3e5'];
