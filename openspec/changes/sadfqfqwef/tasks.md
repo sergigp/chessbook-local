@@ -47,8 +47,8 @@
 - [x] `should flag the side at least two minor pieces behind in development` (position-assessment.test.ts).
 - [x] `should report where the line ended past the winning position` (positions.test.ts): no assessment past it.
 - [x] `should report no line end below the winning threshold` (positions.test.ts).
-- [ ] `should save the winning threshold` (settings-screen.test.tsx): the "Winning lines" card.
-- [ ] `should label each winning threshold and parse it back` (lib/winning-threshold.test.ts).
+- [x] `should save the winning threshold` (settings-screen.test.tsx): the "Winning lines" card.
+- [x] `should label each winning threshold and parse it back` (lib/winning-threshold.test.ts).
 - [ ] `should explain a winning position and end the line there` (builder-screen.test.tsx): `LineEndCallout` in the
   builder, gap callout hidden, plans fetched at the line end.
 - [ ] `should describe the line end from my side` (lib/line-end.test.ts).

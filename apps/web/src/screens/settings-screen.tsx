@@ -17,6 +17,7 @@ import { Card } from '../components/ui/card';
 import { Segmented } from '../components/ui/segmented';
 import { useToast } from '../hooks/use-toast';
 import { Toggle } from '../components/ui/toggle';
+import { toWinningThreshold, WINNING_THRESHOLD_OPTIONS } from '../lib/winning-threshold';
 import page from './page.module.css';
 import styles from './settings-screen.module.css';
 
@@ -86,6 +87,16 @@ export function SettingsScreen() {
         <CoverageDepthPicker
           value={settings.coverageThreshold}
           onChange={(threshold) => threshold && save({ coverageThreshold: threshold })}
+        />
+      </Card>
+
+      <Card title="Winning lines">
+        <p className={page.muted}>End a line once the engine gives you at least this advantage.</p>
+        <Segmented
+          label="Winning threshold"
+          options={WINNING_THRESHOLD_OPTIONS}
+          value={String(settings.winningThreshold)}
+          onChange={(id) => save({ winningThreshold: toWinningThreshold(id) })}
         />
       </Card>
 
