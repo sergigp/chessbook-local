@@ -45,6 +45,10 @@ describe('analysisVersion', () => {
     expect(analysisVersion(moves, threshold, band, 1.5)).not.toEqual(analysisVersion(MOVES, 0.01, 'band', 1.5));
   });
 
+  it('should change with the winning threshold', () => {
+    expect(analysisVersion(MOVES, 0.01, 'band', 2)).not.toEqual(analysisVersion(MOVES, 0.01, 'band', 1.5));
+  });
+
   it('should keep the threshold and the band apart', () => {
     expect(analysisVersion([], 1, '23', 1.5)).not.toEqual(analysisVersion([], 12, '3', 1.5));
   });

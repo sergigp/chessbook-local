@@ -13,6 +13,7 @@ export function analysisVersion(
   const content = [
     `${threshold}`,
     bandKey,
+    `winning ${winningThreshold}`,
     ...moves.map((move) => `${move.epd}|${move.uci}|${move.mine ? 1 : 0}|${move.disabled ? 1 : 0}`).toSorted(),
   ].join('\n');
   return `${fnv1a(content, 0x811c9dc5)}${fnv1a(content, 0x01000193)}-${moves.length}`;
