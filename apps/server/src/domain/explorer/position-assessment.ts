@@ -1,6 +1,6 @@
 import { parseFen } from 'chessops/fen';
 import type { Board } from 'chessops/board';
-import type { SquareSet } from 'chessops/squareSet';
+import type { Setup } from 'chessops/setup';
 import type { Role, Square } from 'chessops/types';
 import { makeSquare } from 'chessops/util';
 import { epdToFen, type Epd } from '@chessbook/domain/chess/epd';
@@ -24,10 +24,11 @@ const MIN_SHIELD_PAWNS = 2;
 
 const DEVELOPMENT_LAG = 2;
 
-/** A position as the rules see it: the board and which sides may still castle. */
-interface Setup {
-  readonly board: Board;
-  readonly castlingRights: SquareSet;
+/** A pawn seen from its own side: `rank` counts from that side's back rank (0..7). */
+interface Pawn {
+  readonly file: number;
+  readonly rank: number;
+  readonly name: string;
 }
 
 /** Material, strengths and weaknesses of both sides, from `side`'s point of view (pure, chessops board). */
@@ -54,13 +55,6 @@ function assessSide(setup: Setup, side: Side): SideAssessment {
       ...pawns.filter((pawn) => isBackward(pawn, pawns, enemyPawns)).map((pawn) => `Backward pawn on ${pawn.name}`),
     ],
   };
-}
-
-/** A pawn seen from its own side: `rank` counts from that side's back rank (0..7). */
-interface Pawn {
-  readonly file: number;
-  readonly rank: number;
-  readonly name: string;
 }
 
 /** `side`'s pawns, a-file to h-file, then from the side's back rank forwards; ranks from `side`'s view. */
