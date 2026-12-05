@@ -57,8 +57,8 @@
 - [x] `should label replies optional and not auto-play after a move that wins` (builder-screen.test.tsx).
 - [x] `should mark an unanswered reply optional once the line has ended` (lib/reply-status.test.ts).
 - [x] `should not choose a reply once the line has ended` (lib/auto-reply.test.ts).
-- [ ] `should note where the line ended past the winning position` (builder-screen.test.tsx).
-- [ ] `should note where the line ended` (lib/line-end.test.ts).
+- [x] `should note where the line ended past the winning position` (builder-screen.test.tsx).
+- [x] `should note where the line ended` (lib/line-end.test.ts).
 
 ## End to end
 

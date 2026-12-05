@@ -271,6 +271,26 @@ describe('BuilderScreen', () => {
         statuses: ['Optional', 'Optional'],
       });
     });
+
+    it('should note where the line ended past the winning position', async () => {
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
+      const white = await api.seed.repertoire('white');
+      await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+      await api.seed.evaluation(NXE5_LINE, { cp: 180 }, 'd8e7');
+      renderBuilder(white.id, `${NXE5_LINE} Qe7`);
+
+      const note = await screen.findByText(/^This line ended after/);
+
+      expect({
+        note: note.textContent,
+        callout: screen.queryByRole('region', { name: 'Line end' }),
+        gap: screen.queryByText('This position is a gap'),
+      }).toEqual({
+        note: 'This line ended after 3.Nxe5 (+1.8). Moves from here are optional.',
+        callout: null,
+        gap: null,
+      });
+    });
   });
 
   describe('opponent replies', () => {

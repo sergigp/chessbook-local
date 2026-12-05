@@ -4,6 +4,7 @@ import type { Side } from '@chessbook/domain/chess/side';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { LineEnd } from '@chessbook/domain/explorer/line-end';
 import type { SideAssessment } from '@chessbook/domain/explorer/position-assessment';
+import { moveLabel } from './move-notation';
 
 export interface LineEndSection {
   /** 'Your strengths' | 'Your weaknesses' | 'Their strengths' | 'Their weaknesses' */
@@ -45,7 +46,9 @@ export function lineEndAdvice(lineEnd: LineEnd, side: Side, epd: Epd): LineEndAd
 
 /** `This line ended after 3.Nxe5 (+1.8). Moves from here are optional.` (`at the start position` for ply 0). */
 export function lineEndedNote(lineEnd: LineEnd, side: Side, sans: readonly string[]): string {
-  return '';
+  const last = lineEnd.ply > 0 ? sans[lineEnd.ply - 1] : undefined;
+  const where = last === undefined ? 'at the start position' : `after ${moveLabel(lineEnd.ply - 1, last)}`;
+  return `This line ended ${where} (${formatAdvantage(lineEnd.evaluation, side)}). Moves from here are optional.`;
 }
 
 function sideSections(owner: 'Your' | 'Their', assessment: SideAssessment): LineEndSection[] {

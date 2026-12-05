@@ -4,7 +4,7 @@ import { epdAfterLine } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { LineEnd } from '@chessbook/domain/explorer/line-end';
-import { formatAdvantage, lineEndAdvice } from './line-end';
+import { formatAdvantage, lineEndAdvice, lineEndedNote } from './line-end';
 
 const NXE5 = epdAfterLine(['e2e4', 'e7e5', 'g1f3', 'f7f6', 'f3e5'] as Uci[]) as Epd;
 
@@ -56,6 +56,22 @@ describe('lineEndAdvice', () => {
     const lineEnd: LineEnd = { ply: 5, evaluation: cp(180) };
 
     expect(lineEndAdvice(lineEnd, 'white', NXE5)).toBeUndefined();
+  });
+});
+
+describe('lineEndedNote', () => {
+  it('should note where the line ended', () => {
+    const sans = ['e4', 'e5', 'Nf3', 'f6', 'Nxe5', 'Qe7'];
+
+    expect([
+      lineEndedNote({ ply: 5, evaluation: cp(180) }, 'white', sans),
+      lineEndedNote({ ply: 4, evaluation: cp(-160) }, 'black', sans),
+      lineEndedNote({ ply: 0, evaluation: cp(150) }, 'white', sans),
+    ]).toEqual([
+      'This line ended after 3.Nxe5 (+1.8). Moves from here are optional.',
+      'This line ended after 2…f6 (+1.6). Moves from here are optional.',
+      'This line ended at the start position (+1.5). Moves from here are optional.',
+    ]);
   });
 });
 

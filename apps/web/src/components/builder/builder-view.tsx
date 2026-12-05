@@ -40,7 +40,7 @@ import { nextTrail } from '../../lib/move-trail';
 import { answeredReplies } from '../../lib/repertoire-tree';
 import { replaceMove } from '../../lib/replace-move';
 import { replyStatus } from '../../lib/reply-status';
-import { lineEndAdvice } from '../../lib/line-end';
+import { lineEndAdvice, lineEndedNote } from '../../lib/line-end';
 import { LineEndCallout } from './line-end-callout';
 import { ReplaceMoveDialog } from './replace-move-dialog';
 import { CandidateList } from './candidate-list';
@@ -244,8 +244,10 @@ export function BuilderView(props: BuilderViewProps) {
   };
   const canStepForward = line.length < currentTrail.length || nextMove !== undefined;
 
-  const lineEndCallout = advice && (
+  const lineEndCallout = advice ? (
     <LineEndCallout advice={advice} plans={plans.data} plansLoading={plans.isLoading} side={side} />
+  ) : (
+    lineEnd && <p className={styles.lineEndedNote}>{lineEndedNote(lineEnd, side, sans)}</p>
   );
 
   const panel = (
