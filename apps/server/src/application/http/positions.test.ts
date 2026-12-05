@@ -838,6 +838,67 @@ describe('positions routes', () => {
       body: { ...emptyReport(NXE5, NXE5_SANS), evaluation: cloud(120) },
     });
   });
+
+  it('should report the line end at the initial position if it is winning', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(repertoire('white'));
+    const reporter = positionReporterWith(db, {
+      explorer: fakeExplorerClient({
+        lichess: { [START_EPD]: emptyPosition() },
+        masters: { [START_EPD]: emptyPosition() },
+      }),
+      evaluator: fakeEvaluator({ [START_EPD]: cloud(180) }),
+    });
+    const app = positionsRouterWith({ reporter });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}`);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: {
+        ...emptyReport([], []),
+        evaluation: cloud(180),
+        lineEnd: {
+          ply: 0,
+          evaluation: cloud(180),
+          assessment: {
+            material: 'Material is level',
+            mine: { strengths: [], weaknesses: [] },
+            theirs: { strengths: [], weaknesses: [] },
+          },
+        },
+      },
+    });
+  });
+
+  it('should report the line end at a winning position evaluated by the network', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(repertoire('white'));
+    const reporter = positionReporterWith(db, {
+      explorer: nxe5Explorer(),
+      evaluator: networkEvaluator(cloud(180)),
+    });
+    const app = positionsRouterWith({ reporter });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=${NXE5.join(',')}`);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: {
+        ...emptyReport(NXE5, NXE5_SANS),
+        evaluation: cloud(180),
+        lineEnd: {
+          ply: 5,
+          evaluation: cloud(180),
+          assessment: {
+            material: 'You are up 1 point of material',
+            mine: { strengths: [], weaknesses: [] },
+            theirs: { strengths: [], weaknesses: [] },
+          },
+        },
+      },
+    });
+  });
 });
 
 const NXE5 = ['e2e4', 'e7e5', 'g1f3', 'f7f6', 'f3e5'];
@@ -976,6 +1037,14 @@ function slowEvaluator(): Evaluator {
     },
     prefetch: () => undefined,
     isPending: (position) => inflight.has(position),
+  };
+}
+
+/** Evaluator with nothing cached whose network evaluations answer `answer` at once. */
+function networkEvaluator(answer: Evaluation): Evaluator {
+  return {
+    ...fakeEvaluator(),
+    evaluate: (_position, options) => Promise.resolve(options?.cacheOnly ? undefined : answer),
   };
 }
 

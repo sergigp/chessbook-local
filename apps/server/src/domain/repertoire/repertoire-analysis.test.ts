@@ -217,6 +217,119 @@ describe('analyseRepertoire', () => {
     });
   });
 
+  it('should not record a gap at a stored reply below the threshold', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4,d7d5']));
+
+    const { analysis, missing } = analyseRepertoire(graph, 0.3, neededRepliesSnapshot());
+
+    expect({ missing, complete: analysis.complete, coverage: round(analysis.coverage), gaps: analysis.gaps }).toEqual({
+      missing: [],
+      complete: true,
+      coverage: 0.1,
+      gaps: [
+        { epd: epdOf('e2e4,e7e5'), line: ['e2e4', 'e7e5'], incidence: 0.6 },
+        { epd: epdOf('e2e4,c7c5'), line: ['e2e4', 'c7c5'], incidence: 0.3 },
+      ],
+    });
+  });
+
+  it('should walk stored replies the explorer does not list at no incidence', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4,a7a6,g1f3']));
+    const snapshot = new Map([...neededRepliesSnapshot(), [epdOf('e2e4,a7a6,g1f3'), explorerPosition([], 1000)]]);
+
+    const { analysis, missing } = analyseRepertoire(graph, 0.3, snapshot);
+
+    expect({ missing, ...analysis, coverage: round(analysis.coverage) }).toEqual({
+      missing: [],
+      complete: true,
+      coverage: 0.1,
+      positions: {
+        [START_EPD]: { incidence: 1, line: [] },
+        [epdOf('e2e4')]: { incidence: 1, line: ['e2e4'] },
+        [epdOf('e2e4,e7e5')]: { incidence: 0.6, line: ['e2e4', 'e7e5'] },
+        [epdOf('e2e4,c7c5')]: { incidence: 0.3, line: ['e2e4', 'c7c5'] },
+        [epdOf('e2e4,a7a6')]: { incidence: 0, line: ['e2e4', 'a7a6'] },
+        [epdOf('e2e4,a7a6,g1f3')]: { incidence: 0, line: ['e2e4', 'a7a6', 'g1f3'] },
+      },
+      moveIncidence: {
+        [`${START_EPD}|e2e4`]: 1,
+        [`${epdOf('e2e4')}|e7e5`]: 0.6,
+        [`${epdOf('e2e4')}|c7c5`]: 0.3,
+        [`${epdOf('e2e4')}|a7a6`]: 0,
+        [`${epdOf('e2e4,a7a6')}|g1f3`]: 0,
+      },
+      gaps: [
+        { epd: epdOf('e2e4,e7e5'), line: ['e2e4', 'e7e5'], incidence: 0.6 },
+        { epd: epdOf('e2e4,c7c5'), line: ['e2e4', 'c7c5'], incidence: 0.3 },
+      ],
+    });
+  });
+
+  it('should walk the stored replies after a winning position without explorer data', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4,e7e5,g1f3']));
+    const unavailable = new Map<Epd, ExplorerPosition | undefined>([
+      [epdOf('e2e4'), undefined],
+      [epdOf('e2e4,e7e5,g1f3'), undefined],
+    ]);
+    const evaluations = new Map<Epd, Evaluation | undefined>([
+      [START_EPD, undefined],
+      [epdOf('e2e4'), cp(200)],
+    ]);
+
+    const { analysis, missing, missingEvaluations } = analyseRepertoire(graph, 0.3, unavailable, {
+      evaluations,
+      winningThreshold: 1.5,
+    });
+
+    expect({ missing, missingEvaluations, ...analysis }).toEqual({
+      missing: [],
+      missingEvaluations: [],
+      complete: true,
+      coverage: 1,
+      positions: {
+        [START_EPD]: { incidence: 1, line: [] },
+        [epdOf('e2e4')]: { incidence: 1, line: ['e2e4'] },
+        [epdOf('e2e4,e7e5')]: { incidence: 0, line: ['e2e4', 'e7e5'] },
+        [epdOf('e2e4,e7e5,g1f3')]: { incidence: 0, line: ['e2e4', 'e7e5', 'g1f3'] },
+      },
+      moveIncidence: {
+        [`${START_EPD}|e2e4`]: 1,
+        [`${epdOf('e2e4')}|e7e5`]: 0,
+        [`${epdOf('e2e4,e7e5')}|g1f3`]: 0,
+      },
+      gaps: [],
+      unevaluated: [START_EPD],
+      evaluated: [epdOf('e2e4')],
+      lineEnds: [epdOf('e2e4')],
+    });
+  });
+
+  it('should stop walking a repertoire whose moves return to an earlier position', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['g1f3,g8f6,f3g1,f6g8']));
+    const listed = new Map<Epd, ExplorerPosition | undefined>([
+      [epdOf('g1f3'), explorerPosition([['g8f6', 1000]])],
+      [epdOf('g1f3,g8f6,f3g1'), explorerPosition([['f6g8', 1000]])],
+    ]);
+    const unlisted = new Map<Epd, ExplorerPosition | undefined>([
+      [epdOf('g1f3'), explorerPosition([], 1000)],
+      [epdOf('g1f3,g8f6,f3g1'), explorerPosition([], 1000)],
+    ]);
+
+    const results = [analyseRepertoire(graph, 0.1, listed), analyseRepertoire(graph, 0.1, unlisted)];
+
+    expect(
+      results.map(({ analysis, missing }) => ({
+        missing,
+        complete: analysis.complete,
+        coverage: analysis.coverage,
+        gaps: analysis.gaps,
+      })),
+    ).toEqual([
+      { missing: [], complete: true, coverage: 1, gaps: [] },
+      { missing: [], complete: true, coverage: 1, gaps: [] },
+    ]);
+  });
+
   it('should split the incidence evenly between own alternatives and average their coverage', () => {
     const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4', 'd2d4']));
     const snapshot = new Map<Epd, ExplorerPosition | undefined>([
