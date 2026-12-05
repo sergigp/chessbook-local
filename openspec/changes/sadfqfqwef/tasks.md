@@ -23,8 +23,8 @@
 - [x] `should fail to update with a winning threshold outside the choices` (settings.test.ts): 400.
 - [x] `should not list a gap whose position is winning` (repertoires.test.ts): coverage calculator looks evaluations
   up cache-only and the walk ends lines at winning positions.
-- [ ] `should count an advantage at the threshold as winning for either side` (line-end.test.ts).
-- [ ] `should count a mate for the side as winning and a mate against it as not` (line-end.test.ts).
+- [x] `should count an advantage at the threshold as winning for either side` (line-end.test.ts).
+- [x] `should count a mate for the side as winning and a mate against it as not` (line-end.test.ts).
 - [ ] `should count a winning position as covered and record no gap after it` (repertoire-analysis.test.ts).
 - [ ] `should walk only stored replies after a winning position` (repertoire-analysis.test.ts).
 - [ ] `should list a winning gap below the winning threshold setting` (repertoires.test.ts): the setting is read.
