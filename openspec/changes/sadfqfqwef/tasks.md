@@ -68,14 +68,14 @@
 
 ## Verification
 
-- [ ] Run `pnpm build`, `scripts/run-tests.sh --lint` and `scripts/run-tests.sh --coverage --e2e`; all green.
+- [x] Run `pnpm build`, `scripts/run-tests.sh --lint` and `scripts/run-tests.sh --coverage --e2e`; all green.
 - [ ] Real app, isolated (CLAUDE.md "Running the real app isolated"): import `1.e4 e5 2.Nf3` into "White openings"
   via the API, `curl GET /api/repertoires/:id/gaps?limit=5` (wait while the overview says `updating`), then
   `POST /api/positions/evaluation` the first gap's EPD at `cp: 200` (white) / `-200` (black) depth 245, and
   `curl` the gaps again: the first gap of the first answer is gone from the second.
-- [ ] Real app, isolated, headless browser (Playwright MCP): record `cp: 180, bestUci: d8e7` for the position after
+- [x] Real app, isolated, headless browser (Playwright MCP): record `cp: 180, bestUci: d8e7` for the position after
   1.e4 e5 2.Nf3 f6 3.Nxe5, open `/repertoires/<white>/build?line=e2e4,e7e5,g1f3,f7f6,f3e5` → the panel shows
   "You're winning (+1.8): this line can end here", "Engine's best move: Qe7", "You are up 1 point of material", and
   any listed reply reads "Optional"; play 3…Qe7 → the "This line ended after 3.Nxe5 (+1.8)…" note; screenshot both.
-- [ ] Real app, isolated, headless browser: Settings shows the "Winning lines" card with +1.5 selected; choose +2.5,
+- [x] Real app, isolated, headless browser: Settings shows the "Winning lines" card with +1.5 selected; choose +2.5,
   reload → +2.5 selected and `GET /api/settings` has `winningThreshold: 2.5`; screenshot the card.
