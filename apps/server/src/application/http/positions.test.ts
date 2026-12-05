@@ -768,7 +768,40 @@ describe('positions routes', () => {
       body: await withEmptyLine.json(),
     });
   });
+
+  it('should report the line end with an assessment at a winning position', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(repertoire('white'));
+    const evaluation: Evaluation = { cp: 180, depth: 30, bestUci: 'd8e7' as Uci, source: 'cloud' };
+    const reporter = positionReporterWith(db, {
+      explorer: nxe5Explorer(),
+      evaluator: fakeEvaluator({ [epd(NXE5)]: evaluation }),
+    });
+    const app = positionsRouterWith({ reporter });
+
+    const response = await app.request(`/report?repertoireId=${REPERTOIRE_ID}&line=${NXE5.join(',')}`);
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: {
+        ...emptyReport(NXE5, NXE5_SANS),
+        evaluation,
+        lineEnd: {
+          ply: 5,
+          evaluation,
+          assessment: {
+            material: 'You are up 1 point of material',
+            mine: { strengths: [], weaknesses: [] },
+            theirs: { strengths: [], weaknesses: [] },
+          },
+        },
+      },
+    });
+  });
 });
+
+const NXE5 = ['e2e4', 'e7e5', 'g1f3', 'f7f6', 'f3e5'];
+const NXE5_SANS = ['e4', 'e5', 'Nf3', 'f6', 'Nxe5'];
 
 /** The positions router with the given services; every other route fails loudly if a test reaches it. */
 function positionsRouterWith(services: Partial<PositionsRouterDeps>) {
@@ -876,6 +909,15 @@ function openGameMasters(): ExplorerPosition {
 
 function move(uci: string, san: string, [white, draws, black]: [number, number, number]) {
   return { uci: uci as Uci, san: san as San, results: { white, draws, black } };
+}
+
+/** No games after 3.Nxe5 and 3…Qe7, neither in the band nor in the masters. */
+function nxe5Explorer() {
+  const empty = {
+    [epd(NXE5)]: emptyPosition(),
+    [epd([...NXE5, 'd8e7'])]: emptyPosition(),
+  };
+  return fakeExplorerClient({ lichess: empty, masters: empty });
 }
 
 function emptyPosition(): ExplorerPosition {

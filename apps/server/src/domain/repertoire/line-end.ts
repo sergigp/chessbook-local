@@ -13,5 +13,8 @@ export function firstWinningIndex(
   side: Side,
   winningThreshold: number,
 ): number | undefined {
-  return undefined;
+  const index = evaluations.findIndex(
+    (evaluation) => evaluation !== undefined && isWinningFor(evaluation, side, winningThreshold),
+  );
+  return index < 0 ? undefined : index;
 }

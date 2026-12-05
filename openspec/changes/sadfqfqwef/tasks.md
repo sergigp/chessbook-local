@@ -35,7 +35,7 @@
   winning threshold; cache hit re-checks `unevaluated`.
 - [x] `should stop autofilling a line at a winning position` (repertoires.test.ts): `endsLine` in `fillGap` and
   `fillReply`.
-- [ ] `should report the line end with an assessment at a winning position` (positions.test.ts): `findLineEnd` and
+- [x] `should report the line end with an assessment at a winning position` (positions.test.ts): `findLineEnd` and
   `assessPosition` material.
 - [ ] `should find the first winning position along a line` (line-end.test.ts).
 - [ ] `should say material is level and find nothing at the start position` (position-assessment.test.ts).
