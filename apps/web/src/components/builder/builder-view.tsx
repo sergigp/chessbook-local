@@ -40,6 +40,8 @@ import { nextTrail } from '../../lib/move-trail';
 import { answeredReplies } from '../../lib/repertoire-tree';
 import { replaceMove } from '../../lib/replace-move';
 import { replyStatus } from '../../lib/reply-status';
+import { lineEndAdvice } from '../../lib/line-end';
+import { LineEndCallout } from './line-end-callout';
 import { ReplaceMoveDialog } from './replace-move-dialog';
 import { CandidateList } from './candidate-list';
 import { CandidateSkeleton } from './candidate-skeleton';
@@ -118,7 +120,9 @@ export function BuilderView(props: BuilderViewProps) {
   const eco = reportQuery.data?.eco;
   const tree = useRepertoireTree(repertoireId);
   const answered = answeredReplies(tree.data ?? [], line);
-  const plans = usePlans(line, side, plansOn);
+  const lineEnd = report?.lineEnd;
+  const advice = lineEnd && report && lineEndAdvice(lineEnd, side, report.epd);
+  const plans = usePlans(line, side, plansOn || advice !== undefined);
   const prefetch = usePrefetchReport(repertoireId);
   const saveLine = useSaveLine(repertoireId);
   const moveAction = useMoveAction(repertoireId, line);
@@ -238,6 +242,10 @@ export function BuilderView(props: BuilderViewProps) {
   };
   const canStepForward = line.length < currentTrail.length || nextMove !== undefined;
 
+  const lineEndCallout = advice && (
+    <LineEndCallout advice={advice} plans={plans.data} plansLoading={plans.isLoading} side={side} />
+  );
+
   const panel = (
     <SidePanel
       banner={
@@ -314,7 +322,8 @@ export function BuilderView(props: BuilderViewProps) {
               ))}
             </PanelSection>
           )}
-          {isGap && tools && (
+          {lineEndCallout}
+          {isGap && tools && !lineEnd && (
             <div className={styles.gapCallout} data-needed={callout.autofill || undefined}>
               <div>
                 <p className={styles.gapTitle}>{callout.title}</p>
@@ -344,6 +353,7 @@ export function BuilderView(props: BuilderViewProps) {
         </>
       ) : (
         <>
+          {lineEndCallout}
           {autoReplying && <p className={styles.streaming}>Playing the most likely reply…</p>}
           <ReplyList
             key={key}

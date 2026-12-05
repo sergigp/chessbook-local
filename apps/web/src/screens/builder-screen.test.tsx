@@ -218,6 +218,30 @@ describe('BuilderScreen', () => {
     });
   });
 
+  describe('line end', () => {
+    it('should explain a winning position and end the line there', async () => {
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
+      const white = await api.seed.repertoire('white');
+      await api.seed.evaluation(NXE5_LINE, { cp: 180 }, 'd8e7');
+      renderBuilder(white.id, NXE5_LINE);
+
+      const callout = await screen.findByRole('region', { name: 'Line end' });
+      await within(callout).findByText(/No typical plans|Typical plans/);
+
+      expect({
+        heading: within(callout).getByRole('heading').textContent,
+        bestMove: within(callout).queryByText("Engine's best move: Qe7") !== null,
+        material: within(callout).queryByText('You are up 1 point of material') !== null,
+        gap: screen.queryByText('This position is a gap'),
+      }).toEqual({
+        heading: "You're winning (+1.8): this line can end here",
+        bestMove: true,
+        material: true,
+        gap: null,
+      });
+    });
+  });
+
   describe('opponent replies', () => {
     it('should mark replies as prepared, needing a move or rare', async () => {
       const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
@@ -826,6 +850,9 @@ describe('BuilderScreen', () => {
     });
   });
 });
+
+/** White wins the e5 pawn: +1.8 for White once evaluated. */
+const NXE5_LINE = '1.e4 e5 2.Nf3 f6 3.Nxe5';
 
 /** Pawn on b7 able to capture on a8 and promote. */
 const PROMOTION_LINE = '1.e4 d5 2.exd5 c6 3.dxc6 Nf6 4.cxb7 Nbd7';
