@@ -71,6 +71,7 @@ export function createCoverageCalculator(deps: CoverageCalculatorDeps): Coverage
     const cached = await deps.cache.find(repertoire.id);
     if (cached?.version === subject.version) return { ...subject, analysis: cached.analysis, updating: false };
     const analysis = await computeAnalysis(deps, subject, lookup);
+    deps.evaluator.prefetch(analysis.unevaluated ?? []);
     if (analysis.complete) await cacheAnalysis(deps, subject, analysis);
     return { ...subject, analysis, updating: !analysis.complete || deps.explorer.pendingCount() > 0 };
   };

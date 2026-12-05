@@ -118,7 +118,9 @@ describe('server', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(lichess.requests.map(({ url, headers }) => ({ url, authorization: headers.authorization }))).toEqual([
+    // listing the repertoires also queues background cloud evaluations of the positions they reach
+    const studyRequests = lichess.requests.filter(({ url }) => url.startsWith('/api/study/'));
+    expect(studyRequests.map(({ url, headers }) => ({ url, authorization: headers.authorization }))).toEqual([
       { url: '/api/study/abcd1234.pgn', authorization: `Bearer ${TOKEN}` },
     ]);
   });

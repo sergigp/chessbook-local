@@ -1298,6 +1298,23 @@ describe('repertoire routes', () => {
     });
   });
 
+  it('should queue the evaluation of a gap without one', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, ONBOARDING_LINE));
+    const evaluator = fakeEvaluator();
+    const coverage = coverageCalculator(db, { explorer: fakeExplorerClient({ lichess: recordedLichess() }), evaluator });
+    const app = repertoiresRouterWith(db, { coverage });
+
+    const response = await app.request('/white-1/gaps?limit=1');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: [{ epd: epdOf('e2e4,c7c5'), line: ['e2e4', 'c7c5'], sanLine: ['e4', 'c5'], incidence: C5_INCIDENCE }],
+    });
+    expect(evaluator.prefetched).toContain(epdOf('e2e4,c7c5'));
+  });
+
   it('should build the tree expanding transpositions once', async () => {
     const db = await testDatabase();
     const repertoires = createSqliteRepertoireRepository(db);
