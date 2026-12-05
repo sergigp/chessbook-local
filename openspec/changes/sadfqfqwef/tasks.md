@@ -21,7 +21,7 @@
 - [x] `should accept only the winning threshold choices` (winning-threshold.test.ts): the schema's choices.
 - [x] `should fill a missing winning threshold with the default` (stored-settings.test.ts).
 - [x] `should fail to update with a winning threshold outside the choices` (settings.test.ts): 400.
-- [ ] `should not list a gap whose position is winning` (repertoires.test.ts): coverage calculator looks evaluations
+- [x] `should not list a gap whose position is winning` (repertoires.test.ts): coverage calculator looks evaluations
   up cache-only and the walk ends lines at winning positions.
 - [ ] `should count an advantage at the threshold as winning for either side` (line-end.test.ts).
 - [ ] `should count a mate for the side as winning and a mate against it as not` (line-end.test.ts).

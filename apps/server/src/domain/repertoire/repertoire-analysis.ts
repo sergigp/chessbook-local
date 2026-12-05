@@ -7,6 +7,8 @@ import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import { totalGames } from '@chessbook/domain/explorer/results';
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import { GapCandidate } from './gap-candidate';
+import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
+import { isWinningFor } from './line-end';
 import { PositionIncidence } from './position-incidence';
 import { enabledOwnMoves, isOwnTurn, movesAt, type RepertoireGraph } from './repertoire-graph';
 
@@ -74,6 +76,8 @@ export function replyProbabilities(epd: Epd, position: ExplorerPosition): ReplyP
  * Opponent move m: child incidence = parent × P(m). A position is needed when the incidence of the path reaching it
  * is ≥ threshold; a needed own-turn position without an enabled own move is a gap.
  * cov(own) = mean cov(child); cov(gap) = 0; cov(opp) = Σ P(m)·(needed(child) ? cov(child) : 1) + P(unlisted).
+ * With `lineEnds`, a position whose evaluation is winning for the repertoire side ends its line: cov = 1, and no gap
+ * is recorded at or after it, where only stored opponent replies are walked.
  */
 export function analyseRepertoire(
   graph: RepertoireGraph,
@@ -81,8 +85,8 @@ export function analyseRepertoire(
   explorer: ExplorerSnapshot,
   lineEnds?: LineEndInputs,
 ): AnalysisResult {
-  const walk = createWalk(graph, threshold, explorer);
-  const coverage = walk.visit(START_EPD, 1, [], 0);
+  const walk = createWalk(graph, threshold, explorer, lineEnds);
+  const coverage = walk.visit(START_EPD, 1, [], 0, false);
   const complete = walk.missing.size === 0 && !walk.unavailable;
   const analysis: RepertoireAnalysis = {
     complete,
@@ -94,19 +98,27 @@ export function analyseRepertoire(
     gaps: [...walk.gaps]
       .map((epd) => toGapCandidate(epd, walk.positions.get(epd)))
       .toSorted((a, b) => b.incidence - a.incidence || a.line.length - b.line.length),
+    ...(walk.unevaluated.size > 0 ? { unevaluated: [...walk.unevaluated] } : {}),
   };
-  return { analysis, missing: [...walk.missing], missingEvaluations: [] };
+  return { analysis, missing: [...walk.missing], missingEvaluations: [...walk.missingEvaluations] };
 }
 
 interface PathIncidence extends PositionIncidence {
   readonly bestPath: number;
 }
 
-function createWalk(graph: RepertoireGraph, threshold: number, explorer: ExplorerSnapshot) {
+function createWalk(
+  graph: RepertoireGraph,
+  threshold: number,
+  explorer: ExplorerSnapshot,
+  lineEnds: LineEndInputs | undefined,
+) {
   const positions = new Map<string, PathIncidence>();
   const moveIncidence = new Map<string, number>();
   const gaps = new Set<Epd>();
   const missing = new Set<Epd>();
+  const missingEvaluations = new Set<Epd>();
+  const unevaluated = new Set<Epd>();
   const replies = new Map<Epd, ReplyProbability[]>();
   const state = { unavailable: false };
 
@@ -129,52 +141,78 @@ function createWalk(graph: RepertoireGraph, threshold: number, explorer: Explore
     return cached;
   };
 
-  const visitOwn = (epd: Epd, incidence: number, line: Line, ply: number): number => {
+  /** Whether the line ends here; tracks the evaluations still to look up and the ones not stored. */
+  const endsHere = (epd: Epd): boolean => {
+    if (!lineEnds) return false;
+    if (!lineEnds.evaluations.has(epd)) {
+      missingEvaluations.add(epd);
+      return false;
+    }
+    const evaluation = lineEnds.evaluations.get(epd);
+    if (!evaluation) unevaluated.add(epd);
+    return evaluation !== undefined && isWinningFor(evaluation, graph.side, lineEnds.winningThreshold);
+  };
+
+  const visitOwn = (epd: Epd, incidence: number, line: Line, ply: number, ended: boolean): number => {
     const own = enabledOwnMoves(graph, epd);
     if (own.length === 0) {
-      if (incidence >= threshold) gaps.add(epd);
+      if (incidence >= threshold && !ended) gaps.add(epd);
       return 0;
     }
     const share = incidence / own.length;
     const covered = own.map((move) => {
       addEdge(epd, move.uci, share);
-      return visit(move.epdAfter, share, [...line, move.uci], ply + 1);
+      return visit(move.epdAfter, share, [...line, move.uci], ply + 1, ended);
     });
     return covered.reduce((sum, value) => sum + value, 0) / own.length;
   };
 
-  const visitOpponent = (epd: Epd, incidence: number, line: Line, ply: number): number => {
+  const visitOpponent = (epd: Epd, incidence: number, line: Line, ply: number, ended: boolean): number => {
     if (!explorer.has(epd)) missing.add(epd);
     const position = explorer.get(epd);
+    const stored = movesAt(graph, epd);
     if (!position) {
-      state.unavailable ||= explorer.has(epd);
+      state.unavailable ||= explorer.has(epd) && !ended;
+      if (ended) visitUnlisted(epd, stored, line, ply, ended);
       return 0;
     }
     const probabilities = repliesAt(epd, position);
     const listed = new Set(probabilities.map((reply) => reply.uci));
     const unlisted = 1 - probabilities.reduce((sum, reply) => sum + reply.probability, 0);
-    const stored = new Set(movesAt(graph, epd).map((move) => move.uci));
+    const storedUcis = new Set(stored.map((move) => move.uci));
     const covered = probabilities.map((reply) => {
       const childIncidence = incidence * reply.probability;
-      const needed = childIncidence >= threshold;
-      if (!needed && !stored.has(reply.uci)) return reply.probability;
+      const needed = childIncidence >= threshold && !ended;
+      if (!needed && !storedUcis.has(reply.uci)) return reply.probability;
       addEdge(epd, reply.uci, childIncidence);
-      const childCoverage = visit(reply.epdAfter, childIncidence, [...line, reply.uci], ply + 1);
+      const childCoverage = visit(reply.epdAfter, childIncidence, [...line, reply.uci], ply + 1, ended);
       return reply.probability * (needed ? childCoverage : 1);
     });
-    movesAt(graph, epd)
-      .filter((move) => !listed.has(move.uci))
-      .forEach((move) => {
-        addEdge(epd, move.uci, 0);
-        visit(move.epdAfter, 0, [...line, move.uci], ply + 1);
-      });
+    visitUnlisted(
+      epd,
+      stored.filter((move) => !listed.has(move.uci)),
+      line,
+      ply,
+      ended,
+    );
     return Math.max(0, unlisted) + covered.reduce((sum, value) => sum + value, 0);
   };
 
-  const visit = (epd: Epd, incidence: number, line: Line, ply: number): number => {
+  /** Stored replies without explorer odds: walked for their moves at incidence 0. */
+  const visitUnlisted = (epd: Epd, moves: readonly RepertoireMove[], line: Line, ply: number, ended: boolean) =>
+    moves.forEach((move) => {
+      addEdge(epd, move.uci, 0);
+      visit(move.epdAfter, 0, [...line, move.uci], ply + 1, ended);
+    });
+
+  const visit = (epd: Epd, incidence: number, line: Line, ply: number, ended: boolean): number => {
     record(epd, incidence, line);
     if (ply >= MAX_PLIES) return 1;
-    return isOwnTurn(graph, epd) ? visitOwn(epd, incidence, line, ply) : visitOpponent(epd, incidence, line, ply);
+    const lineEnded = ended || endsHere(epd);
+    const covered = isOwnTurn(graph, epd)
+      ? visitOwn(epd, incidence, line, ply, lineEnded)
+      : visitOpponent(epd, incidence, line, ply, lineEnded);
+    return lineEnded ? 1 : covered;
   };
 
   return {
@@ -183,6 +221,8 @@ function createWalk(graph: RepertoireGraph, threshold: number, explorer: Explore
     moveIncidence,
     gaps,
     missing,
+    missingEvaluations,
+    unevaluated,
     get unavailable() {
       return state.unavailable;
     },

@@ -1,5 +1,6 @@
 import { Result } from 'better-result';
 import type { Epd } from '@chessbook/domain/chess/epd';
+import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import type { RepertoireNotFound } from '../repertoire/errors';
 import type { Gap } from '@chessbook/domain/repertoire/gap';
 import type { Repertoire } from '@chessbook/domain/repertoire/repertoire';
@@ -101,12 +102,15 @@ async function analysisSubject(deps: CoverageCalculatorDeps, repertoire: Reperto
 /** Analyses with `lookup`, or with cached explorer data only while prefetching what is missing. */
 async function computeAnalysis(
   deps: CoverageCalculatorDeps,
-  { graph, threshold, band }: AnalysisSubject,
+  { graph, threshold, band, winningThreshold }: AnalysisSubject,
   lookup: ExplorerLookup | undefined,
 ): Promise<RepertoireAnalysis> {
   const cacheOnly: ExplorerLookup = (epd) => deps.explorer.lichess(epd, band, { cacheOnly: true });
-  const { analysis, unavailable } = await analyseWithLookups(graph, threshold, (epd) =>
-    (lookup ?? cacheOnly)(epd, band),
+  const { analysis, unavailable } = await analyseWithLookups(
+    graph,
+    { threshold, winningThreshold },
+    (epd) => (lookup ?? cacheOnly)(epd, band),
+    (epd) => deps.evaluator.evaluate(epd, { cacheOnly: true }),
   );
   if (!lookup) deps.explorer.prefetch(unavailable.map((epd) => ({ source: 'lichess', epd, band })));
   return analysis;
@@ -120,19 +124,28 @@ async function cacheAnalysis(
   await deps.cache.save({ repertoireId: repertoire.id, version, analysis, computedAt: deps.clock.now().toISOString() });
 }
 
-/** Re-runs the pure analysis, looking up the explorer positions it reaches, until nothing new is missing. */
+/**
+ * Re-runs the pure analysis, looking up the explorer positions and the stored evaluations it reaches, until nothing
+ * new is missing.
+ */
 async function analyseWithLookups(
   graph: RepertoireGraph,
-  threshold: number,
-  lookup: (epd: Epd) => Promise<ExplorerPosition | undefined>,
+  { threshold, winningThreshold }: { readonly threshold: number; readonly winningThreshold: number },
+  explorerLookup: (epd: Epd) => Promise<ExplorerPosition | undefined>,
+  evaluationLookup: (epd: Epd) => Promise<Evaluation | undefined>,
 ): Promise<{ analysis: RepertoireAnalysis; unavailable: Epd[] }> {
   const snapshot = new Map<Epd, ExplorerPosition | undefined>();
+  const evaluations = new Map<Epd, Evaluation | undefined>();
   for (;;) {
-    const { analysis, missing } = analyseRepertoire(graph, threshold, snapshot);
-    if (missing.length === 0) {
+    const { analysis, missing, missingEvaluations } = analyseRepertoire(graph, threshold, snapshot, {
+      evaluations,
+      winningThreshold,
+    });
+    if (missing.length === 0 && missingEvaluations.length === 0) {
       const unavailable = [...snapshot].filter(([, position]) => position === undefined).map(([epd]) => epd);
       return { analysis, unavailable };
     }
-    for (const epd of missing) snapshot.set(epd, await lookup(epd));
+    for (const epd of missing) snapshot.set(epd, await explorerLookup(epd));
+    for (const epd of missingEvaluations) evaluations.set(epd, await evaluationLookup(epd));
   }
 }
