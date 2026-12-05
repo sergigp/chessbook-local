@@ -5,6 +5,7 @@ import { San } from '../chess/san';
 import { Side } from '../chess/side';
 import { CandidateMove } from './candidate-move';
 import { Evaluation } from './evaluation';
+import { LineEnd } from './line-end';
 import { Results } from './results';
 import { SavedMove } from './saved-move';
 
@@ -30,5 +31,7 @@ export const PositionReport = z.object({
   candidates: z.array(CandidateMove),
   /** explorer data not fetched yet (rate limited / offline); refetch shortly */
   pending: z.boolean(),
+  /** the first position of the line winning for the repertoire side, when there is one */
+  lineEnd: LineEnd.optional(),
 });
 export type PositionReport = z.infer<typeof PositionReport>;

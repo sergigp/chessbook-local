@@ -63,6 +63,8 @@ export interface InProcessApi {
     /** `moves` as SAN or UCI, space or comma separated, move numbers allowed: `'1.e4 e5 2.Nf3'`, `'e2e4,e7e5'` */
     line(repertoireId: string, moves: string): Promise<void>;
     settings(patch: SettingsPatch): Promise<Settings>;
+    /** stores an engine evaluation (White's view) of the position after `moves` (same notation as `line`) */
+    evaluation(moves: string, score: { cp: number } | { mate: number }, bestUci?: string): Promise<void>;
     /** `POST /api/games/sync`: pulls the games of the `gameSources` fakes */
     syncGames(): Promise<void>;
   };
@@ -179,6 +181,10 @@ export async function inProcessApi(options: InProcessApiOptions = {}): Promise<I
         await call('POST', `/api/repertoires/${repertoireId}/moves`, { line: parseMoves(moves) });
       },
       settings: async (patch) => (await call('PATCH', '/api/settings', patch)) as Settings,
+      evaluation: async (moves, score, bestUci) => {
+        const epd = epdAfterLine(parseMoves(moves));
+        await call('POST', '/api/positions/evaluation', { epd, ...score, depth: 245, bestUci });
+      },
       syncGames: async () => {
         await call('POST', '/api/games/sync');
       },

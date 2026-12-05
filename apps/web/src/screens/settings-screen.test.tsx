@@ -100,6 +100,22 @@ describe('SettingsScreen', () => {
     }).toEqual({ shown: '1800', sent: [{ rating: 1800 }], saved: 1800 });
   });
 
+  it('should save the winning threshold', async () => {
+    const api = await inProcessApi({ endpoints: ENDPOINTS });
+    await api.seed.settings({ onboarded: true });
+    const view = renderScreen(<SettingsScreen />, { route: routes.settings() });
+    await screen.findByDisplayValue('1500');
+
+    await view.user.click(await screen.findByRole('radio', { name: '+2.0' }));
+
+    await waitFor(() => expect(api.requestsTo('PATCH', '/api/settings')).toHaveLength(1));
+    expect({
+      checked: checkedIn('Winning threshold'),
+      sent: api.requestsTo('PATCH', '/api/settings').map((request) => request.body),
+      saved: (await api.read.settings()).winningThreshold,
+    }).toEqual({ checked: '+2.0', sent: [{ winningThreshold: 2 }], saved: 2 });
+  });
+
   it('should clear a username when its field is emptied', async () => {
     const api = await inProcessApi({ endpoints: ENDPOINTS });
     await api.seed.settings({ onboarded: true, lichessUsername: 'magnus' });

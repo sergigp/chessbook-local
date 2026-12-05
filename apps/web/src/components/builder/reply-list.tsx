@@ -21,6 +21,7 @@ const STATUS_LABEL: Record<ReplyStatus, string> = {
   prepared: 'Prepared',
   gap: 'Needs a move',
   rare: 'Rare',
+  optional: 'Optional',
 };
 
 /** Opponent replies with their probability and whether my repertoire answers them. */

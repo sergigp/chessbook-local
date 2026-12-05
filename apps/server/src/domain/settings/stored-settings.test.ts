@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '@chessbook/domain/settings/settings';
 import { settingsOrDefaults, StoredSettings } from './stored-settings';
 
 describe('settingsOrDefaults', () => {
@@ -16,6 +17,18 @@ describe('settingsOrDefaults', () => {
       onboarded: true,
     });
 
-    expect(settingsOrDefaults(stored)).toEqual({ ...stored, theme: 'dark' });
+    expect(settingsOrDefaults(stored)).toEqual({ ...stored, theme: 'dark', winningThreshold: 1.5 });
+  });
+
+  it('should fill a missing winning threshold with the default', () => {
+    const stored = StoredSettings.parse({ rating: 1800, theme: 'light', onboarded: true });
+
+    expect(settingsOrDefaults(stored)).toEqual({
+      ...DEFAULT_SETTINGS,
+      rating: 1800,
+      theme: 'light',
+      onboarded: true,
+      winningThreshold: 1.5,
+    });
   });
 });

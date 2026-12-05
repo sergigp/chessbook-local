@@ -40,6 +40,8 @@ import { nextTrail } from '../../lib/move-trail';
 import { answeredReplies } from '../../lib/repertoire-tree';
 import { replaceMove } from '../../lib/replace-move';
 import { replyStatus } from '../../lib/reply-status';
+import { lineEndAdvice, lineEndedNote } from '../../lib/line-end';
+import { LineEndCallout } from './line-end-callout';
 import { ReplaceMoveDialog } from './replace-move-dialog';
 import { CandidateList } from './candidate-list';
 import { CandidateSkeleton } from './candidate-skeleton';
@@ -118,7 +120,9 @@ export function BuilderView(props: BuilderViewProps) {
   const eco = reportQuery.data?.eco;
   const tree = useRepertoireTree(repertoireId);
   const answered = answeredReplies(tree.data ?? [], line);
-  const plans = usePlans(line, side, plansOn);
+  const lineEnd = report?.lineEnd;
+  const advice = lineEnd && report && lineEndAdvice(lineEnd, side, report.epd);
+  const plans = usePlans(line, side, plansOn || advice !== undefined);
   const prefetch = usePrefetchReport(repertoireId);
   const saveLine = useSaveLine(repertoireId);
   const moveAction = useMoveAction(repertoireId, line);
@@ -129,7 +133,9 @@ export function BuilderView(props: BuilderViewProps) {
 
   const { savedMine, enabledSaved, savedUcis, candidates } = builderMoves(report, myTurn);
   const incidence = report?.incidence;
-  const upcoming = !myTurn && report ? chooseAutoReply(report.candidates, answered, incidence, threshold) : undefined;
+  const lineEnded = lineEnd !== undefined;
+  const upcoming =
+    !myTurn && report ? chooseAutoReply(report.candidates, answered, incidence, threshold, lineEnded) : undefined;
   const { autoReplying, armFor } = useAutoReply(line, upcoming, onNavigate);
 
   const go = (next: Uci[], autoReply = false) => {
@@ -238,6 +244,12 @@ export function BuilderView(props: BuilderViewProps) {
   };
   const canStepForward = line.length < currentTrail.length || nextMove !== undefined;
 
+  const lineEndCallout = advice ? (
+    <LineEndCallout advice={advice} plans={plans.data} plansLoading={plans.isLoading} side={side} />
+  ) : (
+    lineEnd && <p className={styles.lineEndedNote}>{lineEndedNote(lineEnd, side, sans)}</p>
+  );
+
   const panel = (
     <SidePanel
       banner={
@@ -314,7 +326,8 @@ export function BuilderView(props: BuilderViewProps) {
               ))}
             </PanelSection>
           )}
-          {isGap && tools && (
+          {lineEndCallout}
+          {isGap && tools && !lineEnd && (
             <div className={styles.gapCallout} data-needed={callout.autofill || undefined}>
               <div>
                 <p className={styles.gapTitle}>{callout.title}</p>
@@ -344,11 +357,12 @@ export function BuilderView(props: BuilderViewProps) {
         </>
       ) : (
         <>
+          {lineEndCallout}
           {autoReplying && <p className={styles.streaming}>Playing the most likely reply…</p>}
           <ReplyList
             key={key}
             replies={report.candidates}
-            statusOf={(reply) => replyStatus(reply, answered, incidence, threshold)}
+            statusOf={(reply) => replyStatus(reply, answered, incidence, threshold, lineEnded)}
             upcoming={autoReplying ? upcoming : undefined}
             currentOpening={openingName}
             onChoose={(uci) => go([...line, uci])}

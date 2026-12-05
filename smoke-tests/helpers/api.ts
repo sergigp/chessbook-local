@@ -23,6 +23,7 @@ export class ChessbookApi {
           ratingSystem: 'lichess',
           timeControl: 'blitz',
           coverageThreshold: 1 / 150,
+          winningThreshold: 1.5,
           practiceMode: 'individual',
           dailyGoal: 10,
           pauseAfterMove: 'never',
@@ -53,6 +54,11 @@ export class ChessbookApi {
 
   async importPgn(repertoireId: string, pgn: string): Promise<void> {
     await this.json(await this.request.post(`/api/repertoires/${repertoireId}/import`, { data: { pgn } }));
+  }
+
+  /** Stores an engine evaluation of `epd` (White's view), as the browser engine would. */
+  async recordEvaluation(epd: string, cp: number, bestUci?: string): Promise<void> {
+    await this.json(await this.request.post('/api/positions/evaluation', { data: { epd, cp, depth: 245, bestUci } }));
   }
 
   private async json<T = unknown>(response: Awaited<ReturnType<APIRequestContext['get']>>): Promise<T> {

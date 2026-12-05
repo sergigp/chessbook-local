@@ -6,6 +6,7 @@ import { AnimationSpeed } from './animation-speed';
 import { PauseAfterMove } from './pause-after-move';
 import { Theme } from './theme';
 import { Username } from './username';
+import { WinningThreshold } from './winning-threshold';
 import { PracticeMode } from '../practice/practice-mode';
 
 export const Settings = z.object({
@@ -13,6 +14,7 @@ export const Settings = z.object({
   ratingSystem: RatingSystem,
   timeControl: TimeControl,
   coverageThreshold: CoverageThreshold,
+  winningThreshold: WinningThreshold,
   practiceMode: PracticeMode,
   dailyGoal: z.number().int().min(1).max(500),
   pauseAfterMove: PauseAfterMove,
@@ -30,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = Settings.parse({
   ratingSystem: 'lichess',
   timeControl: 'blitz',
   coverageThreshold: 1 / 150,
+  winningThreshold: 1.5,
   practiceMode: 'individual',
   dailyGoal: 10,
   pauseAfterMove: 'never',
