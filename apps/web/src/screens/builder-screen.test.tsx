@@ -1,6 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { Epd } from '@chessbook/domain/chess/epd';
 import { epdAfterLine } from '@chessbook/domain/chess/position';
+import type { San } from '@chessbook/domain/chess/san';
+import type { Uci } from '@chessbook/domain/chess/uci';
 import { paths, routes } from '../routes';
 import { boardGestures, playOnBoard } from '../test-support/board';
 import { inProcessApi, parseMoves } from '../test-support/in-process-api';
@@ -238,6 +241,34 @@ describe('BuilderScreen', () => {
         bestMove: true,
         material: true,
         gap: null,
+      });
+    });
+
+    it('should label replies optional and not auto-play after a move that wins', async () => {
+      const api = await inProcessApi({ endpoints: ENDPOINTS, recorded: true });
+      const white = await api.seed.repertoire('white');
+      await api.seed.line(white.id, '1.e4 e5 2.Nf3');
+      await api.seed.evaluation(NXE5_LINE, { cp: 180 }, 'd8e7');
+      api.server.explorer.setLichess(epdAfter(NXE5_LINE), nxe5Replies());
+      const view = renderBuilder(white.id, '1.e4 e5 2.Nf3 f6');
+
+      await screen.findByRole('heading', { name: 'Choose a response to 2…f6' });
+      playOnBoard('f3', 'e5');
+      await screen.findByRole('region', { name: 'Line end' });
+      const replies = await screen.findByRole('list', { name: 'Opponent replies' });
+
+      expect({
+        line: lineOf(view),
+        saves: bodies(api.requestsTo('POST', MOVES)),
+        autoReplying: screen.queryByText('Playing the most likely reply…'),
+        statuses: within(replies)
+          .getAllByRole('button')
+          .map((row) => /(Optional|Needs a move|Rare|Prepared)$/.exec(row.textContent)?.[1]),
+      }).toEqual({
+        line: parseMoves(NXE5_LINE).join(','),
+        saves: [{ line: parseMoves(NXE5_LINE) }],
+        autoReplying: null,
+        statuses: ['Optional', 'Optional'],
       });
     });
   });
@@ -853,6 +884,24 @@ describe('BuilderScreen', () => {
 
 /** White wins the e5 pawn: +1.8 for White once evaluated. */
 const NXE5_LINE = '1.e4 e5 2.Nf3 f6 3.Nxe5';
+
+/** Band games after 3.Nxe5: 3…fxe5 and 3…Qe7. */
+function nxe5Replies() {
+  return {
+    results: { white: 900, draws: 100, black: 500 },
+    moves: [
+      { uci: 'f6e5' as Uci, san: 'fxe5' as San, results: { white: 600, draws: 50, black: 350 } },
+      { uci: 'd8e7' as Uci, san: 'Qe7' as San, results: { white: 300, draws: 50, black: 150 } },
+    ],
+    topGames: [],
+  };
+}
+
+function epdAfter(moves: string): Epd {
+  const epd = epdAfterLine(parseMoves(moves));
+  if (!epd) throw new Error(`illegal line ${moves}`);
+  return epd;
+}
 
 /** Pawn on b7 able to capture on a8 and promote. */
 const PROMOTION_LINE = '1.e4 d5 2.exd5 c6 3.dxc6 Nf6 4.cxb7 Nbd7';

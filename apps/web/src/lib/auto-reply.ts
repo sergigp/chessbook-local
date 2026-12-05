@@ -16,6 +16,7 @@ export function chooseAutoReply(
   threshold: number | undefined,
   lineEnded?: boolean,
 ): Uci | undefined {
+  if (lineEnded) return undefined;
   const needed = candidates.find((candidate) => replyStatus(candidate, answered, incidence, threshold) === 'gap');
   return (needed ?? candidates[0])?.uci;
 }

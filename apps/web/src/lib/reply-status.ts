@@ -21,6 +21,7 @@ export function replyStatus(
   lineEnded?: boolean,
 ): ReplyStatus {
   if (answered.has(candidate.uci)) return 'prepared';
+  if (lineEnded) return 'optional';
   if (incidence === undefined || threshold === undefined) return 'gap';
   return incidence * candidate.moveProbability >= threshold ? 'gap' : 'rare';
 }

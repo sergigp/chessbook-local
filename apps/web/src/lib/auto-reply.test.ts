@@ -12,6 +12,11 @@ describe('chooseAutoReply', () => {
       chooseAutoReply([], new Set(), 1, 1 / 150),
     ]).toEqual(['e7e5', 'c7c5', 'e7e5', undefined]);
   });
+
+  it('should not choose a reply once the line has ended', () => {
+    const candidates = [reply('e7e5', 0.46), reply('c7c5', 0.17)];
+    expect(chooseAutoReply(candidates, new Set(), 1, 1 / 150, true)).toBeUndefined();
+  });
 });
 
 function reply(uci: string, moveProbability: number) {

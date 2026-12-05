@@ -133,7 +133,9 @@ export function BuilderView(props: BuilderViewProps) {
 
   const { savedMine, enabledSaved, savedUcis, candidates } = builderMoves(report, myTurn);
   const incidence = report?.incidence;
-  const upcoming = !myTurn && report ? chooseAutoReply(report.candidates, answered, incidence, threshold) : undefined;
+  const lineEnded = lineEnd !== undefined;
+  const upcoming =
+    !myTurn && report ? chooseAutoReply(report.candidates, answered, incidence, threshold, lineEnded) : undefined;
   const { autoReplying, armFor } = useAutoReply(line, upcoming, onNavigate);
 
   const go = (next: Uci[], autoReply = false) => {
@@ -358,7 +360,7 @@ export function BuilderView(props: BuilderViewProps) {
           <ReplyList
             key={key}
             replies={report.candidates}
-            statusOf={(reply) => replyStatus(reply, answered, incidence, threshold)}
+            statusOf={(reply) => replyStatus(reply, answered, incidence, threshold, lineEnded)}
             upcoming={autoReplying ? upcoming : undefined}
             currentOpening={openingName}
             onChoose={(uci) => go([...line, uci])}
