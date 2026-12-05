@@ -1303,7 +1303,10 @@ describe('repertoire routes', () => {
     await createSqliteRepertoireRepository(db).insert(white);
     await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, ONBOARDING_LINE));
     const evaluator = fakeEvaluator();
-    const coverage = coverageCalculator(db, { explorer: fakeExplorerClient({ lichess: recordedLichess() }), evaluator });
+    const coverage = coverageCalculator(db, {
+      explorer: fakeExplorerClient({ lichess: recordedLichess() }),
+      evaluator,
+    });
     const app = repertoiresRouterWith(db, { coverage });
 
     const response = await app.request('/white-1/gaps?limit=1');
@@ -1313,6 +1316,27 @@ describe('repertoire routes', () => {
       body: [{ epd: epdOf('e2e4,c7c5'), line: ['e2e4', 'c7c5'], sanLine: ['e4', 'c5'], incidence: C5_INCIDENCE }],
     });
     expect(evaluator.prefetched).toContain(epdOf('e2e4,c7c5'));
+  });
+
+  it("should recompute the memoised gaps once a gap's evaluation arrives", async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, ONBOARDING_LINE));
+    const evaluator = fakeEvaluator();
+    const coverage = coverageCalculator(db, {
+      explorer: fakeExplorerClient({ lichess: recordedLichess() }),
+      evaluator,
+    });
+    const app = repertoiresRouterWith(db, { coverage });
+
+    const before = await app.request('/white-1/gaps?limit=1');
+    await evaluator.save(epdOf('e2e4,c7c5'), cp(200));
+    const after = await app.request('/white-1/gaps?limit=1');
+
+    expect({ before: await before.json(), after: await after.json() }).toEqual({
+      before: [{ epd: epdOf('e2e4,c7c5'), line: ['e2e4', 'c7c5'], sanLine: ['e4', 'c5'], incidence: C5_INCIDENCE }],
+      after: [{ epd: epdOf('e2e4,e7e6'), line: ['e2e4', 'e7e6'], sanLine: ['e4', 'e6'], incidence: E6_INCIDENCE }],
+    });
   });
 
   it('should build the tree expanding transpositions once', async () => {

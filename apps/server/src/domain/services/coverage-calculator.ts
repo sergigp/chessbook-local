@@ -58,7 +58,8 @@ export interface CoverageCalculator {
   /**
    * Incidence, gaps and coverage (PLAN §5.2). Memoised per analysis version; by default explorer lookups are
    * cache-only and missing positions are prefetched in the background (`updating`). A custom `lookup` (autofill)
-   * may hit the network.
+   * may hit the network. Stored evaluations (cache-only) end lines at winning positions; positions walked without one
+   * are evaluated in the background, and the memoised analysis is recomputed once one of them has an evaluation.
    */
   analyse(repertoire: Repertoire, lookup?: ExplorerLookup): Promise<AnalysedRepertoire>;
   /** Biggest gaps first, with SAN line and opening name. */
@@ -69,7 +70,13 @@ export function createCoverageCalculator(deps: CoverageCalculatorDeps): Coverage
   const analyse: CoverageCalculator['analyse'] = async (repertoire, lookup) => {
     const subject = await analysisSubject(deps, repertoire);
     const cached = await deps.cache.find(repertoire.id);
-    if (cached?.version === subject.version) return { ...subject, analysis: cached.analysis, updating: false };
+    if (cached?.version === subject.version) {
+      const unevaluated = cached.analysis.unevaluated ?? [];
+      if (await noneEvaluated(deps.evaluator, unevaluated)) {
+        deps.evaluator.prefetch(unevaluated);
+        return { ...subject, analysis: cached.analysis, updating: false };
+      }
+    }
     const analysis = await computeAnalysis(deps, subject, lookup);
     deps.evaluator.prefetch(analysis.unevaluated ?? []);
     if (analysis.complete) await cacheAnalysis(deps, subject, analysis);
@@ -149,4 +156,10 @@ async function analyseWithLookups(
     for (const epd of missing) snapshot.set(epd, await explorerLookup(epd));
     for (const epd of missingEvaluations) evaluations.set(epd, await evaluationLookup(epd));
   }
+}
+
+/** None of the positions a cached analysis walked without an evaluation has one stored yet. */
+async function noneEvaluated(evaluator: Evaluator, unevaluated: readonly Epd[]): Promise<boolean> {
+  const evaluations = await Promise.all(unevaluated.map((epd) => evaluator.evaluate(epd, { cacheOnly: true })));
+  return evaluations.every((evaluation) => evaluation === undefined);
 }

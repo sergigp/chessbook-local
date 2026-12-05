@@ -31,7 +31,7 @@
 - [x] `should list a gap whose position is winning for the opponent` (repertoires.test.ts).
 - [x] `should queue the evaluation of a gap without one` (repertoires.test.ts): `evaluator.prefetch(unevaluated)`.
 - [x] `should ask for the evaluations of walked positions not in the snapshot` (repertoire-analysis.test.ts).
-- [ ] `should recompute the memoised gaps once a gap's evaluation arrives` (repertoires.test.ts): version includes the
+- [x] `should recompute the memoised gaps once a gap's evaluation arrives` (repertoires.test.ts): version includes the
   winning threshold; cache hit re-checks `unevaluated`.
 - [ ] `should stop autofilling a line at a winning position` (repertoires.test.ts): `endsLine` in `fillGap` and
   `fillReply`.
