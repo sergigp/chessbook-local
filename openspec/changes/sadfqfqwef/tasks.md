@@ -27,8 +27,8 @@
 - [x] `should count a mate for the side as winning and a mate against it as not` (line-end.test.ts).
 - [x] `should count a winning position as covered and record no gap after it` (repertoire-analysis.test.ts).
 - [x] `should walk only stored replies after a winning position` (repertoire-analysis.test.ts).
-- [ ] `should list a winning gap below the winning threshold setting` (repertoires.test.ts): the setting is read.
-- [ ] `should list a gap whose position is winning for the opponent` (repertoires.test.ts).
+- [x] `should list a winning gap below the winning threshold setting` (repertoires.test.ts): the setting is read.
+- [x] `should list a gap whose position is winning for the opponent` (repertoires.test.ts).
 - [ ] `should queue the evaluation of a gap without one` (repertoires.test.ts): `evaluator.prefetch(unevaluated)`.
 - [x] `should ask for the evaluations of walked positions not in the snapshot` (repertoire-analysis.test.ts).
 - [ ] `should recompute the memoised gaps once a gap's evaluation arrives` (repertoires.test.ts): version includes the

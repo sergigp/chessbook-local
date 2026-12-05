@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PracticeSessionId } from '@chessbook/domain/practice/practice-session-id';
 import { RepertoireMoveId } from '@chessbook/domain/repertoire/repertoire-move-id';
 import { CoverageThreshold } from '@chessbook/domain/settings/coverage-threshold';
+import { DEFAULT_SETTINGS } from '@chessbook/domain/settings/settings';
 import { RepertoireName } from '@chessbook/domain/repertoire/repertoire-name';
 import { NoteText } from '@chessbook/domain/repertoire/note-text';
 import type { Epd } from '@chessbook/domain/chess/epd';
@@ -1258,6 +1259,43 @@ describe('repertoire routes', () => {
       body: [{ epd: epdOf('e2e4,e7e6'), line: ['e2e4', 'e7e6'], sanLine: ['e4', 'e6'], incidence: E6_INCIDENCE }],
     });
     expect(await all.json()).not.toContainEqual(expect.objectContaining({ epd: epdOf('e2e4,c7c5') }));
+  });
+
+  it('should list a winning gap below the winning threshold setting', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, ONBOARDING_LINE));
+    await createSqliteSettingsRepository(db).save({ ...DEFAULT_SETTINGS, winningThreshold: 2.5 });
+    const coverage = coverageCalculator(db, {
+      explorer: fakeExplorerClient({ lichess: recordedLichess() }),
+      evaluator: fakeEvaluator({ [epdOf('e2e4,c7c5')]: cp(200) }),
+    });
+    const app = repertoiresRouterWith(db, { coverage });
+
+    const response = await app.request('/white-1/gaps?limit=1');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: [{ epd: epdOf('e2e4,c7c5'), line: ['e2e4', 'c7c5'], sanLine: ['e4', 'c5'], incidence: C5_INCIDENCE }],
+    });
+  });
+
+  it('should list a gap whose position is winning for the opponent', async () => {
+    const db = await testDatabase();
+    await createSqliteRepertoireRepository(db).insert(white);
+    await createSqliteRepertoireMoveRepository(db).insert(lineMoves(white, ONBOARDING_LINE));
+    const coverage = coverageCalculator(db, {
+      explorer: fakeExplorerClient({ lichess: recordedLichess() }),
+      evaluator: fakeEvaluator({ [epdOf('e2e4,c7c5')]: cp(-200) }),
+    });
+    const app = repertoiresRouterWith(db, { coverage });
+
+    const response = await app.request('/white-1/gaps?limit=1');
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 200,
+      body: [{ epd: epdOf('e2e4,c7c5'), line: ['e2e4', 'c7c5'], sanLine: ['e4', 'c5'], incidence: C5_INCIDENCE }],
+    });
   });
 
   it('should build the tree expanding transpositions once', async () => {
