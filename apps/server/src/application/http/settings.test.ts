@@ -86,6 +86,32 @@ describe('settings routes', () => {
     });
   });
 
+  it('should update the winning threshold', async () => {
+    const db = await testDatabase();
+    const repository = createSqliteSettingsRepository(db);
+    const app = settingsRouter(createSettingsManager({ settings: repository, transactor: createSqliteTransactor(db) }));
+
+    const response = await app.request('/', jsonPatch({ winningThreshold: 2.5 }));
+
+    const expected = { ...DEFAULT_SETTINGS, winningThreshold: 2.5 };
+    expect({ status: response.status, body: await response.json() }).toEqual({ status: 200, body: expected });
+    expect(await repository.get()).toEqual(expected);
+  });
+
+  it('should fail to update with a winning threshold outside the choices', async () => {
+    const db = await openDatabaseUnmigrated();
+    const app = settingsRouter(
+      createSettingsManager({ settings: createSqliteSettingsRepository(db), transactor: createSqliteTransactor(db) }),
+    );
+
+    const response = await app.request('/', jsonPatch({ winningThreshold: 1.2 }));
+
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: 'Invalid request: Invalid option: expected one of 1|1.5|2|2.5|3' },
+    });
+  });
+
   it('should fail to update with an invalid rating', async () => {
     const db = await testDatabase();
     const app = settingsRouter(

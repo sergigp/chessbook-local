@@ -17,10 +17,10 @@
 
 ## Behaviour
 
-- [ ] `should update the winning threshold` (settings.test.ts): PATCH stores and returns 2.5.
-- [ ] `should accept only the winning threshold choices` (winning-threshold.test.ts): the schema's choices.
-- [ ] `should fill a missing winning threshold with the default` (stored-settings.test.ts).
-- [ ] `should fail to update with a winning threshold outside the choices` (settings.test.ts): 400.
+- [x] `should update the winning threshold` (settings.test.ts): PATCH stores and returns 2.5.
+- [x] `should accept only the winning threshold choices` (winning-threshold.test.ts): the schema's choices.
+- [x] `should fill a missing winning threshold with the default` (stored-settings.test.ts).
+- [x] `should fail to update with a winning threshold outside the choices` (settings.test.ts): 400.
 - [ ] `should not list a gap whose position is winning` (repertoires.test.ts): coverage calculator looks evaluations
   up cache-only and the walk ends lines at winning positions.
 - [ ] `should count an advantage at the threshold as winning for either side` (line-end.test.ts).
