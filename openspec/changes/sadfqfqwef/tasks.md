@@ -37,7 +37,7 @@
   `fillReply`.
 - [x] `should report the line end with an assessment at a winning position` (positions.test.ts): `findLineEnd` and
   `assessPosition` material.
-- [ ] `should find the first winning position along a line` (line-end.test.ts).
+- [x] `should find the first winning position along a line` (line-end.test.ts).
 - [ ] `should say material is level and find nothing at the start position` (position-assessment.test.ts).
 - [ ] `should count the material balance from my side` (position-assessment.test.ts).
 - [ ] `should find passed pawns` (position-assessment.test.ts).

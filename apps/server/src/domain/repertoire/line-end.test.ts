@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
-import { isWinningFor } from './line-end';
+import { firstWinningIndex, isWinningFor } from './line-end';
 
 describe('isWinningFor', () => {
   it('should count an advantage at the threshold as winning for either side', () => {
@@ -21,6 +21,16 @@ describe('isWinningFor', () => {
       isWinningFor(mate(-3), 'white', 1),
       isWinningFor(mate(3), 'black', 1),
     ]).toEqual([true, true, false, false]);
+  });
+});
+
+describe('firstWinningIndex', () => {
+  it('should find the first winning position along a line', () => {
+    expect([
+      firstWinningIndex([undefined, cp(20), cp(200), cp(300)], 'white', 1.5),
+      firstWinningIndex([undefined, cp(20), cp(120)], 'white', 1.5),
+      firstWinningIndex([], 'white', 1.5),
+    ]).toEqual([2, undefined, undefined]);
   });
 });
 
