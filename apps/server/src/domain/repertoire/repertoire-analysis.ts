@@ -36,6 +36,10 @@ export const RepertoireAnalysis = z.object({
   gaps: z.array(GapCandidate),
   /** walked positions outside ended lines without a stored evaluation; absent when none or without line-end inputs */
   unevaluated: z.array(Epd).optional(),
+  /** walked positions outside ended lines, plus each line end, that had a stored evaluation; absent when none */
+  evaluated: z.array(Epd).optional(),
+  /** the positions where a line ended (subset of `evaluated`); absent when none */
+  lineEnds: z.array(Epd).optional(),
 });
 export type RepertoireAnalysis = z.infer<typeof RepertoireAnalysis>;
 
@@ -99,6 +103,8 @@ export function analyseRepertoire(
       .map((epd) => toGapCandidate(epd, walk.positions.get(epd)))
       .toSorted((a, b) => b.incidence - a.incidence || a.line.length - b.line.length),
     ...(walk.unevaluated.size > 0 ? { unevaluated: [...walk.unevaluated] } : {}),
+    ...(walk.evaluated.size > 0 ? { evaluated: [...walk.evaluated] } : {}),
+    ...(walk.endedAt.size > 0 ? { lineEnds: [...walk.endedAt] } : {}),
   };
   return { analysis, missing: [...walk.missing], missingEvaluations: [...walk.missingEvaluations] };
 }
@@ -119,6 +125,8 @@ function createWalk(
   const missing = new Set<Epd>();
   const missingEvaluations = new Set<Epd>();
   const unevaluated = new Set<Epd>();
+  const evaluated = new Set<Epd>();
+  const endedAt = new Set<Epd>();
   const replies = new Map<Epd, ReplyProbability[]>();
   const state = { unavailable: false };
 
@@ -141,7 +149,7 @@ function createWalk(
     return cached;
   };
 
-  /** Whether the line ends here; tracks the evaluations still to look up and the ones not stored. */
+  /** Whether the line ends here; tracks the evaluations to look up, the ones not stored, the stored ones and ends. */
   const endsHere = (epd: Epd): boolean => {
     if (!lineEnds) return false;
     if (!lineEnds.evaluations.has(epd)) {
@@ -149,8 +157,14 @@ function createWalk(
       return false;
     }
     const evaluation = lineEnds.evaluations.get(epd);
-    if (!evaluation) unevaluated.add(epd);
-    return evaluation !== undefined && isWinningFor(evaluation, graph.side, lineEnds.winningThreshold);
+    if (!evaluation) {
+      unevaluated.add(epd);
+      return false;
+    }
+    evaluated.add(epd);
+    const winning = isWinningFor(evaluation, graph.side, lineEnds.winningThreshold);
+    if (winning) endedAt.add(epd);
+    return winning;
   };
 
   const visitOwn = (epd: Epd, incidence: number, line: Line, ply: number, ended: boolean): number => {
@@ -223,6 +237,8 @@ function createWalk(
     missing,
     missingEvaluations,
     unevaluated,
+    evaluated,
+    endedAt,
     get unavailable() {
       return state.unavailable;
     },

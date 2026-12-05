@@ -21,6 +21,8 @@ import type { SettingsRepository } from '../../infrastructure/repositories/sqlit
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
 import type { Evaluator } from './evaluator';
+import type { Side } from '@chessbook/domain/chess/side';
+import { isWinningFor } from '../repertoire/line-end';
 import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 /** Band explorer lookup used by an analysis; undefined when the data is unavailable. */
@@ -71,9 +73,8 @@ export function createCoverageCalculator(deps: CoverageCalculatorDeps): Coverage
     const subject = await analysisSubject(deps, repertoire);
     const cached = await deps.cache.find(repertoire.id);
     if (cached?.version === subject.version) {
-      const unevaluated = cached.analysis.unevaluated ?? [];
-      if (await noneEvaluated(deps.evaluator, unevaluated)) {
-        deps.evaluator.prefetch(unevaluated);
+      if (await evaluationsUnchanged(deps.evaluator, cached.analysis, subject.graph.side, subject.winningThreshold)) {
+        deps.evaluator.prefetch(cached.analysis.unevaluated ?? []);
         return { ...subject, analysis: cached.analysis, updating: false };
       }
     }
@@ -158,8 +159,24 @@ async function analyseWithLookups(
   }
 }
 
-/** None of the positions a cached analysis walked without an evaluation has one stored yet. */
-async function noneEvaluated(evaluator: Evaluator, unevaluated: readonly Epd[]): Promise<boolean> {
-  const evaluations = await Promise.all(unevaluated.map((epd) => evaluator.evaluate(epd, { cacheOnly: true })));
-  return evaluations.every((evaluation) => evaluation === undefined);
+/**
+ * The stored evaluations still match a cached analysis: none of the positions it walked without one has one yet, and
+ * each position it walked with one still ends its line exactly when it did.
+ */
+async function evaluationsUnchanged(
+  evaluator: Evaluator,
+  analysis: RepertoireAnalysis,
+  side: Side,
+  winningThreshold: number,
+): Promise<boolean> {
+  const lookup = (epds: readonly Epd[]) => Promise.all(epds.map((epd) => evaluator.evaluate(epd, { cacheOnly: true })));
+  const evaluated = analysis.evaluated ?? [];
+  const lineEnds = new Set(analysis.lineEnds ?? []);
+  const [unevaluated, current] = await Promise.all([lookup(analysis.unevaluated ?? []), lookup(evaluated)]);
+  const endsLine = (evaluation: Evaluation | undefined) =>
+    evaluation !== undefined && isWinningFor(evaluation, side, winningThreshold);
+  return (
+    unevaluated.every((evaluation) => evaluation === undefined) &&
+    evaluated.every((epd, index) => endsLine(current[index]) === lineEnds.has(epd))
+  );
 }

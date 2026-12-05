@@ -33,11 +33,11 @@
 - [x] `should ask for the evaluations of walked positions not in the snapshot` (repertoire-analysis.test.ts).
 - [x] `should recompute the memoised gaps once a gap's evaluation arrives` (repertoires.test.ts): version includes the
   winning threshold; cache hit re-checks `unevaluated`.
-- [ ] `should recompute the memoised gaps once a gap's evaluation is replaced by a winning one` (repertoires.test.ts):
+- [x] `should recompute the memoised gaps once a gap's evaluation is replaced by a winning one` (repertoires.test.ts):
   `RepertoireAnalysis` gains optional `evaluated` and `lineEnds`; `evaluationsUnchanged` replaces `noneEvaluated` in
   the coverage calculator's cache hit.
-- [ ] `should list the evaluated positions and the line ends` (repertoire-analysis.test.ts).
-- [ ] `should list a line end as a gap again once its evaluation drops below the winning threshold`
+- [x] `should list the evaluated positions and the line ends` (repertoire-analysis.test.ts).
+- [x] `should list a line end as a gap again once its evaluation drops below the winning threshold`
   (repertoires.test.ts).
 - [x] `should stop autofilling a line at a winning position` (repertoires.test.ts): `endsLine` in `fillGap` and
   `fillReply`.

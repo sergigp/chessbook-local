@@ -122,6 +122,8 @@ describe('analyseRepertoire', () => {
       },
       gaps: [],
       unevaluated: [START_EPD, epdOf('e2e4'), epdOf('e2e4,e7e5'), epdOf('e2e4,e7e5,g1f3')],
+      evaluated: [epdOf('e2e4,c7c5')],
+      lineEnds: [epdOf('e2e4,c7c5')],
     });
   });
 
@@ -155,6 +157,43 @@ describe('analyseRepertoire', () => {
       },
       gaps: [],
       unevaluated: [START_EPD],
+      evaluated: [epdOf('e2e4')],
+      lineEnds: [epdOf('e2e4')],
+    });
+  });
+
+  it('should list the evaluated positions and the line ends', () => {
+    const graph = buildRepertoireGraph('white', movesOf('white', ['e2e4,e7e5,g1f3', 'e2e4,c7c5,g1f3']));
+    const snapshot = new Map<Epd, ExplorerPosition | undefined>([
+      [
+        epdOf('e2e4'),
+        explorerPosition([
+          ['e7e5', 500],
+          ['c7c5', 300],
+          ['e7e6', 200],
+        ]),
+      ],
+      [epdOf('e2e4,e7e5,g1f3'), explorerPosition([], 1000)],
+      [epdOf('e2e4,c7c5,g1f3'), explorerPosition([], 1000)],
+    ]);
+    const evaluations = new Map<Epd, Evaluation | undefined>([
+      [START_EPD, undefined],
+      [epdOf('e2e4'), undefined],
+      [epdOf('e2e4,e7e5'), undefined],
+      [epdOf('e2e4,e7e5,g1f3'), undefined],
+      [epdOf('e2e4,c7c5'), cp(200)],
+      [epdOf('e2e4,e7e6'), cp(30)],
+    ]);
+
+    const { analysis, missingEvaluations } = analyseRepertoire(graph, 0.2, snapshot, {
+      evaluations,
+      winningThreshold: 1.5,
+    });
+
+    expect({ missingEvaluations, evaluated: analysis.evaluated, lineEnds: analysis.lineEnds }).toEqual({
+      missingEvaluations: [],
+      evaluated: [epdOf('e2e4,c7c5'), epdOf('e2e4,e7e6')],
+      lineEnds: [epdOf('e2e4,c7c5')],
     });
   });
 
