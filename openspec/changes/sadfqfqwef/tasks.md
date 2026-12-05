@@ -75,9 +75,9 @@
 ## Verification
 
 - [x] Run `pnpm build`, `scripts/run-tests.sh --lint` and `scripts/run-tests.sh --coverage --e2e`; all green.
-- [ ] After the memoisation tasks above, run `pnpm build`, `scripts/run-tests.sh --lint` and
+- [x] After the memoisation tasks above, run `pnpm build`, `scripts/run-tests.sh --lint` and
   `scripts/run-tests.sh --coverage --e2e` again; all green.
-- [ ] Real app, isolated (CLAUDE.md "Running the real app isolated"): import `1.e4 e5 2.Nf3` into "White openings"
+- [x] Real app, isolated (CLAUDE.md "Running the real app isolated"): import `1.e4 e5 2.Nf3` into "White openings"
   via the API, `curl GET /api/repertoires/:id/gaps?limit=5` (wait while the overview says `updating`), then
   `POST /api/positions/evaluation` the first gap's EPD at `cp: 200` (white) / `-200` (black) depth 245, and
   `curl` the gaps again: the first gap of the first answer is gone from the second.
