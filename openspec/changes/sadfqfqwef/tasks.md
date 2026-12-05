@@ -51,9 +51,9 @@
 - [x] `should label each winning threshold and parse it back` (lib/winning-threshold.test.ts).
 - [x] `should explain a winning position and end the line there` (builder-screen.test.tsx): `LineEndCallout` in the
   builder, gap callout hidden, plans fetched at the line end.
-- [ ] `should describe the line end from my side` (lib/line-end.test.ts).
-- [ ] `should format a mate for me` (lib/line-end.test.ts).
-- [ ] `should give no advice without an assessment` (lib/line-end.test.ts).
+- [x] `should describe the line end from my side` (lib/line-end.test.ts).
+- [x] `should format a mate for me` (lib/line-end.test.ts).
+- [x] `should give no advice without an assessment` (lib/line-end.test.ts).
 - [ ] `should label replies optional and not auto-play after a move that wins` (builder-screen.test.tsx).
 - [ ] `should mark an unanswered reply optional once the line has ended` (lib/reply-status.test.ts).
 - [ ] `should not choose a reply once the line has ended` (lib/auto-reply.test.ts).
