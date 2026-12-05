@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { START_EPD, type Epd } from '@chessbook/domain/chess/epd';
+import { Epd, START_EPD } from '@chessbook/domain/chess/epd';
 import type { Line } from '@chessbook/domain/chess/line';
 import { playUci } from '@chessbook/domain/chess/position';
 import type { Uci } from '@chessbook/domain/chess/uci';
+import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
 import { totalGames } from '@chessbook/domain/explorer/results';
 import type { ExplorerPosition } from '../explorer/explorer-position';
 import { GapCandidate } from './gap-candidate';
@@ -11,6 +12,14 @@ import { enabledOwnMoves, isOwnTurn, movesAt, type RepertoireGraph } from './rep
 
 /** Explorer answers known so far: a missing key is not looked up yet, `undefined` means unavailable. */
 export type ExplorerSnapshot = ReadonlyMap<Epd, ExplorerPosition | undefined>;
+
+/** Stored evaluations known so far: a missing key is not looked up yet, `undefined` means none stored. */
+export type EvaluationSnapshot = ReadonlyMap<Epd, Evaluation | undefined>;
+
+export interface LineEndInputs {
+  readonly evaluations: EvaluationSnapshot;
+  readonly winningThreshold: number;
+}
 
 /** Incidence, gaps and coverage of a repertoire against band explorer data (PLAN §5.2). JSON-serialisable. */
 export const RepertoireAnalysis = z.object({
@@ -23,6 +32,8 @@ export const RepertoireAnalysis = z.object({
   moveIncidence: z.record(z.string(), z.number()),
   /** biggest first */
   gaps: z.array(GapCandidate),
+  /** walked positions outside ended lines without a stored evaluation; absent when none or without line-end inputs */
+  unevaluated: z.array(Epd).optional(),
 });
 export type RepertoireAnalysis = z.infer<typeof RepertoireAnalysis>;
 
@@ -30,6 +41,8 @@ export interface AnalysisResult {
   readonly analysis: RepertoireAnalysis;
   /** opponent-turn positions reached whose explorer data was not in the snapshot */
   readonly missing: readonly Epd[];
+  /** walked positions (outside ended lines) whose evaluation is not in the snapshot */
+  readonly missingEvaluations: readonly Epd[];
 }
 
 export interface ReplyProbability {
@@ -66,6 +79,7 @@ export function analyseRepertoire(
   graph: RepertoireGraph,
   threshold: number,
   explorer: ExplorerSnapshot,
+  lineEnds?: LineEndInputs,
 ): AnalysisResult {
   const walk = createWalk(graph, threshold, explorer);
   const coverage = walk.visit(START_EPD, 1, [], 0);
@@ -81,7 +95,7 @@ export function analyseRepertoire(
       .map((epd) => toGapCandidate(epd, walk.positions.get(epd)))
       .toSorted((a, b) => b.incidence - a.incidence || a.line.length - b.line.length),
   };
-  return { analysis, missing: [...walk.missing] };
+  return { analysis, missing: [...walk.missing], missingEvaluations: [] };
 }
 
 interface PathIncidence extends PositionIncidence {

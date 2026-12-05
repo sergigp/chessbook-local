@@ -1,7 +1,15 @@
 import type { RepertoireMove } from '@chessbook/domain/repertoire/repertoire-move';
 
-/** Identifies the inputs of a repertoire analysis: stored moves (with their disabled flag), threshold and band. */
-export function analysisVersion(moves: readonly RepertoireMove[], threshold: number, bandKey: string): string {
+/**
+ * Identifies the inputs of a repertoire analysis: stored moves (with their disabled flag), threshold, band and winning
+ * threshold.
+ */
+export function analysisVersion(
+  moves: readonly RepertoireMove[],
+  threshold: number,
+  bandKey: string,
+  winningThreshold: number,
+): string {
   const content = [
     `${threshold}`,
     bandKey,

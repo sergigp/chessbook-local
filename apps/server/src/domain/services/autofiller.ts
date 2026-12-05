@@ -60,6 +60,7 @@ interface Fill {
   readonly repertoire: Repertoire;
   readonly threshold: number;
   readonly band: RatingBand;
+  readonly winningThreshold: number;
   readonly weights: AutofillWeights;
   readonly budget: LookupBudget;
 }
@@ -181,7 +182,8 @@ async function fillNextGap(
 }
 
 function startFill(analysed: AnalysedRepertoire, weights: AutofillWeights, budget: LookupBudget): Fill {
-  return { repertoire: analysed.repertoire, threshold: analysed.threshold, band: analysed.band, weights, budget };
+  const { repertoire, threshold, band, winningThreshold } = analysed;
+  return { repertoire, threshold, band, winningThreshold, weights, budget };
 }
 
 function progressOf({ moves }: AnalysedRepertoire): FillProgress {

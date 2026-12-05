@@ -19,6 +19,7 @@ import { describeGap } from '../repertoire/gap-description';
 import type { SettingsRepository } from '../../infrastructure/repositories/sqlite-settings-repository';
 import type { OpeningBook } from '../../infrastructure/repositories/tsv-opening-book';
 import type { Clock } from '../../infrastructure/shared/clock';
+import type { Evaluator } from './evaluator';
 import { findRepertoire } from '../repertoire/repertoire-lookup';
 
 /** Band explorer lookup used by an analysis; undefined when the data is unavailable. */
@@ -31,6 +32,7 @@ export interface AnalysedRepertoire {
   readonly graph: RepertoireGraph;
   readonly threshold: number;
   readonly band: RatingBand;
+  readonly winningThreshold: number;
   readonly analysis: RepertoireAnalysis;
   /** explorer data still missing or being fetched in the background */
   readonly updating: boolean;
@@ -45,6 +47,7 @@ export interface CoverageCalculatorDeps {
   readonly cache: CoverageCacheRepository;
   readonly explorer: ExplorerClient;
   readonly openings: OpeningBook;
+  readonly evaluator: Evaluator;
   readonly clock: Clock;
 }
 
@@ -90,7 +93,9 @@ async function analysisSubject(deps: CoverageCalculatorDeps, repertoire: Reperto
   const band = ratingBandFor(settings);
   const moves = await deps.moves.listByRepertoire(repertoire.id);
   const graph = buildRepertoireGraph(repertoire.side, moves);
-  return { repertoire, moves, graph, threshold, band, version: analysisVersion(moves, threshold, band.key) };
+  const { winningThreshold } = settings;
+  const version = analysisVersion(moves, threshold, band.key, winningThreshold);
+  return { repertoire, moves, graph, threshold, band, winningThreshold, version };
 }
 
 /** Analyses with `lookup`, or with cached explorer data only while prefetching what is missing. */

@@ -443,8 +443,56 @@
   color: var(--danger);
 }
 
-.status[data-status='rare'] {
+.status[data-status='rare'],
+.status[data-status='optional'] {
   color: var(--text-faint);
+}
+
+/* line end */
+
+.lineEnd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-bottom: 18px;
+  padding: var(--space-12) var(--space-14);
+  border-radius: var(--radius-lg);
+  border-left: 3px solid var(--success);
+  background: linear-gradient(90deg, var(--success-soft), transparent 70%), var(--panel-raised);
+}
+
+.lineEndTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.lineEndText {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.lineEndSection {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.lineEndList {
+  margin: 0;
+  padding-left: var(--space-16);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.lineEndedNote {
+  margin-bottom: 18px;
+  padding: var(--space-12) var(--space-14);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+  border-left: 3px solid var(--border-strong);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 /* skeleton */

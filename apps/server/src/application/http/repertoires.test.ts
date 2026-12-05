@@ -1218,6 +1218,7 @@ describe('repertoire routes', () => {
       cache: createSqliteCoverageCacheRepository(db),
       explorer: fakeExplorerClient({ lichess: recordedLichess() }),
       openings: fakeOpeningBook({ [epdOf('e2e4,c7c5')]: { eco: 'B20', name: 'Sicilian Defense' } }),
+      evaluator: fakeEvaluator(),
       clock: fixedClock(NOW),
     });
     const app = repertoiresRouterWith(db, { coverage });
@@ -1737,6 +1738,7 @@ function coverageCalculator(db: Database, deps: Partial<CoverageCalculatorDeps> 
     cache: createSqliteCoverageCacheRepository(db),
     explorer: fakeExplorerClient(),
     openings: fakeOpeningBook(),
+    evaluator: fakeEvaluator(),
     clock: fixedClock(NOW),
     ...deps,
   });

@@ -99,6 +99,7 @@ export function composeApp(adapters: AppAdapters): ComposedApp {
     cache: createSqliteCoverageCacheRepository(db),
     explorer,
     openings: openingBook,
+    evaluator,
     clock,
   });
   const practiceSessions = createSqlitePracticeSessionRepository(db);

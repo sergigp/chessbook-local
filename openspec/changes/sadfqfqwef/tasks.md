@@ -2,7 +2,7 @@
 
 ## Walking skeleton
 
-- [ ] Create every type and signature of design.md `## Types & Signatures` in the files it names, wired end to end:
+- [x] Create every type and signature of design.md `## Types & Signatures` in the files it names, wired end to end:
   `WinningThreshold` + `Settings.winningThreshold` (default 1.5), `PositionAssessment`/`SideAssessment`, `LineEnd`,
   `PositionReport.lineEnd`; server `line-end.ts` (`isWinningFor` → false, `firstWinningIndex` → undefined),
   `assessPosition` (→ level material, empty lists), `analyseRepertoire` 4th param + `missingEvaluations: []`,

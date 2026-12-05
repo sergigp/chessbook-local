@@ -4,7 +4,10 @@ import type { Line } from '@chessbook/domain/chess/line';
 import { sideToMove } from '@chessbook/domain/chess/position';
 import type { CandidateMove } from '@chessbook/domain/explorer/candidate-move';
 import type { Evaluation } from '@chessbook/domain/explorer/evaluation';
+import type { LineEnd } from '@chessbook/domain/explorer/line-end';
 import type { PositionReport } from '@chessbook/domain/explorer/position-report';
+import { assessPosition } from '../explorer/position-assessment';
+import { firstWinningIndex } from '../repertoire/line-end';
 import { EMPTY_RESULTS } from '@chessbook/domain/explorer/results';
 import type { SavedMove } from '@chessbook/domain/explorer/saved-move';
 import type { RepertoireNotFound } from '../repertoire/errors';
@@ -79,8 +82,9 @@ export function createPositionReporter(deps: PositionReporterDeps): PositionRepo
         const ranked = rankCandidates(deps, walked.epd, sources, savedMoves);
         const candidates = await evaluateCandidates(deps.evaluator, ranked);
         const incidence = await deps.incidence?.(repertoire, walked.epd);
+        const lineEnd = await findLineEnd(deps, repertoire, walked, sources.evaluation);
         return Result.ok(
-          assembleReport(deps, { repertoire, line, walked, sources, savedMoves, candidates, incidence }),
+          assembleReport(deps, { repertoire, line, walked, sources, savedMoves, candidates, incidence, lineEnd }),
         );
       }),
   };
@@ -97,9 +101,10 @@ function assembleReport(
     readonly savedMoves: SavedMove[];
     readonly candidates: CandidateMove[];
     readonly incidence: number | undefined;
+    readonly lineEnd: LineEnd | undefined;
   },
 ): PositionReport {
-  const { repertoire, line, walked, sources, savedMoves, candidates, incidence } = gathered;
+  const { repertoire, line, walked, sources, savedMoves, candidates, incidence, lineEnd } = gathered;
   const opening = deps.openings.nameAlong(walked.epds) ?? explorerOpening(sources);
   const side = sideToMove(walked.epd);
   return {
@@ -118,7 +123,28 @@ function assembleReport(
     savedMoves,
     candidates: withBadges(candidates, side),
     pending: sources.pending,
+    lineEnd,
   };
+}
+
+/**
+ * The first position of the line winning for the repertoire side: stored evaluations before the reported position,
+ * the report's own evaluation for it. Assessed only when it is the reported position.
+ */
+async function findLineEnd(
+  deps: PositionReporterDeps,
+  repertoire: Repertoire,
+  walked: WalkedLine,
+  evaluation: Evaluation | undefined,
+): Promise<LineEnd | undefined> {
+  const { winningThreshold } = settingsOrDefaults(await deps.settings.get());
+  const before = await Promise.all(walked.epds.slice(0, -1).map((epd) => deps.evaluator.evaluate(epd, CACHE_ONLY)));
+  const evaluations = [...before, evaluation];
+  const ply = firstWinningIndex(evaluations, repertoire.side, winningThreshold);
+  const found = ply === undefined ? undefined : evaluations[ply];
+  if (ply === undefined || !found) return undefined;
+  const reported = ply === walked.moves.length;
+  return { ply, evaluation: found, assessment: reported ? assessPosition(walked.epd, repertoire.side) : undefined };
 }
 
 /** Band + masters explorer and the position's evaluation: cache first, then the network within the budget. */

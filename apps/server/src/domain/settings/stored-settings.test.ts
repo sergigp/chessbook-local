@@ -16,6 +16,6 @@ describe('settingsOrDefaults', () => {
       onboarded: true,
     });
 
-    expect(settingsOrDefaults(stored)).toEqual({ ...stored, theme: 'dark' });
+    expect(settingsOrDefaults(stored)).toEqual({ ...stored, theme: 'dark', winningThreshold: 1.5 });
   });
 });
