@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Coverage memoisation
-The system SHALL cache a complete analysis per repertoire keyed by a version derived from the stored moves (position, move, own/opponent flag, disabled flag), the effective threshold, the rating band and the winning threshold, and reuse it while that version is unchanged, without consulting the explorer. A cached analysis SHALL be recomputed when an engine evaluation has since been stored for a position it walked without one.
+The system SHALL cache a complete analysis per repertoire keyed by a version derived from the stored moves (position, move, own/opponent flag, disabled flag), the effective threshold, the rating band and the winning threshold, and reuse it while that version is unchanged, without consulting the explorer. A cached analysis SHALL be recomputed when an engine evaluation has since been stored for a position it walked without one, or when the stored evaluation of a position it walked has since been replaced so that the position now ends its line where it did not, or no longer does where it did.
 
 #### Scenario: Reuse
 - **WHEN** summaries are computed once with explorer data and then again with an empty explorer cache and no change to the repertoire
@@ -14,6 +14,14 @@ The system SHALL cache a complete analysis per repertoire keyed by a version der
 #### Scenario: Evaluation arrives
 - **WHEN** a gap position had no engine evaluation when the analysis was cached and a winning evaluation for it is stored afterwards
 - **THEN** the next analysis no longer lists that gap
+
+#### Scenario: Evaluation replaced with a winning one
+- **WHEN** a gap position had a stored evaluation below the winning threshold when the analysis was cached and `POST /api/positions/evaluation` then stores a winning evaluation for it
+- **THEN** the next `GET /api/repertoires/:id/gaps` no longer lists that gap
+
+#### Scenario: Evaluation replaced with a non-winning one
+- **WHEN** a needed own-turn position without an own move ended its line when the analysis was cached and its stored evaluation is then replaced by one below the winning threshold
+- **THEN** the next analysis lists that position as a gap again
 
 ## ADDED Requirements
 

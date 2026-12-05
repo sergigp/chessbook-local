@@ -11,12 +11,14 @@
   (decided: Q3 b).
 - Only stored evaluations decide a line end, never a blocking engine call; unknown ones are prefetched and the cached
   analysis is recomputed when one of its `unevaluated` positions gets an evaluation, not on a timer.
+- A cached analysis is also recomputed when a replaced evaluation flips one of its `evaluated` positions in or out of
+  its `lineEnds` (re-checked on each cache hit), not by clearing the cache on every evaluation save (plan gap fix).
 - The position report carries `lineEnd` (first winning position on the line), so the builder needs no extra request,
   not a separate endpoint.
 - New public types: `WinningThreshold`, `LineEnd`, `PositionAssessment`, `SideAssessment`, `EvaluationSnapshot`,
   `LineEndInputs`, `LineEndAdvice`, `LineEndCallout`; changed: `Settings`, `PositionReport`, `RepertoireAnalysis`,
   `AnalysisResult`, `AnalysedRepertoire`, `CoverageCalculatorDeps` (+ `evaluator`), `ReplyStatus` (+ `optional`).
-- Storage: no migration; the analysis version gains the winning threshold, so every cached analysis is recomputed
+- Storage: no migration (the cached analysis JSON gains optional `evaluated`/`lineEnds`); the analysis version gains the winning threshold, so every cached analysis is recomputed
   once. API: additive `winningThreshold` in settings and `lineEnd` in the position report.
 - Out of scope: losing positions, a per-repertoire threshold, blocking moves past the end, marking line ends in the
   tree, an engine principal variation (only the stored best move), practice changes.
@@ -24,9 +26,8 @@
   can end a line like any other; autofill saves the move or reply that reaches a winning position and nothing after
   it; at a winning opponent-turn position no reply is auto-played; the callout shows in onboarding too.
 - Risks: background evaluation of every walked position without one can queue many cloud/local-engine requests on a
-  big repertoire (deduplicated, 30 min back-off for unknown ones); a stored evaluation that is later replaced by a
-  deeper one crossing the threshold does not invalidate the cached analysis until the repertoire changes; coverage
-  and gaps of existing repertoires change once evaluations arrive.
+  big repertoire (deduplicated, 30 min back-off for unknown ones); each cache hit does one cache-only evaluation
+  lookup per walked position; coverage and gaps of existing repertoires change once evaluations arrive.
 - Check: the test names in ## Test Plan are the behaviour contract; review those and the verification report, not the
   prose below.
 
@@ -48,7 +49,7 @@ classDiagram
   class LineEnd { ply; evaluation; assessment? }
   class PositionAssessment { material; mine; theirs }
   class SideAssessment { strengths[]; weaknesses[] }
-  class RepertoireAnalysis { unevaluated?: Epd[] }
+  class RepertoireAnalysis { unevaluated?; evaluated?; lineEnds? }
   class AnalysedRepertoire { winningThreshold }
   class LineEndAdvice { title; bestMove?; material; sections }
   Settings --> WinningThreshold
@@ -82,8 +83,8 @@ sequenceDiagram
   CC->>CC: analysisSubject (threshold, band, winningThreshold, version)
   CC->>Cache: find(repertoire.id)
   alt same version
-    CC->>Ev: evaluate(epd, cacheOnly) for each cached unevaluated
-    alt none evaluated yet
+    CC->>Ev: evaluate(epd, cacheOnly) for each cached unevaluated and evaluated
+    alt none newly evaluated and no line end flipped
       CC->>Ev: prefetch(unevaluated)
       CC-->>Caller: cached analysis
     end
@@ -180,6 +181,10 @@ export const RepertoireAnalysis = z.object({
   // …existing fields
   /** walked positions outside ended lines without a stored evaluation; absent when none or without line-end inputs */
   unevaluated: z.array(Epd).optional(),
+  /** walked positions outside ended lines, plus each line end, that had a stored evaluation; absent when none */
+  evaluated: z.array(Epd).optional(),
+  /** the positions where a line ended (subset of `evaluated`); absent when none */
+  lineEnds: z.array(Epd).optional(),
 });
 
 export interface AnalysisResult {
@@ -219,6 +224,9 @@ export interface CoverageCalculatorDeps {
   readonly evaluator: Evaluator;
 }
 // CoverageCalculator interface unchanged.
+// private noneEvaluated is replaced by:
+// evaluationsUnchanged(evaluator: Evaluator, analysis: RepertoireAnalysis, side: Side, winningThreshold: number):
+//   Promise<boolean>
 ```
 
 ```ts
@@ -334,16 +342,18 @@ export function LineEndCallout(props: LineEndCalloutProps): JSX.Element;
 Analysis (overview, gaps, tree, trim, report incidence, autofill):
 1. `CoverageCalculator.analyse(repertoire, lookup?)` → `analysisSubject` → `settingsOrDefaults(settings.get())` →
    `winningThreshold`; `analysisVersion(moves, threshold, band.key, winningThreshold)`.
-2. Cache hit on version → `stillUnevaluated(evaluator, cached.analysis.unevaluated ?? [])`: `evaluator.evaluate(epd,
-   { cacheOnly: true })` for each; all still unknown → `evaluator.prefetch(unevaluated)` → return the cached analysis.
-   Any now known → fall through to compute.
+2. Cache hit on version → `evaluationsUnchanged(evaluator, cached.analysis, graph.side, winningThreshold)`:
+   `evaluator.evaluate(epd, { cacheOnly: true })` for each of `unevaluated` and `evaluated`; unchanged when every
+   `unevaluated` is still unknown and, for every `evaluated` position, `isWinningFor(evaluation, side,
+   winningThreshold)` equals its membership in `lineEnds` → `evaluator.prefetch(unevaluated)` → return the cached
+   analysis. Otherwise fall through to compute.
 3. `computeAnalysis` → `analyseWithLookups(graph, threshold, winningThreshold, explorerLookup, evaluationLookup)`:
    loop `analyseRepertoire(graph, threshold, explorerSnapshot, { evaluations, winningThreshold })`; for each
    `missing` → explorer lookup; for each `missingEvaluations` → `evaluator.evaluate(epd, { cacheOnly: true })`; stop
    when both are empty.
 4. Inside the walk, `visit(epd, incidence, line, ply, ended)`: `record`; if not `ended`, look the evaluation up
-   (absent key → `missingEvaluations`; `undefined` → `unevaluated`; `isWinningFor(evaluation, graph.side,
-   winningThreshold)` → `ended = true`, and the position's coverage is 1). `visitOwn` adds a gap only when
+   (absent key → `missingEvaluations`; `undefined` → `unevaluated`; stored → `evaluated`; `isWinningFor(evaluation,
+   graph.side, winningThreshold)` → `ended = true`, `lineEnds`, and the position's coverage is 1). `visitOwn` adds a gap only when
    `!ended`; `visitOpponent` with `ended` walks stored replies only. Descendants inherit `ended`.
 5. `evaluator.prefetch(analysis.unevaluated ?? [])`; cache when complete (as today).
 
@@ -396,6 +406,12 @@ Settings:
        contains the position after 1.e4 c5.
      - `should recompute the memoised gaps once a gap's evaluation arrives`: gaps requested (1.e4 c5 first), then
        `evaluator.save(c5, { cp: 200, … })`, gaps requested again with the same calculator → 1.e4 c5 gone.
+     - `should recompute the memoised gaps once a gap's evaluation is replaced by a winning one`: c5 seeded at
+       `{ cp: 50 }`, gaps requested (1.e4 c5 first), then `evaluator.save(c5, { cp: 200, … })`, gaps again → 1.e4 c5
+       gone.
+     - `should list a line end as a gap again once its evaluation drops below the winning threshold`: c5 seeded at
+       `{ cp: 200 }`, gaps requested (no 1.e4 c5), then `evaluator.save(c5, { cp: 50, … })`, gaps again → 1.e4 c5
+       first.
      - `should stop autofilling a line at a winning position`: the setup of `should autofill a gap with the most
        effective move and its needed replies` plus the position after the move it chooses seeded at +2.0 for the
        repertoire side → only the leading moves and that move are saved; `added` counts them; no reply after it.
@@ -439,6 +455,8 @@ Settings:
        stored → positions recorded are the start, 1.e4, 1…e5 and 2.Nf3 lines only; no gaps.
      - `should ask for the evaluations of walked positions not in the snapshot`: empty evaluation snapshot →
        `missingEvaluations` lists every walked position; without `lineEnds` it is empty and `unevaluated` absent.
+     - `should list the evaluated positions and the line ends`: snapshot with 1.e4 c5 winning and 1.e4 e6 at +0.3 →
+       `evaluated` holds both, `lineEnds` only 1.e4 c5; nothing after 1.e4 c5 in either.
    - `apps/server/src/domain/explorer/position-assessment.test.ts`
      - `should say material is level and find nothing at the start position`.
      - `should count the material balance from my side`: up a knight → "You are up 3 points of material"; down a

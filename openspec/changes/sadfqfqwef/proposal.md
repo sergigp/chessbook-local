@@ -13,7 +13,8 @@ should tell me how to play on (the plans) and what to aim at or watch out for (t
 - A position whose cached engine evaluation gives my side at least the threshold (a mate for me counts) **ends the
   line**: it and every position after it are never a gap. Coverage counts it as fully covered, so coverage %, the
   biggest gap, the gaps list, the tree's gap flags and the builder's labels follow. Unknown evaluation = today's
-  behaviour; unknown evaluations are fetched in the background and the analysis is recomputed once one arrives.
+  behaviour; unknown evaluations are fetched in the background and the analysis is recomputed once one arrives, or once a
+  replaced evaluation moves a position across the threshold.
 - Autofill stops expanding at a position that ends the line (it saves the move that reaches it, nothing after it).
 - `GET /api/positions/report` gains `lineEnd` when the position, or one before it on the line, ends the line: its
   ply, its evaluation and, at the winning position itself, a rule-based `assessment` of both sides (material
