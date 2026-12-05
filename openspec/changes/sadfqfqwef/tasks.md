@@ -62,8 +62,8 @@
 
 ## End to end
 
-- [ ] `should end a winning line and explain the position` (smoke-tests/specs/builder.spec.ts).
-- [ ] `should keep settings across a reload` (smoke-tests/specs/settings.spec.ts): the added "+2.0" winning threshold
+- [x] `should end a winning line and explain the position` (smoke-tests/specs/builder.spec.ts).
+- [x] `should keep settings across a reload` (smoke-tests/specs/settings.spec.ts): the added "+2.0" winning threshold
   step.
 
 ## Verification

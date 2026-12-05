@@ -33,3 +33,17 @@ test('should build a line from explorer candidates and the board, then browse it
   await expect(tree.getByRole('button', { name: /3\.Bc4/ })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Due (3)' })).toBeVisible();
 });
+
+/** The position after 1.e4 e5 2.Nf3 f6 3.Nxe5: White has won a pawn. */
+const AFTER_NXE5 = 'rnbqkbnr/pppp2pp/5p2/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq -';
+
+test('should end a winning line and explain the position', async ({ page, api }) => {
+  await api.recordEvaluation(AFTER_NXE5, 180, 'd8e7');
+  const white = await api.repertoireId('White openings');
+
+  await page.goto(`/repertoires/${white}/build?line=e2e4,e7e5,g1f3,f7f6,f3e5`);
+
+  const callout = page.getByRole('region', { name: 'Line end' });
+  await expect(callout.getByRole('heading', { name: "You're winning (+1.8): this line can end here" })).toBeVisible();
+  await expect(callout.getByText("Engine's best move: Qe7")).toBeVisible();
+});
