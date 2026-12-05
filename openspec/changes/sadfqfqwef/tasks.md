@@ -38,13 +38,13 @@
 - [x] `should report the line end with an assessment at a winning position` (positions.test.ts): `findLineEnd` and
   `assessPosition` material.
 - [x] `should find the first winning position along a line` (line-end.test.ts).
-- [ ] `should say material is level and find nothing at the start position` (position-assessment.test.ts).
-- [ ] `should count the material balance from my side` (position-assessment.test.ts).
-- [ ] `should find passed pawns` (position-assessment.test.ts).
-- [ ] `should find doubled, isolated and backward pawns in order` (position-assessment.test.ts).
-- [ ] `should flag a king still in the centre` (position-assessment.test.ts).
-- [ ] `should flag a king with few shielding pawns` (position-assessment.test.ts).
-- [ ] `should flag the side at least two minor pieces behind in development` (position-assessment.test.ts).
+- [x] `should say material is level and find nothing at the start position` (position-assessment.test.ts).
+- [x] `should count the material balance from my side` (position-assessment.test.ts).
+- [x] `should find passed pawns` (position-assessment.test.ts).
+- [x] `should find doubled, isolated and backward pawns in order` (position-assessment.test.ts).
+- [x] `should flag a king still in the centre` (position-assessment.test.ts).
+- [x] `should flag a king with few shielding pawns` (position-assessment.test.ts).
+- [x] `should flag the side at least two minor pieces behind in development` (position-assessment.test.ts).
 - [ ] `should report where the line ended past the winning position` (positions.test.ts): no assessment past it.
 - [ ] `should report no line end below the winning threshold` (positions.test.ts).
 - [ ] `should save the winning threshold` (settings-screen.test.tsx): the "Winning lines" card.
